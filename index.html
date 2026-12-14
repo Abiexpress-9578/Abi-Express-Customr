@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABI Express Fresh Delivery - EDAICODE (629152)</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f7f5; color: #1a2e22; padding-bottom: 40px; }
+    header { background: #14532d; color: #fff; padding: 16px; position: sticky; top: 0; z-index: 10; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { margin: 0; font-size: 18px; }
+    .sub { font-size: 12px; opacity: 0.9; margin-top: 4px; }
+    select, button, input { border-radius: 8px; border: 1px solid #cbd5e1; padding: 8px 10px; font-size: 14px; }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary { background: #16a34a; color: #fff; border: none; }
+    .btn-call { background: #0f766e; color: #fff; border: none; text-decoration: none; display: inline-block; padding: 9px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+    .container { max-width: 720px; margin: 14px auto; padding: 0 14px; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; background: #e2e8f0; color: #1e293b; border: none; padding: 10px; }
+    .tab-btn.active { background: #15803d; color: #fff; }
+    .item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding: 10px 0; }
+    .item:last-child { border-bottom: none; }
+    .price { font-weight: 700; color: #15803d; }
+    .msg-err { color: #b91c1c; font-size: 13px; margin-top: 6px; font-weight: 600; }
+    .msg-ok { color: #15803d; font-size: 13px; margin-top: 6px; font-weight: 600; }
+    .policy-box { font-size: 13px; line-height: 1.5; color: #334155; background: #f8fafc; padding: 10px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div>
+        <h1 id="appTitle">ABI Express Fresh Delivery</h1>
+        <div class="sub" id="locSub">EDAICODE • Pincode: 629152</div>
+      </div>
+      <select id="langSelect" onchange="changeLang()">
+        <option value="en">English</option>
+        <option value="ml">മലയാളം</option>
+        <option value="ta">தமிழ்</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <div id="pinLabel" style="font-weight:700; margin-bottom:6px;">Delivery Pincode Check (Only 629152 - EDAICODE)</div>
+      <div style="display:flex; gap:8px;">
+        <input id="pinInput" type="text" maxlength="6" placeholder="Enter 629152" style="flex:1;" />
+        <button class="btn-primary" id="pinBtn" onclick="checkPin()">Verify</button>
+      </div>
+      <div id="pinStatus"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabOffers" onclick="showTab('offers')">Offers</button>
+      <button class="tab-btn" id="tabSoon" onclick="showTab('soon')">Coming Soon</button>
+      <button class="tab-btn" id="tabShop" onclick="showTab('shop')">Shop</button>
+    </div>
+
+    <div class="card" id="contentBox"></div>
+
+    <div class="card">
+      <div id="supportTitle" style="font-weight:700; margin-bottom:8px;">Owner Contact & Return Request</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <a class="btn-call" href="tel:+919578041592">Call Owner: +91 95780 41592</a>
+        <button onclick="requestReturn()" id="returnBtn">Request Return Order</button>
+      </div>
+      <div id="returnStatus" class="msg-ok"></div>
+    </div>
+
+    <div class="card">
+      <div id="policyTitle" style="font-weight:700; margin-bottom:6px;">Privacy Policy</div>
+      <div class="policy-box" id="policyText">
+        ABI Express Fresh Delivery serves EDAICODE (629152). We collect only essential order, contact, and delivery address details needed to fulfill fresh delivery orders, handle return requests, and provide customer support. Data is never sold to third parties. Contact: +91 95780 41592.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      offers: [
+        { name: "Fresh Combo Pack (EDAICODE Special)", price: "₹149" },
+        { name: "Morning Milk & Greens Saver", price: "₹99" }
+      ],
+      soon: [
+        { name: "Organic Cold-Pressed Oils", price: "Coming Soon" },
+        { name: "Homemade Snacks & Pickles", price: "Coming Soon" }
+      ],
+      shop: [
+        { name: "Farm Fresh Tomatoes (1 kg)", price: "₹40" },
+        { name: "Country Banana Bunch", price: "₹55" },
+        { name: "Daily Fresh Vegetables Basket", price: "₹120" }
+      ]
+    };
+
+    const I18N = {
+      en: {
+        title: "ABI Express Fresh Delivery",
+        sub: "EDAICODE • Pincode: 629152",
+        offers: "Offers",
+        soon: "Coming Soon",
+        shop: "Shop",
+        pinOk: "Delivery available in EDAICODE (629152)!",
+        pinErr: "Sorry! Delivery is currently restricted to EDAICODE pincode 629152 only.",
+        retMsg: "Return request noted for EDAICODE (629152). Call +91 95780 41592 for immediate help."
+      },
+      ml: {
+        title: "ABI Express Fresh Delivery",
+        sub: "EDAICODE • പിൻകോഡ്: 629152",
+        offers: "ഓഫറുകൾ",
+        soon: "ഉടൻ വരുന്നു",
+        shop: "ഷോപ്പ്",
+        pinOk: "EDAICODE (629152) പിൻകോഡിൽ ഡെലിവറി ലഭ്യമാണ്!",
+        pinErr: "ക്ഷമിക്കണം! നിലവിൽ EDAICODE (629152) പിൻകോഡിൽ മാത്രമേ ഡെലിവറി ഉള്ളൂ.",
+        retMsg: "റിട്ടേൺ അഭ്യർത്ഥന രേഖപ്പെടുത്തി. ഉടൻ സഹായത്തിന് +91 95780 41592 വിളിക്കുക."
+      },
+      ta: {
+        title: "ABI Express Fresh Delivery",
+        sub: "EDAICODE • அஞ்சல் குறியீடு: 629152",
+        offers: "சலுகைகள்",
+        soon: "விரைவில்",
+        shop: "கடை",
+        pinOk: "EDAICODE (629152) பகுதியில் டெலிவரி உள்ளது!",
+        pinErr: "மன்னிக்கவும்! தற்போது EDAICODE (629152) அஞ்சல் குறியீட்டிற்கு மட்டுமே டெலிவரி.",
+        retMsg: "திரும்பப் பெறும் கோரிக்கை குறிக்கப்பட்டது. உடனடி உதவிக்கு +91 95780 41592 அழைக்கவும்."
+      }
+    };
+
+    let currentLang = "en";
+    let currentTab = "offers";
+
+    function changeLang() {
+      currentLang = document.getElementById("langSelect").value;
+      const t = I18N[currentLang];
+      document.getElementById("appTitle").textContent = t.title;
+      document.getElementById("locSub").textContent = t.sub;
+      document.getElementById("tabOffers").textContent = t.offers;
+      document.getElementById("tabSoon").textContent = t.soon;
+      document.getElementById("tabShop").textContent = t.shop;
+      showTab(currentTab);
+    }
+
+    function showTab(tab) {
+      currentTab = tab;
+      document.getElementById("tabOffers").classList.toggle("active", tab === "offers");
+      document.getElementById("tabSoon").classList.toggle("active", tab === "soon");
+      document.getElementById("tabShop").classList.toggle("active", tab === "shop");
+
+      const box = document.getElementById("contentBox");
+      box.innerHTML = DATA[tab].map(d =>
+        `<div class="item"><span>${d.name}</span><span class="price">${d.price}</span></div>`
+      ).join("");
+    }
+
+    function checkPin() {
+      const val = document.getElementById("pinInput").value.trim();
+      const status = document.getElementById("pinStatus");
+      const t = I18N[currentLang];
+      if (val === "629152") {
+        status.className = "msg-ok";
+        status.textContent = t.pinOk;
+      } else {
+        status.className = "msg-err";
+        status.textContent = t.pinErr;
+      }
+    }
+
+    function requestReturn() {
+      document.getElementById("returnStatus").textContent = I18N[currentLang].retMsg;
+    }
+
+    showTab("offers");
+  </script>
+</body>
+</html>
