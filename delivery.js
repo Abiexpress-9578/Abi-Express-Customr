@@ -106,7 +106,7 @@ async function loadAssignedOrders() {
 
       const customer = document.createElement("p");
       customer.textContent =
-        "Customer: " + (order.customerName || "");
+        "Customer: " + (order.name || order.customerName || "");
 
       const phone = document.createElement("p");
       phone.textContent =
