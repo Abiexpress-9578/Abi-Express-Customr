@@ -1,4 +1,3 @@
-
 import {
   auth,
   db,
@@ -26,7 +25,8 @@ function showMessage(id, message) {
 }
 
 function isOwner(user) {
-  return user && OWNER_UID !== "PASTE_OWNER_UID_HERE" &&
+  return user &&
+    OWNER_UID !== "PASTE_OWNER_UID_HERE" &&
     user.uid === OWNER_UID;
 }
 
@@ -102,6 +102,7 @@ $("saveProduct").addEventListener("click", async () => {
     });
 
     showMessage("productMsg", "Product ചേർത്തു!");
+
     $("pName").value = "";
     $("pCategory").value = "";
     $("pPrice").value = "";
@@ -194,8 +195,14 @@ async function loadProducts() {
         }
       });
 
-      card.append(title, details, priceInput,
-        stockInput, updateButton, deleteButton);
+      card.append(
+        title,
+        details,
+        priceInput,
+        stockInput,
+        updateButton,
+        deleteButton
+      );
 
       box.appendChild(card);
     });
@@ -236,6 +243,31 @@ async function loadOrders() {
       const address = document.createElement("p");
       address.textContent = "Address: " + (order.address || "");
 
+      // CUSTOMER GPS LOCATION
+      if (
+        typeof order.latitude === "number" &&
+        typeof order.longitude === "number"
+      ) {
+        const mapLink = document.createElement("a");
+
+        mapLink.href =
+          `https://www.google.com/maps?q=${order.latitude},${order.longitude}`;
+
+        mapLink.target = "_blank";
+        mapLink.rel = "noopener";
+        mapLink.textContent = "📍 View Customer Location on Google Maps";
+
+        const mapParagraph = document.createElement("p");
+        mapParagraph.appendChild(mapLink);
+
+        address.appendChild(document.createElement("br"));
+        address.appendChild(mapParagraph);
+      } else {
+        const noLocation = document.createElement("p");
+        noLocation.textContent = "📍 Customer GPS location not available.";
+        address.appendChild(noLocation);
+      }
+
       const status = document.createElement("p");
       status.textContent = "Status: " + (order.status || "New");
 
@@ -252,7 +284,11 @@ async function loadOrders() {
         const option = document.createElement("option");
         option.value = value;
         option.textContent = value;
-        if ((order.status || "New") === value) option.selected = true;
+
+        if ((order.status || "New") === value) {
+          option.selected = true;
+        }
+
         statusSelect.appendChild(option);
       });
 
@@ -302,8 +338,14 @@ async function loadOrders() {
       });
 
       card.append(
-        heading, customer, address, status,
-        statusSelect, updateButton, partnerInput, assignButton
+        heading,
+        customer,
+        address,
+        status,
+        statusSelect,
+        updateButton,
+        partnerInput,
+        assignButton
       );
 
       box.appendChild(card);
@@ -334,6 +376,7 @@ $("approvePartner").addEventListener("click", async () => {
     });
 
     showMessage("partnerMsg", "Delivery Partner approved!");
+
     $("partnerName").value = "";
     $("partnerEmail").value = "";
   } catch (error) {
