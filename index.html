@@ -10,13 +10,12 @@
 *{box-sizing:border-box}
 body{
  margin:0;background:#f3f8f1;color:#173522;
- font-family:Arial, sans-serif;
+ font-family:Arial,sans-serif;
 }
 button,input,select,textarea{font:inherit}
 button{
  border:0;border-radius:12px;padding:12px 17px;
- background:#12833c;color:white;font-weight:bold;
- cursor:pointer;
+ background:#12833c;color:white;font-weight:bold;cursor:pointer;
 }
 button:disabled{opacity:.45}
 input,textarea,select{
@@ -64,7 +63,6 @@ main{max-width:1050px;margin:auto;padding:14px}
  font-size:12px;font-weight:bold;
 }
 .feature span{display:block;font-size:25px;margin-bottom:5px}
-.searchbox{position:relative}
 .searchbox input{border-radius:30px;padding:16px}
 h2{font-size:21px;margin:22px 0 12px;color:#145b2d}
 .categories{
@@ -73,9 +71,13 @@ h2{font-size:21px;margin:22px 0 12px;color:#145b2d}
 .category{
  background:white;border:1px solid #d9edcf;
  border-radius:16px;padding:13px 4px;text-align:center;
- font-weight:bold;font-size:13px;
+ font-weight:bold;font-size:13px;color:#173522;
+ min-width:0;
 }
 .category span{display:block;font-size:32px;margin-bottom:6px}
+.category.active{
+ background:#dff6df;border:2px solid #12833c;
+}
 .panel{
  background:white;border-radius:18px;padding:16px;
  margin:14px 0;box-shadow:0 3px 12px #153b1a12;
@@ -99,6 +101,18 @@ h2{font-size:21px;margin:22px 0 12px;color:#145b2d}
 .product p{margin:5px 0;color:#617265;font-size:13px}
 .product strong{display:block;margin:9px 0;color:#087a35}
 .product button{width:100%;padding:10px}
+.old-price{
+ color:#888;text-decoration:line-through;font-size:13px;
+ margin-right:6px;
+}
+.offer-price{color:#d62929;font-weight:bold}
+.offer-card{
+ background:linear-gradient(120deg,#fff0c7,#ffe2d7);
+ border:1px solid #ffd39b;border-radius:16px;
+ padding:14px;margin:8px 0;
+}
+.offer-card h3{margin:0 0 7px;color:#a33a13}
+.offer-card p{margin:5px 0;font-size:13px}
 .muted{color:#718074;font-size:13px}
 .cart-row{
  display:flex;justify-content:space-between;align-items:center;
@@ -161,14 +175,13 @@ footer{
  </section>
 
  <h2>🛍️ Shop by Category</h2>
- <section class="categories">
-  <div class="category"><span>🥦</span>Vegetables</div>
-  <div class="category"><span>🍎</span>Fruits</div>
-  <div class="category"><span>🥛</span>Dairy</div>
-  <div class="category"><span>🛒</span>Grocery</div>
-  <div class="category"><span>🍞</span>Bakery</div>
-  <div class="category"><span>🥚</span>Eggs</div>
-  <div class="category"><span>🥤</span>Drinks</div>
+ <section id="categories" class="categories">
+  <p class="muted">Loading categories...</p>
+ </section>
+
+ <h2>🎉 Special Offers</h2>
+ <section id="offers">
+  <p class="muted">Loading offers...</p>
  </section>
 
  <h2>🌟 Fresh Products</h2>
