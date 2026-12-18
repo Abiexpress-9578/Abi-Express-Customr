@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ABI Express - Delivery Partner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container">
+      <h2>ABI Express</h2>
+      <p>Delivery Partner App</p>
+      <nav>
+        <a href="index.html">Customer App</a>
+        <a href="admin.html">Admin Panel</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="card">
+      <h2>Delivery Partner Login</h2>
+      <p>Approved delivery partner account ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.</p>
+
+      <input id="email" type="email" placeholder="Partner Email">
+      <input id="password" type="password" placeholder="Password">
+
+      <button id="signin">Login</button>
+      <button id="signout">Logout</button>
+
+      <p id="authMsg"></p>
+    </section>
+
+    <section id="deliveryArea" class="card" hidden>
+      <h2>My Assigned Orders</h2>
+      <p>നിനക്ക് ലഭിച്ചിട്ടുള്ള ഡെലിവറി ഓർഡറുകൾ ഇവിടെ കാണാം.</p>
+
+      <div id="assignedOrders">
+        Loading orders...
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="container">
+    <p>ABI Express Fresh Delivery</p>
+    <p>നാട്ടിലെ നന്മ നിങ്ങളുടെ വീട്ടിലേക്ക്</p>
+  </footer>
+
+  <script type="module" src="delivery.js"></script>
+
+</body>
+</html>
