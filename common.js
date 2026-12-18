@@ -1,5 +1,6 @@
 
 import { auth, db } from "./firebase.js";
+import { OWNER_UID } from "./firebase-config.js";
 
 import {
   onAuthStateChanged,
@@ -26,6 +27,7 @@ import {
 export {
   auth,
   db,
+  OWNER_UID,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -54,7 +56,6 @@ export const el = (id) => {
 
 export const msg = (id, text, bad = false) => {
   const element = el(id);
-
   if (element) {
     element.textContent = text;
     element.className = "message " + (bad ? "error" : "");
