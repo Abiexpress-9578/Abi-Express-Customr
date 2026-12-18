@@ -118,21 +118,23 @@ async function loadAssignedOrders() {
 
       const status = document.createElement("p");
       status.textContent =
-        "Status: " + (order.status || "New");
+        "Status: " + (order.status || "placed");
 
       const statusSelect = document.createElement("select");
 
-      [
-        "Confirmed",
-        "Preparing",
-        "Out for Delivery",
-        "Delivered"
-      ].forEach((value) => {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = value;
+      const statuses = [
+        { value: "confirmed", label: "Confirmed" },
+        { value: "preparing", label: "Preparing" },
+        { value: "out_for_delivery", label: "Out for Delivery" },
+        { value: "delivered", label: "Delivered" }
+      ];
 
-        if (order.status === value) {
+      statuses.forEach((item) => {
+        const option = document.createElement("option");
+        option.value = item.value;
+        option.textContent = item.label;
+
+        if (order.status === item.value) {
           option.selected = true;
         }
 
