@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ABI Express - Admin Panel</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container">
+      <h2>ABI Express</h2>
+      <p>Owner Admin Panel</p>
+      <nav>
+        <a href="index.html">Customer App</a>
+        <a href="delivery.html">Delivery App</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="card">
+      <h2>Admin Login</h2>
+      <p>Owner email and password ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.</p>
+
+      <input id="email" type="email" placeholder="Owner Email">
+      <input id="password" type="password" placeholder="Password">
+
+      <button id="signin">Login</button>
+      <button id="signout">Logout</button>
+      <p id="authMsg"></p>
+    </section>
+
+    <div id="adminArea" hidden>
+
+      <section class="card">
+        <h2>Add New Product</h2>
+
+        <input id="pName" placeholder="Product Name">
+        <input id="pCategory" placeholder="Category">
+        <input id="pPrice" type="number" placeholder="Price">
+        <input id="pStock" type="number" placeholder="Stock Quantity">
+        <input id="pUnit" placeholder="Unit (kg, litre, packet)">
+        <input id="pImage" placeholder="Product Image URL (optional)">
+
+        <button id="saveProduct">Add Product</button>
+        <p id="productMsg"></p>
+      </section>
+
+      <section class="card">
+        <h2>Manage Products</h2>
+        <div id="adminProducts"></div>
+      </section>
+
+      <section class="card">
+        <h2>Customer Orders</h2>
+        <div id="allOrders"></div>
+      </section>
+
+      <section class="card">
+        <h2>Approve Delivery Partner</h2>
+
+        <input id="partnerName" placeholder="Partner Name">
+        <input id="partnerEmail" type="email" placeholder="Partner Login Email">
+
+        <button id="approvePartner">Approve Partner</button>
+        <p id="partnerMsg"></p>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="container">
+    <p>ABI Express Fresh Delivery</p>
+    <p>നാട്ടിലെ നന്മ നിങ്ങളുടെ വീട്ടിലേക്ക്</p>
+  </footer>
+
+  <script type="module" src="admin.js"></script>
+
+</body>
+</html>
