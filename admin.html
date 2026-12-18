@@ -73,6 +73,16 @@
       margin-bottom: 12px;
     }
 
+    .image-preview {
+      width: 150px;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+      display: none;
+      margin: 10px 0;
+    }
+
     [hidden] {
       display: none !important;
     }
@@ -109,19 +119,11 @@
       <h2>Admin Login</h2>
       <p>Owner email and password ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.</p>
 
-      <input
-        id="email"
-        type="email"
-        placeholder="Owner Email"
-        autocomplete="username"
-      >
+      <input id="email" type="email"
+        placeholder="Owner Email" autocomplete="username">
 
-      <input
-        id="password"
-        type="password"
-        placeholder="Password"
-        autocomplete="current-password"
-      >
+      <input id="password" type="password"
+        placeholder="Password" autocomplete="current-password">
 
       <button id="signin">Login</button>
       <button id="signout" class="secondary">Logout</button>
@@ -138,40 +140,40 @@
 
         <input id="pName" placeholder="Product Name">
 
-        <input
-          id="pCategory"
-          placeholder="Category Name"
-          list="categoryOptions"
-        >
+        <input id="pCategory" placeholder="Category Name"
+          list="categoryOptions">
 
         <datalist id="categoryOptions"></datalist>
 
-        <input
-          id="pPrice"
-          type="number"
-          min="0"
-          step="0.01"
-          placeholder="Price (₹)"
-        >
+        <input id="pPrice" type="number" min="0"
+          step="0.01" placeholder="Price (₹)">
+
+        <input id="pStock" type="number" min="0"
+          step="1" placeholder="Stock Quantity">
+
+        <input id="pUnit"
+          placeholder="Unit (kg, litre, packet)">
+
+        <label for="pImageFile">Product Photo (Camera / Gallery)</label>
 
         <input
-          id="pStock"
-          type="number"
-          min="0"
-          step="1"
-          placeholder="Stock Quantity"
+          id="pImageFile"
+          type="file"
+          accept="image/*"
+          capture="environment"
         >
 
-        <input
-          id="pUnit"
-          placeholder="Unit (kg, litre, packet)"
-        >
+        <img id="imagePreview"
+          class="image-preview"
+          alt="Product image preview">
 
-        <input
-          id="pImage"
-          type="url"
-          placeholder="Product Image URL (optional)"
-        >
+        <p class="admin-note">
+          മൊബൈലിൽ Gallery-യിൽ നിന്ന് ഫോട്ടോ തിരഞ്ഞെടുക്കുകയോ
+          Camera ഉപയോഗിച്ച് പുതിയ ഫോട്ടോ എടുക്കുകയോ ചെയ്യാം.
+        </p>
+
+        <input id="pImage" type="url"
+          placeholder="Existing Image URL (optional)">
 
         <button id="saveProduct">Add Product</button>
 
@@ -185,21 +187,18 @@
 
         <p>പുതിയ Product Categories ഇവിടെ ചേർക്കാം.</p>
 
-        <input
-          id="categoryName"
-          placeholder="New Category Name"
-        >
+        <input id="categoryName"
+          placeholder="New Category Name">
 
-        <input
-          id="categoryIcon"
-          placeholder="Category Icon (optional)"
-        >
+        <input id="categoryIcon"
+          placeholder="Category Icon (optional)">
 
         <button id="addCategory">Add New Category</button>
 
         <p id="categoryMsg"></p>
 
         <h3>Available Categories</h3>
+
         <div id="adminCategories" class="admin-list">
           Categories will appear here.
         </div>
@@ -212,10 +211,7 @@
 
         <p>ഉപഭോക്താക്കൾക്കായി പുതിയ ഓഫറുകൾ സൃഷ്ടിക്കാം.</p>
 
-        <input
-          id="offerName"
-          placeholder="Offer Name"
-        >
+        <input id="offerName" placeholder="Offer Name">
 
         <label for="offerType">Offer Type</label>
 
@@ -225,13 +221,8 @@
           <option value="free_delivery">Free Delivery</option>
         </select>
 
-        <input
-          id="offerValue"
-          type="number"
-          min="0"
-          step="0.01"
-          placeholder="Discount Value"
-        >
+        <input id="offerValue" type="number"
+          min="0" step="0.01" placeholder="Discount Value">
 
         <label for="offerScope">Offer Applies To</label>
 
@@ -241,32 +232,18 @@
           <option value="product">Selected Product</option>
         </select>
 
-        <input
-          id="offerTarget"
-          placeholder="Category or Product Name (if selected)"
-        >
+        <input id="offerTarget"
+          placeholder="Category or Product Name (if selected)">
 
         <label for="offerStart">Offer Start Date & Time</label>
-
-        <input
-          id="offerStart"
-          type="datetime-local"
-        >
+        <input id="offerStart" type="datetime-local">
 
         <label for="offerEnd">Offer End Date & Time</label>
+        <input id="offerEnd" type="datetime-local">
 
-        <input
-          id="offerEnd"
-          type="datetime-local"
-        >
-
-        <input
-          id="offerMaxQuantity"
-          type="number"
-          min="0"
-          step="1"
-          placeholder="Maximum Quantity (optional)"
-        >
+        <input id="offerMaxQuantity" type="number"
+          min="0" step="1"
+          placeholder="Maximum Quantity (optional)">
 
         <label for="offerActive">Offer Status</label>
 
@@ -305,16 +282,11 @@
       <section class="card admin-section">
         <h2>🚚 Approve Delivery Partner</h2>
 
-        <input
-          id="partnerName"
-          placeholder="Partner Name"
-        >
+        <input id="partnerName"
+          placeholder="Partner Name">
 
-        <input
-          id="partnerEmail"
-          type="email"
-          placeholder="Partner Login Email"
-        >
+        <input id="partnerEmail" type="email"
+          placeholder="Partner Login Email">
 
         <button id="approvePartner">Approve Partner</button>
 
@@ -332,6 +304,37 @@
   </footer>
 
   <script type="module" src="admin.js"></script>
+
+  <script>
+    const imageInput = document.getElementById("pImageFile");
+    const imagePreview = document.getElementById("imagePreview");
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+
+      if (!file) {
+        imagePreview.style.display = "none";
+        imagePreview.removeAttribute("src");
+        return;
+      }
+
+      if (!file.type.startsWith("image/")) {
+        alert("Please select an image file.");
+        imageInput.value = "";
+        imagePreview.style.display = "none";
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        imagePreview.src = reader.result;
+        imagePreview.style.display = "block";
+      };
+
+      reader.readAsDataURL(file);
+    });
+  </script>
 
 </body>
 </html>
