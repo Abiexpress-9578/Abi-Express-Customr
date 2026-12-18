@@ -1,3 +1,4 @@
+
 import {
   auth,
   db,
@@ -31,6 +32,7 @@ function isOwner(user) {
 }
 
 // ADMIN LOGIN
+
 $("signin").addEventListener("click", async () => {
   try {
     const email = $("email").value.trim();
@@ -48,19 +50,28 @@ $("signin").addEventListener("click", async () => {
 });
 
 // ADMIN LOGOUT
+
 $("signout").addEventListener("click", async () => {
-  await signOut(auth);
+  try {
+    await signOut(auth);
+  } catch (error) {
+    showMessage("authMsg", error.message);
+  }
 });
 
 // LOGIN STATUS
+
 onAuthStateChanged(auth, (user) => {
   currentUser = user;
 
   if (isOwner(user)) {
     $("adminArea").hidden = false;
-    showMessage("authMsg", "Admin login successful.");
+    showMessage("authMsg", "Admin login successful!");
+
     loadProducts();
     loadOrders();
+    loadCategories();
+    loadOffers();
   } else {
     $("adminArea").hidden = true;
 
@@ -72,6 +83,7 @@ onAuthStateChanged(auth, (user) => {
 });
 
 // ADD PRODUCT
+
 $("saveProduct").addEventListener("click", async () => {
   if (!isOwner(currentUser)) return;
 
@@ -82,9 +94,11 @@ $("saveProduct").addEventListener("click", async () => {
   const unit = $("pUnit").value.trim();
   const image = $("pImage").value.trim();
 
-  if (!name || !category || !unit ||
-      !Number.isFinite(price) || price <= 0 ||
-      !Number.isInteger(stock) || stock < 0) {
+  if (
+    !name || !category || !unit ||
+    !Number.isFinite(price) || price <= 0 ||
+    !Number.isInteger(stock) || stock < 0
+  ) {
     showMessage("productMsg", "ശരിയായ product details നൽകുക.");
     return;
   }
@@ -117,6 +131,7 @@ $("saveProduct").addEventListener("click", async () => {
 });
 
 // SHOW PRODUCTS
+
 async function loadProducts() {
   if (!isOwner(currentUser)) return;
 
@@ -147,11 +162,15 @@ async function loadProducts() {
 
       const priceInput = document.createElement("input");
       priceInput.type = "number";
+      priceInput.min = "0.01";
+      priceInput.step = "0.01";
       priceInput.placeholder = "New Price";
       priceInput.value = p.price ?? "";
 
       const stockInput = document.createElement("input");
       stockInput.type = "number";
+      stockInput.min = "0";
+      stockInput.step = "1";
       stockInput.placeholder = "New Stock";
       stockInput.value = p.stock ?? "";
 
@@ -162,8 +181,10 @@ async function loadProducts() {
         const newPrice = Number(priceInput.value);
         const newStock = Number(stockInput.value);
 
-        if (!Number.isFinite(newPrice) || newPrice <= 0 ||
-            !Number.isInteger(newStock) || newStock < 0) {
+        if (
+          !Number.isFinite(newPrice) || newPrice <= 0 ||
+          !Number.isInteger(newStock) || newStock < 0
+        ) {
           alert("ശരിയായ വിലയും സ്റ്റോക്കും നൽകുക.");
           return;
         }
@@ -183,6 +204,7 @@ async function loadProducts() {
 
       const deleteButton = document.createElement("button");
       deleteButton.textContent = "Delete Product";
+      deleteButton.className = "danger";
 
       deleteButton.addEventListener("click", async () => {
         if (!confirm("ഈ product delete ചെയ്യണോ?")) return;
@@ -211,7 +233,321 @@ async function loadProducts() {
   }
 }
 
+// ADD NEW CATEGORY
+
+$("addCategory").addEventListener("click", async () => {
+  if (!isOwner(currentUser)) return;
+
+  const name = $("categoryName").value.trim();
+  const icon = $("categoryIcon").value.trim();
+
+  if (!name) {
+    showMessage("categoryMsg", "Category name നൽകുക.");
+    return;
+  }
+
+  try {
+    const snapshot = await getDocs(collection(db, "categories"));
+
+    const alreadyExists = snapshot.docs.some((item) => {
+      return (item.data().name || "").toLowerCase() === name.toLowerCase();
+    });
+
+    if (alreadyExists) {
+      showMessage("categoryMsg", "ഈ Category ഇതിനകം ഉണ്ട്.");
+      return;
+    }
+
+    await addDoc(collection(db, "categories"), {
+      name,
+      icon,
+      active: true,
+      createdAt: serverTimestamp()
+    });
+
+    showMessage("categoryMsg", "പുതിയ Category ചേർത്തു!");
+
+    $("categoryName").value = "";
+    $("categoryIcon").value = "";
+
+    loadCategories();
+  } catch (error) {
+    showMessage("categoryMsg", error.message);
+  }
+});
+
+// SHOW CATEGORIES
+
+async function loadCategories() {
+  if (!isOwner(currentUser)) return;
+
+  const box = $("adminCategories");
+  const datalist = $("categoryOptions");
+
+  box.textContent = "Loading categories...";
+  datalist.innerHTML = "";
+
+  try {
+    const snapshot = await getDocs(collection(db, "categories"));
+
+    box.innerHTML = "";
+
+    if (snapshot.empty) {
+      box.textContent = "ഇതുവരെ പുതിയ Categories ചേർത്തിട്ടില്ല.";
+      return;
+    }
+
+    snapshot.forEach((item) => {
+      const category = item.data();
+
+      const option = document.createElement("option");
+      option.value = category.name || "";
+      datalist.appendChild(option);
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const title = document.createElement("h3");
+      title.textContent =
+        `${category.icon || "📂"} ${category.name || "Category"}`;
+
+      const status = document.createElement("p");
+      status.textContent = category.active === false
+        ? "Inactive"
+        : "Active";
+
+      const toggleButton = document.createElement("button");
+      toggleButton.textContent = category.active === false
+        ? "Activate"
+        : "Deactivate";
+
+      toggleButton.addEventListener("click", async () => {
+        try {
+          await updateDoc(doc(db, "categories", item.id), {
+            active: category.active === false,
+            updatedAt: serverTimestamp()
+          });
+
+          loadCategories();
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+
+      card.append(title, status, toggleButton);
+      box.appendChild(card);
+    });
+  } catch (error) {
+    box.textContent = error.message;
+  }
+}
+
+// CREATE OFFER
+
+$("saveOffer").addEventListener("click", async () => {
+  if (!isOwner(currentUser)) return;
+
+  const name = $("offerName").value.trim();
+  const type = $("offerType").value;
+  const value = Number($("offerValue").value);
+  const scope = $("offerScope").value;
+  const target = $("offerTarget").value.trim();
+  const start = $("offerStart").value;
+  const end = $("offerEnd").value;
+  const maxQuantityText = $("offerMaxQuantity").value.trim();
+  const active = $("offerActive").value === "true";
+
+  const maxQuantity = maxQuantityText === ""
+    ? null
+    : Number(maxQuantityText);
+
+  if (!name) {
+    showMessage("offerMsg", "Offer name നൽകുക.");
+    return;
+  }
+
+  if (
+    type !== "free_delivery" &&
+    (!Number.isFinite(value) || value <= 0)
+  ) {
+    showMessage("offerMsg", "ശരിയായ Discount Value നൽകുക.");
+    return;
+  }
+
+  if (
+    type === "percentage" &&
+    (value <= 0 || value > 100)
+  ) {
+    showMessage("offerMsg", "Percentage 1 മുതൽ 100 വരെ നൽകുക.");
+    return;
+  }
+
+  if (scope !== "all" && !target) {
+    showMessage("offerMsg", "Category അല്ലെങ്കിൽ Product Name നൽകുക.");
+    return;
+  }
+
+  if (!start || !end) {
+    showMessage("offerMsg", "Offer Start, End തീയതികൾ നൽകുക.");
+    return;
+  }
+
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+
+  if (
+    Number.isNaN(startDate.getTime()) ||
+    Number.isNaN(endDate.getTime()) ||
+    endDate <= startDate
+  ) {
+    showMessage("offerMsg", "ശരിയായ Start, End തീയതികൾ നൽകുക.");
+    return;
+  }
+
+  if (
+    maxQuantity !== null &&
+    (!Number.isInteger(maxQuantity) || maxQuantity <= 0)
+  ) {
+    showMessage("offerMsg", "Maximum Quantity ശരിയായി നൽകുക.");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "offers"), {
+      name,
+      type,
+      value: type === "free_delivery" ? 0 : value,
+      scope,
+      target: scope === "all" ? "" : target,
+      startAt: start,
+      endAt: end,
+      maxQuantity,
+      active,
+      createdAt: serverTimestamp()
+    });
+
+    showMessage("offerMsg", "Offer വിജയകരമായി ചേർത്തു!");
+
+    $("offerName").value = "";
+    $("offerValue").value = "";
+    $("offerTarget").value = "";
+    $("offerStart").value = "";
+    $("offerEnd").value = "";
+    $("offerMaxQuantity").value = "";
+
+    loadOffers();
+  } catch (error) {
+    showMessage("offerMsg", error.message);
+  }
+});
+
+// SHOW OFFERS
+
+async function loadOffers() {
+  if (!isOwner(currentUser)) return;
+
+  const box = $("adminOffers");
+  box.textContent = "Loading offers...";
+
+  try {
+    const snapshot = await getDocs(collection(db, "offers"));
+
+    box.innerHTML = "";
+
+    if (snapshot.empty) {
+      box.textContent = "ഇതുവരെ Offers ചേർത്തിട്ടില്ല.";
+      return;
+    }
+
+    snapshot.forEach((item) => {
+      const offer = item.data();
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const title = document.createElement("h3");
+      title.textContent = offer.name || "Offer";
+
+      const typeNames = {
+        percentage: "Percentage Discount",
+        fixed: "Fixed Discount",
+        free_delivery: "Free Delivery"
+      };
+
+      const details = document.createElement("p");
+
+      let discountText = typeNames[offer.type] || offer.type;
+
+      if (offer.type === "percentage") {
+        discountText += `: ${offer.value}%`;
+      } else if (offer.type === "fixed") {
+        discountText += `: ₹${offer.value}`;
+      }
+
+      details.textContent =
+        `${discountText} | Applies to: ${offer.scope || "all"}`
+        + (offer.target ? ` (${offer.target})` : "");
+
+      const dates = document.createElement("p");
+      dates.textContent =
+        `Start: ${offer.startAt || "-"} | End: ${offer.endAt || "-"}`;
+
+      const status = document.createElement("p");
+      status.textContent = offer.active === true
+        ? "Status: Active"
+        : "Status: Inactive";
+
+      const toggleButton = document.createElement("button");
+      toggleButton.textContent = offer.active === true
+        ? "Deactivate Offer"
+        : "Activate Offer";
+
+      toggleButton.addEventListener("click", async () => {
+        try {
+          await updateDoc(doc(db, "offers", item.id), {
+            active: offer.active !== true,
+            updatedAt: serverTimestamp()
+          });
+
+          loadOffers();
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete Offer";
+      deleteButton.className = "danger";
+
+      deleteButton.addEventListener("click", async () => {
+        if (!confirm("ഈ Offer delete ചെയ്യണോ?")) return;
+
+        try {
+          await deleteDoc(doc(db, "offers", item.id));
+          loadOffers();
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+
+      card.append(
+        title,
+        details,
+        dates,
+        status,
+        toggleButton,
+        deleteButton
+      );
+
+      box.appendChild(card);
+    });
+  } catch (error) {
+    box.textContent = error.message;
+  }
+}
+
 // SHOW CUSTOMER ORDERS
+
 async function loadOrders() {
   if (!isOwner(currentUser)) return;
 
@@ -220,6 +556,7 @@ async function loadOrders() {
 
   try {
     const snapshot = await getDocs(collection(db, "orders"));
+
     box.innerHTML = "";
 
     if (snapshot.empty) {
@@ -238,12 +575,15 @@ async function loadOrders() {
 
       const customer = document.createElement("p");
       customer.textContent =
-        `Customer: ${order.customerName || ""} | Phone: ${order.phone || ""}`;
+        `Customer: ${order.name || order.customerName || ""}`
+        + ` | Phone: ${order.phone || ""}`;
 
       const address = document.createElement("p");
-      address.textContent = "Address: " + (order.address || "");
+      address.textContent =
+        "Address: " + (order.address || "");
 
       // CUSTOMER GPS LOCATION
+
       if (
         typeof order.latitude === "number" &&
         typeof order.longitude === "number"
@@ -259,33 +599,47 @@ async function loadOrders() {
 
         const mapParagraph = document.createElement("p");
         mapParagraph.appendChild(mapLink);
-
-        address.appendChild(document.createElement("br"));
         address.appendChild(mapParagraph);
       } else {
         const noLocation = document.createElement("p");
-        noLocation.textContent = "📍 Customer GPS location not available.";
+        noLocation.textContent =
+          "📍 Customer GPS location not available.";
         address.appendChild(noLocation);
       }
 
+      const itemsText = document.createElement("p");
+      const orderItems = Array.isArray(order.items)
+        ? order.items
+        : [];
+
+      itemsText.textContent = "Items: " + orderItems.map((product) => {
+        return `${product.name || "Product"} x ${product.quantity || 1}`;
+      }).join(", ");
+
+      const total = document.createElement("p");
+      total.textContent =
+        "Total: ₹" + Number(order.total || 0).toFixed(2);
+
       const status = document.createElement("p");
-      status.textContent = "Status: " + (order.status || "New");
+      status.textContent = "Status: " + (order.status || "placed");
 
       const statusSelect = document.createElement("select");
 
-      [
-        "New",
-        "Confirmed",
-        "Preparing",
-        "Out for Delivery",
-        "Delivered",
-        "Cancelled"
-      ].forEach((value) => {
+      const statuses = [
+        ["placed", "Order Received"],
+        ["confirmed", "Confirmed"],
+        ["preparing", "Preparing"],
+        ["out_for_delivery", "Out for Delivery"],
+        ["delivered", "Delivered"],
+        ["cancelled", "Cancelled"]
+      ];
+
+      statuses.forEach(([value, label]) => {
         const option = document.createElement("option");
         option.value = value;
-        option.textContent = value;
+        option.textContent = label;
 
-        if ((order.status || "New") === value) {
+        if ((order.status || "placed") === value) {
           option.selected = true;
         }
 
@@ -311,6 +665,7 @@ async function loadOrders() {
 
       const partnerInput = document.createElement("input");
       partnerInput.placeholder = "Delivery Partner UID";
+      partnerInput.value = order.partnerUid || "";
 
       const assignButton = document.createElement("button");
       assignButton.textContent = "Assign Delivery Partner";
@@ -326,7 +681,7 @@ async function loadOrders() {
         try {
           await updateDoc(doc(db, "orders", item.id), {
             partnerUid,
-            status: "Confirmed",
+            status: "confirmed",
             updatedAt: serverTimestamp()
           });
 
@@ -341,6 +696,8 @@ async function loadOrders() {
         heading,
         customer,
         address,
+        itemsText,
+        total,
         status,
         statusSelect,
         updateButton,
@@ -356,6 +713,7 @@ async function loadOrders() {
 }
 
 // APPROVE DELIVERY PARTNER
+
 $("approvePartner").addEventListener("click", async () => {
   if (!isOwner(currentUser)) return;
 
