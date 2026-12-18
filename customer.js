@@ -20,7 +20,10 @@ import {
 
 let user = null;
 let products = [];
+let categories = [];
+let offers = [];
 let cart = {};
+let selectedCategory = "all";
 
 let customerLocation = {
   latitude: null,
@@ -28,7 +31,143 @@ let customerLocation = {
   accuracy: null
 };
 
-// Create GPS location button automatically
+// HTML SAFETY
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+// SAFE PRODUCT IMAGE
+function safeImage(url) {
+  const value = String(url || "");
+
+  if (value.startsWith("https://") || value.startsWith("http://")) {
+    return safe(value);
+  }
+
+  return "";
+}
+
+// DATE CONVERSION
+function dateValue(value) {
+  if (!value) return null;
+
+  if (typeof value.toDate === "function") {
+    return value.toDate();
+  }
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// CHECK OFFER DATE
+function offerIsActive(offer) {
+  if (offer.active !== true) return false;
+
+  const now = new Date();
+  const start = dateValue(offer.startAt);
+  const end = dateValue(offer.endAt);
+
+  if (start && now < start) return false;
+  if (end && now > end) return false;
+
+  return true;
+}
+
+// CHECK WHETHER OFFER MATCHES PRODUCT
+function offerMatchesProduct(offer, product) {
+  if (!offerIsActive(offer)) return false;
+
+  const scope = offer.scope || "all";
+  const target = String(offer.target || "").trim().toLowerCase();
+
+  if (scope === "all") return true;
+
+  if (scope === "category") {
+    return String(product.category || "").trim().toLowerCase() === target;
+  }
+
+  if (scope === "product") {
+    return (
+      String(product.id).toLowerCase() === target ||
+      String(product.name || "").trim().toLowerCase() === target
+    );
+  }
+
+  return false;
+}
+
+// CALCULATE OFFER DISCOUNT
+function calculateDiscount(offer, product, quantity) {
+  const price = Number(product.price || 0);
+  const maxQuantity = Number(offer.maxQuantity || 0);
+
+  const eligibleQuantity = maxQuantity > 0
+    ? Math.min(quantity, maxQuantity)
+    : quantity;
+
+  let discountPerUnit = 0;
+
+  if (offer.type === "percentage") {
+    discountPerUnit =
+      price * Number(offer.value || 0) / 100;
+  } else if (offer.type === "fixed") {
+    discountPerUnit = Number(offer.value || 0);
+  } else {
+    return 0;
+  }
+
+  discountPerUnit = Math.min(price, Math.max(0, discountPerUnit));
+
+  return discountPerUnit * eligibleQuantity;
+}
+
+// FIND BEST OFFER FOR PRODUCT
+function getBestOffer(product, quantity = 1) {
+  const matching = offers.filter(offer =>
+    offerMatchesProduct(offer, product)
+  );
+
+  let best = null;
+  let bestDiscount = 0;
+
+  matching.forEach(offer => {
+    const discount = calculateDiscount(
+      offer,
+      product,
+      quantity
+    );
+
+    if (discount > bestDiscount) {
+      bestDiscount = discount;
+      best = offer;
+    }
+  });
+
+  return best;
+}
+
+// PRODUCT TOTAL AFTER OFFER
+function productTotal(product, quantity) {
+  const regularTotal =
+    Number(product.price || 0) * quantity;
+
+  const offer = getBestOffer(product, quantity);
+
+  if (!offer) return regularTotal;
+
+  return Math.max(
+    0,
+    regularTotal - calculateDiscount(offer, product, quantity)
+  );
+}
+
+// GPS LOCATION
 const addressField = el("address");
 
 const locationButton = document.createElement("button");
@@ -42,10 +181,8 @@ locationMessage.className = "muted";
 locationMessage.textContent = "Location not selected yet.";
 
 addressField.parentNode.insertBefore(locationButton, addressField);
-
 addressField.insertAdjacentElement("afterend", locationMessage);
 
-// GPS LOCATION
 locationButton.onclick = () => {
   if (!navigator.geolocation) {
     locationMessage.textContent =
@@ -57,7 +194,7 @@ locationButton.onclick = () => {
   locationButton.textContent = "Getting your location...";
 
   navigator.geolocation.getCurrentPosition(
-    (position) => {
+    position => {
       customerLocation.latitude = position.coords.latitude;
       customerLocation.longitude = position.coords.longitude;
       customerLocation.accuracy = position.coords.accuracy;
@@ -68,26 +205,21 @@ locationButton.onclick = () => {
       locationButton.textContent = "📍 Location Captured";
       locationButton.disabled = false;
     },
-
-    (error) => {
+    error => {
       let errorMessage = "Could not get your location.";
 
       if (error.code === 1) {
-        errorMessage =
-          "Please allow location permission in your browser.";
+        errorMessage = "Please allow location permission in your browser.";
       } else if (error.code === 2) {
-        errorMessage =
-          "Location unavailable. Please try again.";
+        errorMessage = "Location unavailable. Please try again.";
       } else if (error.code === 3) {
-        errorMessage =
-          "Location request timed out. Please try again.";
+        errorMessage = "Location request timed out. Please try again.";
       }
 
       locationMessage.textContent = errorMessage;
       locationButton.textContent = "📍 Try Again";
       locationButton.disabled = false;
     },
-
     {
       enableHighAccuracy: true,
       timeout: 15000,
@@ -106,8 +238,8 @@ el("signup").onclick = async () => {
     );
 
     msg("authMsg", "Account created successfully!");
-  } catch (e) {
-    msg("authMsg", e.message, true);
+  } catch (error) {
+    msg("authMsg", error.message, true);
   }
 };
 
@@ -121,8 +253,8 @@ el("signin").onclick = async () => {
     );
 
     msg("authMsg", "Signed in successfully!");
-  } catch (e) {
-    msg("authMsg", e.message, true);
+  } catch (error) {
+    msg("authMsg", error.message, true);
   }
 };
 
@@ -130,90 +262,204 @@ el("signin").onclick = async () => {
 el("signout").onclick = async () => {
   try {
     await signOut(auth);
-  } catch (e) {
-    msg("authMsg", e.message, true);
+  } catch (error) {
+    msg("authMsg", error.message, true);
   }
 };
 
 // AUTH STATE
-onAuthStateChanged(auth, (u) => {
-  user = u;
+onAuthStateChanged(auth, userAccount => {
+  user = userAccount;
 
   msg(
     "authMsg",
-    u ? `Signed in: ${u.email}` : "Please sign in."
+    user ? `Signed in: ${user.email}` : "Please sign in."
   );
 
   loadOrders();
 });
 
-// HTML SAFETY
-function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
-}
-
 // LOAD PRODUCTS
 async function loadProducts() {
   try {
-    const snapshot = await getDocs(
-      collection(db, "products")
-    );
+    const snapshot = await getDocs(collection(db, "products"));
 
     products = snapshot.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(p => p.active !== false);
 
     renderProducts();
+    renderCart();
 
-  } catch (e) {
+  } catch (error) {
     el("products").textContent =
       "Products could not be loaded. Please check Firebase setup.";
   }
 }
 
+// LOAD CATEGORIES
+async function loadCategories() {
+  try {
+    const snapshot = await getDocs(collection(db, "categories"));
+
+    categories = snapshot.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(category => category.active !== false);
+
+    renderCategories();
+
+  } catch (error) {
+    el("categories").textContent =
+      "Categories could not be loaded.";
+  }
+}
+
+// DISPLAY CATEGORIES
+function renderCategories() {
+  const box = el("categories");
+
+  const allButton = `
+    <button class="category ${selectedCategory === "all" ? "active" : ""}"
+      data-category="all">
+      <span>🛍️</span>All Products
+    </button>
+  `;
+
+  const categoryButtons = categories.map(category => `
+    <button
+      class="category ${selectedCategory === category.name ? "active" : ""}"
+      data-category="${safe(category.name)}">
+      <span>${safe(category.icon || "🛒")}</span>
+      ${safe(category.name)}
+    </button>
+  `).join("");
+
+  box.innerHTML = allButton + categoryButtons;
+
+  box.querySelectorAll("[data-category]").forEach(button => {
+    button.onclick = () => {
+      selectedCategory = button.dataset.category;
+      renderCategories();
+      renderProducts();
+    };
+  });
+}
+
+// LOAD OFFERS
+async function loadOffers() {
+  try {
+    const snapshot = await getDocs(collection(db, "offers"));
+
+    offers = snapshot.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(offerIsActive);
+
+    renderOffers();
+    renderProducts();
+    renderCart();
+
+  } catch (error) {
+    el("offers").textContent =
+      "Offers could not be loaded.";
+  }
+}
+
+// DISPLAY OFFERS
+function renderOffers() {
+  const box = el("offers");
+
+  if (!offers.length) {
+    box.innerHTML = "<p class='muted'>No active offers right now.</p>";
+    return;
+  }
+
+  box.innerHTML = offers.map(offer => {
+    let discountText = "Special offer";
+
+    if (offer.type === "percentage") {
+      discountText = Number(offer.value || 0) + "% OFF";
+    } else if (offer.type === "fixed") {
+      discountText = money(offer.value) + " OFF";
+    } else if (offer.type === "free_delivery") {
+      discountText = "FREE DELIVERY";
+    }
+
+    let scopeText = "All products";
+
+    if (offer.scope === "category") {
+      scopeText = "Category: " + (offer.target || "");
+    } else if (offer.scope === "product") {
+      scopeText = "Product: " + (offer.target || "");
+    }
+
+    const end = dateValue(offer.endAt);
+
+    return `
+      <article class="offer-card">
+        <h3>🎉 ${safe(offer.name || "Special Offer")}</h3>
+        <strong>${safe(discountText)}</strong>
+        <p>${safe(scopeText)}</p>
+        ${end ? `<p>Valid until: ${safe(end.toLocaleString())}</p>` : ""}
+      </article>
+    `;
+  }).join("");
+}
+
 // DISPLAY PRODUCTS
 function renderProducts() {
-  const term = (
-    el("search").value || ""
-  ).toLowerCase();
+  const term = (el("search").value || "").toLowerCase();
 
-  const list = products.filter(p =>
-    (p.name || "").toLowerCase().includes(term)
-  );
+  const list = products.filter(product => {
+    const matchesSearch =
+      (product.name || "").toLowerCase().includes(term);
+
+    const matchesCategory =
+      selectedCategory === "all" ||
+      String(product.category || "").toLowerCase() ===
+      selectedCategory.toLowerCase();
+
+    return matchesSearch && matchesCategory;
+  });
 
   el("products").innerHTML = list.length
-    ? list.map(p => `
-      <article class="product">
-        <div class="product-photo">
-          ${p.image
-            ? `<img src="${safe(p.image)}" alt="">`
-            : "🥬"}
-        </div>
+    ? list.map(product => {
+        const image = safeImage(product.image);
+        const offer = getBestOffer(product, 1);
+        const price = Number(product.price || 0);
 
-        <h3>${safe(p.name)}</h3>
-        <p>${safe(p.category || "")}</p>
+        const priceHTML = offer
+          ? `
+            <strong>
+              <span class="old-price">${money(price)}</span>
+              <span class="offer-price">${money(productTotal(product, 1))}</span>
+            </strong>
+            <p class="offer-price">🎉 ${safe(offer.name || "Special Offer")}</p>
+          `
+          : `<strong>${money(price)} / ${safe(product.unit || "unit")}</strong>`;
 
-        <strong>
-          ${money(p.price)} / ${safe(p.unit || "unit")}
-        </strong>
+        return `
+          <article class="product">
+            <div class="product-photo">
+              ${image ? `<img src="${image}" alt="${safe(product.name)}">` : "🥬"}
+            </div>
 
-        <p class="muted">
-          Stock: ${Number(p.stock || 0)}
-        </p>
+            <h3>${safe(product.name)}</h3>
+            <p>${safe(product.category || "")}</p>
 
-        <button
-          data-add="${safe(p.id)}"
-          ${Number(p.stock || 0) <= 0 ? "disabled" : ""}>
-          Add to Cart
-        </button>
-      </article>
-    `).join("")
+            ${priceHTML}
+
+            <p class="muted">
+              Stock: ${Number(product.stock || 0)}
+            </p>
+
+            <button
+              data-add="${safe(product.id)}"
+              ${Number(product.stock || 0) <= 0 ? "disabled" : ""}>
+              Add to Cart
+            </button>
+          </article>
+        `;
+      }).join("")
     : "<p>No products available yet.</p>";
 
   document.querySelectorAll("[data-add]").forEach(button => {
@@ -244,23 +490,31 @@ function renderCart() {
       product: products.find(p => p.id === id),
       quantity
     }))
-    .filter(x => x.product);
+    .filter(item => item.product);
 
   el("cart").innerHTML = items.length
-    ? items.map(({ product, quantity }) => `
-      <div class="cart-row">
-        <span>
-          ${safe(product.name)} × ${quantity}
-        </span>
+    ? items.map(({ product, quantity }) => {
+        const regularTotal = Number(product.price || 0) * quantity;
+        const finalTotal = productTotal(product, quantity);
+        const offer = getBestOffer(product, quantity);
 
-        <span>
-          ${money(Number(product.price || 0) * quantity)}
-          <button class="tiny" data-remove="${safe(product.id)}">
-            −
-          </button>
-        </span>
-      </div>
-    `).join("")
+        return `
+          <div class="cart-row">
+            <span>
+              ${safe(product.name)} × ${quantity}
+              ${offer ? `<br><small class="offer-price">Offer applied</small>` : ""}
+            </span>
+
+            <span>
+              ${offer
+                ? `<span class="old-price">${money(regularTotal)}</span>`
+                : ""}
+              ${money(finalTotal)}
+              <button class="tiny" data-remove="${safe(product.id)}">−</button>
+            </span>
+          </div>
+        `;
+      }).join("")
     : "<p class='muted'>Cart is empty.</p>";
 
   document.querySelectorAll("[data-remove]").forEach(button => {
@@ -278,8 +532,8 @@ function renderCart() {
   });
 
   const total = items.reduce(
-    (sum, x) =>
-      sum + Number(x.product.price || 0) * x.quantity,
+    (sum, item) =>
+      sum + productTotal(item.product, item.quantity),
     0
   );
 
@@ -296,29 +550,32 @@ el("placeOrder").onclick = async () => {
       throw Error("Please sign in first.");
     }
 
-    const items = Object.entries(cart).map(
-      ([id, quantity]) => {
-        const p = products.find(x => x.id === id);
+    const items = Object.entries(cart).map(([id, quantity]) => {
+      const product = products.find(p => p.id === id);
 
-        if (!p) {
-          throw Error("A selected product is unavailable.");
-        }
-
-        if (quantity > Number(p.stock || 0)) {
-          throw Error(
-            `Insufficient stock for ${p.name}.`
-          );
-        }
-
-        return {
-          productId: id,
-          name: p.name,
-          price: Number(p.price),
-          quantity,
-          unit: p.unit || "unit"
-        };
+      if (!product) {
+        throw Error("A selected product is unavailable.");
       }
-    );
+
+      if (quantity > Number(product.stock || 0)) {
+        throw Error(`Insufficient stock for ${product.name}.`);
+      }
+
+      const offer = getBestOffer(product, quantity);
+      const regularTotal = Number(product.price || 0) * quantity;
+      const finalTotal = productTotal(product, quantity);
+
+      return {
+        productId: id,
+        name: product.name,
+        price: Number(product.price || 0),
+        quantity,
+        unit: product.unit || "unit",
+        offerName: offer ? offer.name || "Special Offer" : null,
+        discount: regularTotal - finalTotal,
+        finalTotal
+      };
+    });
 
     if (!items.length) {
       throw Error("Your cart is empty.");
@@ -335,8 +592,7 @@ el("placeOrder").onclick = async () => {
     }
 
     const total = items.reduce(
-      (sum, item) =>
-        sum + item.price * item.quantity,
+      (sum, item) => sum + item.finalTotal,
       0
     );
 
@@ -350,26 +606,20 @@ el("placeOrder").onclick = async () => {
       payment: el("payment").value,
       items,
       total,
-
       status: "placed",
       partnerUid: null,
-
       latitude: customerLocation.latitude,
       longitude: customerLocation.longitude,
       locationAccuracy: customerLocation.accuracy,
 
-      mapsUrl:
-        customerLocation.latitude !== null
-          ? `https://www.google.com/maps?q=${customerLocation.latitude},${customerLocation.longitude}`
-          : null,
+      mapsUrl: customerLocation.latitude !== null
+        ? `https://www.google.com/maps?q=${customerLocation.latitude},${customerLocation.longitude}`
+        : null,
 
       createdAt: serverTimestamp()
     };
 
-    await addDoc(
-      collection(db, "orders"),
-      orderData
-    );
+    await addDoc(collection(db, "orders"), orderData);
 
     cart = {};
     renderCart();
@@ -380,21 +630,15 @@ el("placeOrder").onclick = async () => {
       accuracy: null
     };
 
-    locationMessage.textContent =
-      "Location not selected yet.";
+    locationMessage.textContent = "Location not selected yet.";
+    locationButton.textContent = "📍 Use My Current Location";
 
-    locationButton.textContent =
-      "📍 Use My Current Location";
-
-    msg(
-      "orderMsg",
-      "✅ Order placed successfully!"
-    );
+    msg("orderMsg", "✅ Order placed successfully!");
 
     await loadOrders();
 
-  } catch (e) {
-    msg("orderMsg", e.message, true);
+  } catch (error) {
+    msg("orderMsg", error.message, true);
   }
 };
 
@@ -442,7 +686,7 @@ async function loadOrders() {
               <p>
                 ${safe(
                   (order.items || [])
-                    .map(i => i.name + " × " + i.quantity)
+                    .map(item => item.name + " × " + item.quantity)
                     .join(", ")
                 )}
               </p>
@@ -452,10 +696,12 @@ async function loadOrders() {
           `;
         }).join("");
 
-  } catch (e) {
-    el("myOrders").textContent = e.message;
+  } catch (error) {
+    el("myOrders").textContent = error.message;
   }
 }
 
 // START APP
 loadProducts();
+loadCategories();
+loadOffers();
