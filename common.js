@@ -1,5 +1,4 @@
-
-import { auth, db } from "./firebase.js";
+import { auth, db, storage } from "./firebase.js";
 import { OWNER_UID } from "./firebase-config.js";
 
 import {
@@ -24,14 +23,24 @@ import {
   setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
+import {
+  ref,
+  uploadBytes,
+  getDownloadURL,
+  deleteObject
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
+
 export {
   auth,
   db,
+  storage,
   OWNER_UID,
+
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
+
   collection,
   addDoc,
   getDocs,
@@ -43,19 +52,23 @@ export {
   updateDoc,
   deleteDoc,
   serverTimestamp,
-  setDoc
+  setDoc,
+
+  ref,
+  uploadBytes,
+  getDownloadURL,
+  deleteObject
 };
 
-export const money = (n) => {
-  return "₹" + Number(n || 0).toFixed(2);
-};
+export const money = (n) =>
+  "₹" + Number(n || 0).toFixed(2);
 
-export const el = (id) => {
-  return document.getElementById(id);
-};
+export const el = (id) =>
+  document.getElementById(id);
 
 export const msg = (id, text, bad = false) => {
   const element = el(id);
+
   if (element) {
     element.textContent = text;
     element.className = "message " + (bad ? "error" : "");
