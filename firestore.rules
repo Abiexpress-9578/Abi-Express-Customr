@@ -1,0 +1,66 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return signedIn() &&
+        request.auth.uid == 'REPLACE_WITH_OWNER_UID';
+    }
+
+    function isApprovedPartner() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/partners/$(request.auth.token.email)) &&
+        get(/databases/$(database)/documents/partners/$(request.auth.token.email)).data.approved == true;
+    }
+
+    // PRODUCTS
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isOwner();
+    }
+
+    // CUSTOMER ORDERS
+    match /orders/{orderId} {
+
+      allow create: if signedIn() &&
+        request.resource.data.customerUid == request.auth.uid;
+
+      allow read: if isOwner() ||
+        (signedIn() &&
+        resource.data.customerUid == request.auth.uid) ||
+        (isApprovedPartner() &&
+        resource.data.partnerUid == request.auth.uid);
+
+      allow update: if isOwner() ||
+        (
+          isApprovedPartner() &&
+          resource.data.partnerUid == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'updatedAt']) &&
+          request.resource.data.status in [
+            'Confirmed',
+            'Preparing',
+            'Out for Delivery',
+            'Delivered'
+          ]
+        );
+
+      allow delete: if isOwner();
+    }
+
+    // DELIVERY PARTNERS
+    match /partners/{email} {
+
+      allow read: if isOwner() ||
+        (signedIn() && request.auth.token.email == email);
+
+      allow create, update, delete: if isOwner();
+    }
+  }
+}
