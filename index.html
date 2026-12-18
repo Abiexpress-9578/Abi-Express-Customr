@@ -2,205 +2,245 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ABI Express Fresh Delivery</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABI Express Fresh Delivery</title>
 
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f5f8f4;
-      color: #26352b;
-    }
-    header {
-      background: #147d43;
-      color: white;
-      padding: 22px 16px;
-      text-align: center;
-    }
-    header h1 { margin: 0 0 8px; }
-    header p { margin: 5px 0; }
-    .container {
-      width: 92%;
-      max-width: 850px;
-      margin: 20px auto;
-    }
-    .card {
-      background: white;
-      padding: 18px;
-      margin-bottom: 18px;
-      border-radius: 12px;
-      box-shadow: 0 2px 9px #00000012;
-    }
-    h2 { color: #147d43; }
-    input, select {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 12px;
-      margin: 10px 0;
-      border: 1px solid #ccd7ce;
-      border-radius: 7px;
-      font-size: 15px;
-    }
-    button {
-      background: #147d43;
-      color: white;
-      border: 0;
-      padding: 11px 16px;
-      margin: 5px 3px;
-      border-radius: 7px;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    button:disabled {
-      background: #999;
-      cursor: not-allowed;
-    }
-    .product {
-      border: 1px solid #e0e8e1;
-      border-radius: 10px;
-      padding: 14px;
-      margin: 12px 0;
-      background: #fff;
-    }
-    .product-photo {
-      font-size: 42px;
-      text-align: center;
-      min-height: 55px;
-    }
-    .product-photo img {
-      max-width: 100%;
-      height: 130px;
-      object-fit: contain;
-    }
-    .muted { color: #777; }
-    .cart-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 0;
-      border-bottom: 1px solid #eee;
-    }
-    .tiny { padding: 5px 10px; }
-    .order {
-      border: 1px solid #e0e8e1;
-      border-radius: 8px;
-      padding: 12px;
-      margin: 10px 0;
-    }
-    .status {
-      color: #147d43;
-      font-weight: bold;
-      margin-left: 8px;
-    }
-    footer {
-      text-align: center;
-      padding: 20px;
-      color: #666;
-    }
-  </style>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f3f8f1;color:#173522;
+ font-family:Arial, sans-serif;
+}
+button,input,select,textarea{font:inherit}
+button{
+ border:0;border-radius:12px;padding:12px 17px;
+ background:#12833c;color:white;font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.45}
+input,textarea,select{
+ width:100%;padding:13px;border:1px solid #d8e5d8;
+ border-radius:12px;margin:6px 0 12px;background:white;
+}
+header{
+ background:linear-gradient(135deg,#075b2b,#19a34a);
+ color:white;padding:22px 15px 28px;text-align:center;
+ border-radius:0 0 25px 25px;
+}
+.brand{
+ font-size:clamp(34px,9vw,58px);font-weight:1000;
+ letter-spacing:2px;line-height:1.05;
+ text-shadow:3px 4px 0 #06451f,0 5px 12px #003b2580;
+}
+.brand span{color:#ffe45c}
+.subbrand{
+ font-size:19px;font-weight:900;letter-spacing:4px;
+ margin-top:8px;text-shadow:1px 2px 2px #06451f;
+}
+.tagline{
+ display:flex;justify-content:center;gap:22px;
+ flex-wrap:wrap;margin-top:18px;
+}
+.tagline strong{display:block;font-size:22px;letter-spacing:1px}
+.tagline small{display:block;font-size:14px;font-style:italic}
+.hero-art{
+ margin:20px auto 0;max-width:520px;
+ background:linear-gradient(135deg,#eaffd9,#fff5c9);
+ border:4px solid #b9e9a9;border-radius:22px;
+ padding:15px;color:#17652e;
+ box-shadow:0 7px 15px #003b2540;
+}
+.hero-art .characters{font-size:58px;line-height:1.4}
+.hero-art p{margin:4px;font-weight:bold}
+main{max-width:1050px;margin:auto;padding:14px}
+.features{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:8px;margin:12px 0 20px;
+}
+.feature{
+ background:white;border-radius:14px;padding:12px 5px;
+ text-align:center;box-shadow:0 2px 8px #183c2010;
+ font-size:12px;font-weight:bold;
+}
+.feature span{display:block;font-size:25px;margin-bottom:5px}
+.searchbox{position:relative}
+.searchbox input{border-radius:30px;padding:16px}
+h2{font-size:21px;margin:22px 0 12px;color:#145b2d}
+.categories{
+ display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.category{
+ background:white;border:1px solid #d9edcf;
+ border-radius:16px;padding:13px 4px;text-align:center;
+ font-weight:bold;font-size:13px;
+}
+.category span{display:block;font-size:32px;margin-bottom:6px}
+.panel{
+ background:white;border-radius:18px;padding:16px;
+ margin:14px 0;box-shadow:0 3px 12px #153b1a12;
+}
+.products-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.product{
+ background:white;border:1px solid #e0eadc;
+ border-radius:16px;padding:12px;
+ box-shadow:0 3px 10px #163b1a10;
+}
+.product-photo{
+ height:105px;border-radius:13px;background:#f0f8e9;
+ display:flex;align-items:center;justify-content:center;
+ overflow:hidden;font-size:55px;margin-bottom:9px;
+}
+.product-photo img{width:100%;height:100%;object-fit:cover}
+.product h3{margin:5px 0;font-size:16px}
+.product p{margin:5px 0;color:#617265;font-size:13px}
+.product strong{display:block;margin:9px 0;color:#087a35}
+.product button{width:100%;padding:10px}
+.muted{color:#718074;font-size:13px}
+.cart-row{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:8px;padding:10px 0;border-bottom:1px solid #edf1eb;
+}
+.tiny{padding:5px 10px;margin-left:5px}
+.total{font-size:20px;font-weight:bold;color:#087a35}
+.order{
+ background:#f5faf2;border:1px solid #e0ebdb;
+ padding:13px;border-radius:13px;margin:10px 0;
+}
+.status{
+ display:inline-block;background:#dcf5df;color:#087a35;
+ padding:5px 10px;border-radius:20px;font-size:12px;
+ font-weight:bold;
+}
+.two-col{display:grid;grid-template-columns:1fr;gap:12px}
+footer{
+ background:#087832;color:white;text-align:center;
+ padding:22px 12px;margin-top:25px;border-radius:22px 22px 0 0;
+}
+@media(min-width:700px){
+ .products-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .categories{grid-template-columns:repeat(7,1fr)}
+ .two-col{grid-template-columns:1fr 1fr}
+}
+</style>
 </head>
 
 <body>
 
 <header>
-  <h1>ABI Express Fresh Delivery</h1>
-  <p>നാട്ടിലെ നന്മ നിങ്ങളുടെ വീട്ടിലേക്ക്</p>
+ <div class="brand">ABI <span>EXPRESS</span></div>
+ <div class="subbrand">FRESH DELIVERY</div>
+
+ <div class="tagline">
+  <div><strong>FRESHNESS</strong><small>Anytime</small></div>
+  <div><strong>QUALITY</strong><small>Every Time</small></div>
+ </div>
+
+ <div class="hero-art">
+  <div class="characters">🥕 🥬 🧺 🛵</div>
   <p>Fresh Products • Easy Ordering • Home Delivery</p>
+  <p>Welcome to ABI Express Fresh Delivery!</p>
+ </div>
 </header>
 
-<main class="container">
+<main>
 
-  <section class="card">
-    <h2>Customer Account</h2>
+ <div class="features">
+  <div class="feature"><span>🥬</span>FRESH PRODUCTS</div>
+  <div class="feature"><span>🛵</span>FAST DELIVERY</div>
+  <div class="feature"><span>🛡️</span>BEST QUALITY</div>
+  <div class="feature"><span>🎧</span>CUSTOMER CARE</div>
+ </div>
 
-    <input id="email" type="email"
-      placeholder="Email Address">
+ <section class="searchbox">
+  <input id="search" type="search"
+   placeholder="🔍 Search vegetables, fruits, grocery...">
+ </section>
 
-    <input id="password" type="password"
-      placeholder="Password">
+ <h2>🛍️ Shop by Category</h2>
+ <section class="categories">
+  <div class="category"><span>🥦</span>Vegetables</div>
+  <div class="category"><span>🍎</span>Fruits</div>
+  <div class="category"><span>🥛</span>Dairy</div>
+  <div class="category"><span>🛒</span>Grocery</div>
+  <div class="category"><span>🍞</span>Bakery</div>
+  <div class="category"><span>🥚</span>Eggs</div>
+  <div class="category"><span>🥤</span>Drinks</div>
+ </section>
 
-    <button id="signup">Create Account</button>
-    <button id="signin">Sign In</button>
-    <button id="signout">Sign Out</button>
+ <h2>🌟 Fresh Products</h2>
+ <section id="products" class="products-grid">
+  <p>Loading products...</p>
+ </section>
 
-    <p id="authMsg"></p>
+ <div class="two-col">
+  <section class="panel">
+   <h2>🛒 My Shopping Cart</h2>
+   <div id="cart"><p class="muted">Cart is empty.</p></div>
+   <hr>
+   <div class="cart-row">
+    <strong>Total</strong>
+    <span id="cartTotal" class="total">₹0</span>
+   </div>
   </section>
 
-  <section class="card">
-    <h2>Our Products</h2>
-
-    <input id="search" type="search"
-      placeholder="Search products...">
-
-    <div id="products">
-      Loading products...
-    </div>
+  <section class="panel">
+   <h2>👤 Customer Account</h2>
+   <p class="muted">Sign in or create your account to order.</p>
+   <input id="email" type="email" placeholder="Email address">
+   <input id="password" type="password" placeholder="Password">
+   <button id="signup">Sign Up</button>
+   <button id="signin">Login</button>
+   <button id="signout" style="background:#68776c">Sign Out</button>
+   <p id="authMsg" class="muted">Please sign in.</p>
   </section>
+ </div>
 
-  <section class="card">
-    <h2>My Shopping Cart</h2>
+ <section class="panel">
+  <h2>🚚 Delivery Details</h2>
+  <input id="customerName" placeholder="Your full name">
+  <input id="phone" type="tel" placeholder="Mobile number">
+  <textarea id="address" rows="3"
+   placeholder="Full delivery address"></textarea>
+  <input id="pincode" placeholder="PIN code">
 
-    <div id="cart">
-      <p class="muted">Cart is empty.</p>
-    </div>
+  <label for="payment"><strong>Payment Method</strong></label>
+  <select id="payment">
+   <option value="COD">Cash on Delivery</option>
+   <option value="UPI">UPI</option>
+  </select>
 
-    <h3>Total: <span id="cartTotal">₹0</span></h3>
-  </section>
+  <button id="placeOrder" style="width:100%;padding:15px">
+   Place My Order
+  </button>
+  <p id="orderMsg"></p>
+ </section>
 
-  <section class="card">
-    <h2>Delivery Details</h2>
+ <section class="panel">
+  <h2>📦 My Orders</h2>
+  <div id="myOrders">
+   <p class="muted">Sign in to view your orders.</p>
+  </div>
+ </section>
 
-    <input id="customerName" type="text"
-      placeholder="Your Name">
-
-    <input id="phone" type="tel"
-      placeholder="Mobile Number">
-
-    <input id="address" type="text"
-      placeholder="Full Delivery Address">
-
-    <input id="pincode" type="text"
-      placeholder="PIN Code">
-
-    <label for="payment">Payment Method</label>
-
-    <select id="payment">
-      <option value="Cash on Delivery">
-        Cash on Delivery
-      </option>
-      <option value="UPI">
-        UPI
-      </option>
-    </select>
-
-    <button id="placeOrder">
-      Place Order
-    </button>
-
-    <p id="orderMsg"></p>
-  </section>
-
-  <section class="card">
-    <h2>My Orders</h2>
-
-    <div id="myOrders">
-      Sign in to view your orders.
-    </div>
-  </section>
+ <section class="panel" style="text-align:center">
+  <h2>💚 Thank You for Choosing ABI Express!</h2>
+  <p>Freshness Anytime. Quality Every Time.</p>
+  <p class="muted">Your trusted neighbourhood fresh delivery store.</p>
+ </section>
 
 </main>
 
 <footer>
-  <p>ABI Express Fresh Delivery</p>
-  <p>നാട്ടിലെ നന്മ നിങ്ങളുടെ വീട്ടിലേക്ക്</p>
-  <p>Vilavancode • Home Delivery</p>
+ <h2 style="color:white;margin:0">ABI EXPRESS</h2>
+ <strong>FRESH DELIVERY</strong>
+ <p>FRESHNESS Anytime • QUALITY Every Time</p>
+ <small>© ABI Express Fresh Delivery</small>
 </footer>
 
 <script type="module" src="customer.js"></script>
-
 </body>
 </html>
