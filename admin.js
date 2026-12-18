@@ -1,8 +1,6 @@
-
 import {
   auth,
   db,
-  storage,
   OWNER_UID,
   signInWithEmailAndPassword,
   signOut,
@@ -14,10 +12,7 @@ import {
   updateDoc,
   deleteDoc,
   setDoc,
-  serverTimestamp,
-  ref,
-  uploadBytes,
-  getDownloadURL
+  serverTimestamp
 } from "./common.js";
 
 const $ = (id) => document.getElementById(id);
@@ -86,7 +81,7 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-// UPLOAD PRODUCT PHOTO TO FIREBASE STORAGE
+// UPLOAD PRODUCT PHOTO TO CLOUDINARY
 
 async function uploadProductPhoto(file) {
   if (!file) return "";
@@ -99,17 +94,27 @@ async function uploadProductPhoto(file) {
     throw new Error("Photo size 5 MB-ൽ താഴെയായിരിക്കണം.");
   }
 
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const filePath =
-    "products/" + Date.now() + "_" + safeName;
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("upload_preset", "abi_express_products");
 
-  const imageRef = ref(storage, filePath);
+  const response = await fetch(
+    "https://api.cloudinary.com/v1_1/fpceyhyj/image/upload",
+    {
+      method: "POST",
+      body: formData
+    }
+  );
 
-  await uploadBytes(imageRef, file, {
-    contentType: file.type
-  });
+  const result = await response.json();
 
-  return await getDownloadURL(imageRef);
+  if (!response.ok || !result.secure_url) {
+    throw new Error(
+      result.error?.message || "Photo upload പരാജയപ്പെട്ടു."
+    );
+  }
+
+  return result.secure_url;
 }
 
 // ADD PRODUCT
