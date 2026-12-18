@@ -4,15 +4,88 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ABI Express - Admin Panel</title>
+  <meta name="theme-color" content="#16833b">
+  <title>ABI EXPRESS FRESH DELIVERY - Admin</title>
   <link rel="stylesheet" href="styles.css">
+
+  <style>
+    .admin-section {
+      margin-bottom: 22px;
+    }
+
+    .admin-section h2 {
+      color: #16833b;
+    }
+
+    .admin-section input,
+    .admin-section select,
+    .admin-section textarea {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      box-sizing: border-box;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    .admin-section button {
+      margin: 6px 4px 6px 0;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #16833b;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .admin-section button.danger {
+      background: #d93636;
+    }
+
+    .admin-section button.secondary {
+      background: #555;
+    }
+
+    .admin-banner {
+      background: linear-gradient(120deg, #087d36, #48bd65);
+      color: white;
+      padding: 22px;
+      border-radius: 14px;
+      margin: 18px 0;
+    }
+
+    .admin-banner h1 {
+      margin: 0 0 8px;
+    }
+
+    .admin-note {
+      color: #666;
+      font-size: 13px;
+    }
+
+    .admin-list {
+      margin-top: 15px;
+    }
+
+    .admin-list .card {
+      margin-bottom: 12px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
 </head>
+
 <body>
 
   <header class="topbar">
     <div class="container">
-      <h2>ABI Express</h2>
-      <p>Owner Admin Panel</p>
+      <h2>ABI EXPRESS</h2>
+      <p>FRESH DELIVERY</p>
+
       <nav>
         <a href="index.html">Customer App</a>
         <a href="delivery.html">Delivery App</a>
@@ -22,60 +95,240 @@
 
   <main class="container">
 
-    <section class="card">
+    <div class="admin-banner">
+      <h1>ABI EXPRESS</h1>
+      <h3>FRESH DELIVERY</h3>
+      <p><strong>FRESHNESS</strong> Anytime</p>
+      <p><strong>QUALITY</strong> Every Time</p>
+      <p>Owner Administration Panel</p>
+    </div>
+
+    <!-- ADMIN LOGIN -->
+
+    <section class="card admin-section">
       <h2>Admin Login</h2>
       <p>Owner email and password ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.</p>
 
-      <input id="email" type="email" placeholder="Owner Email">
-      <input id="password" type="password" placeholder="Password">
+      <input
+        id="email"
+        type="email"
+        placeholder="Owner Email"
+        autocomplete="username"
+      >
+
+      <input
+        id="password"
+        type="password"
+        placeholder="Password"
+        autocomplete="current-password"
+      >
 
       <button id="signin">Login</button>
-      <button id="signout">Logout</button>
+      <button id="signout" class="secondary">Logout</button>
+
       <p id="authMsg"></p>
     </section>
 
     <div id="adminArea" hidden>
 
-      <section class="card">
-        <h2>Add New Product</h2>
+      <!-- ADD NEW PRODUCT -->
+
+      <section class="card admin-section">
+        <h2>🛒 Add New Product</h2>
 
         <input id="pName" placeholder="Product Name">
-        <input id="pCategory" placeholder="Category">
-        <input id="pPrice" type="number" placeholder="Price">
-        <input id="pStock" type="number" placeholder="Stock Quantity">
-        <input id="pUnit" placeholder="Unit (kg, litre, packet)">
-        <input id="pImage" placeholder="Product Image URL (optional)">
+
+        <input
+          id="pCategory"
+          placeholder="Category Name"
+          list="categoryOptions"
+        >
+
+        <datalist id="categoryOptions"></datalist>
+
+        <input
+          id="pPrice"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="Price (₹)"
+        >
+
+        <input
+          id="pStock"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="Stock Quantity"
+        >
+
+        <input
+          id="pUnit"
+          placeholder="Unit (kg, litre, packet)"
+        >
+
+        <input
+          id="pImage"
+          type="url"
+          placeholder="Product Image URL (optional)"
+        >
 
         <button id="saveProduct">Add Product</button>
+
         <p id="productMsg"></p>
       </section>
 
-      <section class="card">
-        <h2>Manage Products</h2>
-        <div id="adminProducts"></div>
+      <!-- CATEGORY MANAGEMENT -->
+
+      <section class="card admin-section">
+        <h2>📂 Category Management</h2>
+
+        <p>പുതിയ Product Categories ഇവിടെ ചേർക്കാം.</p>
+
+        <input
+          id="categoryName"
+          placeholder="New Category Name"
+        >
+
+        <input
+          id="categoryIcon"
+          placeholder="Category Icon (optional)"
+        >
+
+        <button id="addCategory">Add New Category</button>
+
+        <p id="categoryMsg"></p>
+
+        <h3>Available Categories</h3>
+        <div id="adminCategories" class="admin-list">
+          Categories will appear here.
+        </div>
       </section>
 
-      <section class="card">
-        <h2>Customer Orders</h2>
-        <div id="allOrders"></div>
+      <!-- OFFERS MANAGEMENT -->
+
+      <section class="card admin-section">
+        <h2>🎁 Offers Management</h2>
+
+        <p>ഉപഭോക്താക്കൾക്കായി പുതിയ ഓഫറുകൾ സൃഷ്ടിക്കാം.</p>
+
+        <input
+          id="offerName"
+          placeholder="Offer Name"
+        >
+
+        <label for="offerType">Offer Type</label>
+
+        <select id="offerType">
+          <option value="percentage">Percentage Discount (%)</option>
+          <option value="fixed">Fixed Price Discount (₹)</option>
+          <option value="free_delivery">Free Delivery</option>
+        </select>
+
+        <input
+          id="offerValue"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="Discount Value"
+        >
+
+        <label for="offerScope">Offer Applies To</label>
+
+        <select id="offerScope">
+          <option value="all">All Products</option>
+          <option value="category">Selected Category</option>
+          <option value="product">Selected Product</option>
+        </select>
+
+        <input
+          id="offerTarget"
+          placeholder="Category or Product Name (if selected)"
+        >
+
+        <label for="offerStart">Offer Start Date & Time</label>
+
+        <input
+          id="offerStart"
+          type="datetime-local"
+        >
+
+        <label for="offerEnd">Offer End Date & Time</label>
+
+        <input
+          id="offerEnd"
+          type="datetime-local"
+        >
+
+        <input
+          id="offerMaxQuantity"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="Maximum Quantity (optional)"
+        >
+
+        <label for="offerActive">Offer Status</label>
+
+        <select id="offerActive">
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+
+        <button id="saveOffer">Create Offer</button>
+
+        <p id="offerMsg"></p>
+
+        <h3>Current Offers</h3>
+
+        <div id="adminOffers" class="admin-list">
+          Offers will appear here.
+        </div>
       </section>
 
-      <section class="card">
-        <h2>Approve Delivery Partner</h2>
+      <!-- MANAGE PRODUCTS -->
 
-        <input id="partnerName" placeholder="Partner Name">
-        <input id="partnerEmail" type="email" placeholder="Partner Login Email">
+      <section class="card admin-section">
+        <h2>📦 Manage Products</h2>
+        <div id="adminProducts" class="admin-list"></div>
+      </section>
+
+      <!-- CUSTOMER ORDERS -->
+
+      <section class="card admin-section">
+        <h2>📋 Customer Orders</h2>
+        <div id="allOrders" class="admin-list"></div>
+      </section>
+
+      <!-- APPROVE DELIVERY PARTNER -->
+
+      <section class="card admin-section">
+        <h2>🚚 Approve Delivery Partner</h2>
+
+        <input
+          id="partnerName"
+          placeholder="Partner Name"
+        >
+
+        <input
+          id="partnerEmail"
+          type="email"
+          placeholder="Partner Login Email"
+        >
 
         <button id="approvePartner">Approve Partner</button>
+
         <p id="partnerMsg"></p>
       </section>
 
     </div>
+
   </main>
 
   <footer class="container">
-    <p>ABI Express Fresh Delivery</p>
-    <p>നാട്ടിലെ നന്മ നിങ്ങളുടെ വീട്ടിലേക്ക്</p>
+    <h3>ABI EXPRESS FRESH DELIVERY</h3>
+    <p>FRESHNESS Anytime / QUALITY Every Time</p>
+    <p>© ABI Express Fresh Delivery</p>
   </footer>
 
   <script type="module" src="admin.js"></script>
