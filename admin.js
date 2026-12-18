@@ -2,6 +2,7 @@
 import {
   auth,
   db,
+  storage,
   OWNER_UID,
   signInWithEmailAndPassword,
   signOut,
@@ -13,7 +14,10 @@ import {
   updateDoc,
   deleteDoc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  ref,
+  uploadBytes,
+  getDownloadURL
 } from "./common.js";
 
 const $ = (id) => document.getElementById(id);
@@ -26,9 +30,7 @@ function showMessage(id, message) {
 }
 
 function isOwner(user) {
-  return user &&
-    OWNER_UID !== "PASTE_OWNER_UID_HERE" &&
-    user.uid === OWNER_UID;
+  return Boolean(user && user.uid === OWNER_UID);
 }
 
 // ADMIN LOGIN
@@ -78,9 +80,37 @@ onAuthStateChanged(auth, (user) => {
     if (user) {
       showMessage("authMsg", "ഈ അക്കൗണ്ടിന് Admin access ഇല്ല.");
       signOut(auth);
+    } else {
+      showMessage("authMsg", "Admin login ചെയ്യുക.");
     }
   }
 });
+
+// UPLOAD PRODUCT PHOTO TO FIREBASE STORAGE
+
+async function uploadProductPhoto(file) {
+  if (!file) return "";
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("ഒരു Image file തിരഞ്ഞെടുക്കുക.");
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Photo size 5 MB-ൽ താഴെയായിരിക്കണം.");
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const filePath =
+    "products/" + Date.now() + "_" + safeName;
+
+  const imageRef = ref(storage, filePath);
+
+  await uploadBytes(imageRef, file, {
+    contentType: file.type
+  });
+
+  return await getDownloadURL(imageRef);
+}
 
 // ADD PRODUCT
 
@@ -92,7 +122,9 @@ $("saveProduct").addEventListener("click", async () => {
   const price = Number($("pPrice").value);
   const stock = Number($("pStock").value);
   const unit = $("pUnit").value.trim();
-  const image = $("pImage").value.trim();
+  const imageUrl = $("pImage").value.trim();
+
+  const imageFile = $("pImageFile")?.files?.[0] || null;
 
   if (
     !name || !category || !unit ||
@@ -103,7 +135,26 @@ $("saveProduct").addEventListener("click", async () => {
     return;
   }
 
+  if (!imageFile && !imageUrl) {
+    showMessage(
+      "productMsg",
+      "Product Photo തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ Image URL നൽകുക."
+    );
+    return;
+  }
+
+  const saveButton = $("saveProduct");
+  saveButton.disabled = true;
+
   try {
+    showMessage("productMsg", "Product photo upload ചെയ്യുന്നു...");
+
+    const image = imageFile
+      ? await uploadProductPhoto(imageFile)
+      : imageUrl;
+
+    showMessage("productMsg", "Product save ചെയ്യുന്നു...");
+
     await addDoc(collection(db, "products"), {
       name,
       category,
@@ -115,7 +166,7 @@ $("saveProduct").addEventListener("click", async () => {
       createdAt: serverTimestamp()
     });
 
-    showMessage("productMsg", "Product ചേർത്തു!");
+    showMessage("productMsg", "Product വിജയകരമായി ചേർത്തു!");
 
     $("pName").value = "";
     $("pCategory").value = "";
@@ -124,9 +175,21 @@ $("saveProduct").addEventListener("click", async () => {
     $("pUnit").value = "";
     $("pImage").value = "";
 
+    if ($("pImageFile")) {
+      $("pImageFile").value = "";
+    }
+
+    if ($("imagePreview")) {
+      $("imagePreview").removeAttribute("src");
+      $("imagePreview").style.display = "none";
+    }
+
     loadProducts();
+
   } catch (error) {
-    showMessage("productMsg", error.message);
+    showMessage("productMsg", "Error: " + error.message);
+  } finally {
+    saveButton.disabled = false;
   }
 });
 
@@ -152,6 +215,18 @@ async function loadProducts() {
 
       const card = document.createElement("div");
       card.className = "card";
+
+      if (p.image) {
+        const image = document.createElement("img");
+        image.src = p.image;
+        image.alt = p.name || "Product";
+        image.style.width = "120px";
+        image.style.height = "100px";
+        image.style.objectFit = "cover";
+        image.style.borderRadius = "10px";
+        image.loading = "lazy";
+        card.appendChild(image);
+      }
 
       const title = document.createElement("h3");
       title.textContent = p.name || "Product";
@@ -192,11 +267,13 @@ async function loadProducts() {
         try {
           await updateDoc(doc(db, "products", item.id), {
             price: newPrice,
-            stock: newStock
+            stock: newStock,
+            updatedAt: serverTimestamp()
           });
 
           alert("Product updated!");
           loadProducts();
+
         } catch (error) {
           alert(error.message);
         }
@@ -228,6 +305,7 @@ async function loadProducts() {
 
       box.appendChild(card);
     });
+
   } catch (error) {
     box.textContent = error.message;
   }
@@ -271,6 +349,7 @@ $("addCategory").addEventListener("click", async () => {
     $("categoryIcon").value = "";
 
     loadCategories();
+
   } catch (error) {
     showMessage("categoryMsg", error.message);
   }
@@ -329,6 +408,7 @@ async function loadCategories() {
           });
 
           loadCategories();
+
         } catch (error) {
           alert(error.message);
         }
@@ -337,6 +417,7 @@ async function loadCategories() {
       card.append(title, status, toggleButton);
       box.appendChild(card);
     });
+
   } catch (error) {
     box.textContent = error.message;
   }
@@ -355,6 +436,7 @@ $("saveOffer").addEventListener("click", async () => {
   const start = $("offerStart").value;
   const end = $("offerEnd").value;
   const maxQuantityText = $("offerMaxQuantity").value.trim();
+
   const active = $("offerActive").value === "true";
 
   const maxQuantity = maxQuantityText === ""
@@ -436,6 +518,7 @@ $("saveOffer").addEventListener("click", async () => {
     $("offerMaxQuantity").value = "";
 
     loadOffers();
+
   } catch (error) {
     showMessage("offerMsg", error.message);
   }
@@ -510,6 +593,7 @@ async function loadOffers() {
           });
 
           loadOffers();
+
         } catch (error) {
           alert(error.message);
         }
@@ -541,6 +625,7 @@ async function loadOffers() {
 
       box.appendChild(card);
     });
+
   } catch (error) {
     box.textContent = error.message;
   }
@@ -582,8 +667,6 @@ async function loadOrders() {
       address.textContent =
         "Address: " + (order.address || "");
 
-      // CUSTOMER GPS LOCATION
-
       if (
         typeof order.latitude === "number" &&
         typeof order.longitude === "number"
@@ -600,6 +683,7 @@ async function loadOrders() {
         const mapParagraph = document.createElement("p");
         mapParagraph.appendChild(mapLink);
         address.appendChild(mapParagraph);
+
       } else {
         const noLocation = document.createElement("p");
         noLocation.textContent =
@@ -607,11 +691,11 @@ async function loadOrders() {
         address.appendChild(noLocation);
       }
 
-      const itemsText = document.createElement("p");
       const orderItems = Array.isArray(order.items)
         ? order.items
         : [];
 
+      const itemsText = document.createElement("p");
       itemsText.textContent = "Items: " + orderItems.map((product) => {
         return `${product.name || "Product"} x ${product.quantity || 1}`;
       }).join(", ");
@@ -658,6 +742,7 @@ async function loadOrders() {
 
           alert("Order status updated!");
           loadOrders();
+
         } catch (error) {
           alert(error.message);
         }
@@ -687,6 +772,7 @@ async function loadOrders() {
 
           alert("Partner assigned!");
           loadOrders();
+
         } catch (error) {
           alert(error.message);
         }
@@ -707,6 +793,7 @@ async function loadOrders() {
 
       box.appendChild(card);
     });
+
   } catch (error) {
     box.textContent = error.message;
   }
@@ -737,6 +824,7 @@ $("approvePartner").addEventListener("click", async () => {
 
     $("partnerName").value = "";
     $("partnerEmail").value = "";
+
   } catch (error) {
     showMessage("partnerMsg", error.message);
   }
