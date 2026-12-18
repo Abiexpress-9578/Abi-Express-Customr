@@ -1,0 +1,75 @@
+
+import { auth, db } from "./firebase.js";
+
+import {
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+
+import {
+  collection,
+  addDoc,
+  getDocs,
+  getDoc,
+  doc,
+  query,
+  where,
+  orderBy,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp,
+  setDoc
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+export {
+  auth,
+  db,
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  collection,
+  addDoc,
+  getDocs,
+  getDoc,
+  doc,
+  query,
+  where,
+  orderBy,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp,
+  setDoc
+};
+
+export const money = (n) => {
+  return "₹" + Number(n || 0).toFixed(2);
+};
+
+export const el = (id) => {
+  return document.getElementById(id);
+};
+
+export const msg = (id, text, bad = false) => {
+  const element = el(id);
+
+  if (element) {
+    element.textContent = text;
+    element.className = "message " + (bad ? "error" : "");
+  }
+};
+
+export const statusLabel = (status) => {
+  const labels = {
+    placed: "Order received",
+    confirmed: "Confirmed",
+    preparing: "Preparing",
+    out_for_delivery: "Out for delivery",
+    delivered: "Delivered",
+    cancelled: "Cancelled"
+  };
+
+  return labels[status] || status;
+};
