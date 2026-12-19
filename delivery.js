@@ -32,7 +32,6 @@ let currentPartner = null;
 
 function showMessage(message, isError = false) {
   if (!authMsg) return;
-
   authMsg.textContent = message;
   authMsg.style.color = isError ? "#c62828" : "#16803c";
 }
@@ -61,7 +60,6 @@ function showDashboard() {
   }
 }
 
-// Show login screen when the app opens.
 showLogin();
 
 async function verifyPartner(user) {
@@ -88,7 +86,7 @@ async function verifyPartner(user) {
   }
 
   if (partner.uid && partner.uid !== user.uid) {
-    throw new Error("ഈ Email മറ്റൊരു Firebase അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. Admin-നെ ബന്ധപ്പെടുക.");
+    throw new Error("ഈ Email മറ്റൊരു Firebase അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു.");
   }
 
   if (!partner.uid) {
@@ -156,10 +154,21 @@ async function loadAssignedOrders() {
 
       const currentStatus = order.status || "placed";
 
+      if (currentStatus === "placed") {
+        addStatusButton(
+          card,
+          orderDoc.id,
+          "placed",
+          "confirmed",
+          "Accept Order"
+        );
+      }
+
       if (currentStatus === "confirmed") {
         addStatusButton(
           card,
           orderDoc.id,
+          "confirmed",
           "preparing",
           "Start Preparing"
         );
@@ -169,6 +178,7 @@ async function loadAssignedOrders() {
         addStatusButton(
           card,
           orderDoc.id,
+          "preparing",
           "out_for_delivery",
           "Start Delivery"
         );
@@ -178,7 +188,22 @@ async function loadAssignedOrders() {
         const note = document.createElement("p");
         note.textContent =
           "Delivery നടക്കുന്നു. Customer Delivery OTP പരിശോധിച്ചശേഷം മാത്രമേ Delivered ആക്കാവൂ.";
-        note.style.color = "#b45309";
+        note.style.cssText =
+          "color:#b45309;font-weight:bold;";
+        card.appendChild(note);
+      }
+
+      if (currentStatus === "delivered") {
+        const note = document.createElement("p");
+        note.textContent = "Order Delivered.";
+        note.style.color = "#16803c";
+        card.appendChild(note);
+      }
+
+      if (currentStatus === "cancelled") {
+        const note = document.createElement("p");
+        note.textContent = "ഈ Order Cancel ചെയ്തിരിക്കുന്നു.";
+        note.style.color = "#c62828";
         card.appendChild(note);
       }
 
@@ -192,12 +217,18 @@ async function loadAssignedOrders() {
   }
 }
 
-function addStatusButton(card, orderId, newStatus, buttonText) {
+function addStatusButton(
+  card,
+  orderId,
+  expectedStatus,
+  newStatus,
+  buttonText
+) {
   const button = document.createElement("button");
 
   button.textContent = buttonText;
   button.style.cssText =
-    "background:#16803c;color:white;border:0;padding:11px 16px;border-radius:8px;margin-top:8px;";
+    "background:#1769e0;color:white;border:0;padding:12px 18px;border-radius:8px;margin-top:8px;font-weight:bold;";
 
   button.addEventListener("click", async () => {
     button.disabled = true;
@@ -205,6 +236,21 @@ function addStatusButton(card, orderId, newStatus, buttonText) {
 
     try {
       const orderRef = doc(db, "orders", orderId);
+      const orderSnap = await getDoc(orderRef);
+
+      if (!orderSnap.exists()) {
+        throw new Error("Order കണ്ടെത്താനായില്ല.");
+      }
+
+      const latestOrder = orderSnap.data();
+
+      if (latestOrder.partnerUid !== currentPartner.uid) {
+        throw new Error("ഈ Order നിങ്ങൾക്ക് Assign ചെയ്തിട്ടില്ല.");
+      }
+
+      if (latestOrder.status !== expectedStatus) {
+        throw new Error("Order Status മാറിയിട്ടുണ്ട്. Refresh ചെയ്ത് വീണ്ടും നോക്കുക.");
+      }
 
       await updateDoc(orderRef, {
         status: newStatus,
