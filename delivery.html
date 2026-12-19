@@ -4,54 +4,252 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087b42">
   <title>ABI Express - Delivery Partner</title>
+
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="abi-theme.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f1f7f2;
+      color: #183326;
+      font-family: Arial, sans-serif;
+    }
+
+    .delivery-header {
+      background: linear-gradient(135deg, #087b42, #10a65b);
+      color: white;
+      padding: 25px 18px;
+      text-align: center;
+      border-radius: 0 0 22px 22px;
+    }
+
+    .delivery-header h1 {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .delivery-header p {
+      margin: 8px 0 0;
+      font-size: 13px;
+    }
+
+    .delivery-container {
+      width: 100%;
+      max-width: 650px;
+      margin: auto;
+      padding: 16px;
+    }
+
+    .delivery-card {
+      background: white;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 16px;
+      box-shadow: 0 3px 14px rgba(0,0,0,.07);
+    }
+
+    .delivery-card h2 {
+      margin-top: 0;
+      color: #087b42;
+      font-size: 20px;
+    }
+
+    .delivery-card input {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      margin: 12px 0;
+      border: 1px solid #d5e3d8;
+      border-radius: 10px;
+      font-size: 16px;
+      background: #fbfdfb;
+    }
+
+    .delivery-button {
+      width: 100%;
+      border: 0;
+      padding: 14px;
+      margin-top: 10px;
+      border-radius: 10px;
+      background: #087b42;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .delivery-button.secondary {
+      background: #263c31;
+    }
+
+    .delivery-note {
+      background: #fff8dc;
+      border-left: 4px solid #e6ad18;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .message {
+      font-size: 14px;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      color: #c62828;
+    }
+
+    #deliveryArea {
+      display: none;
+    }
+
+    .orders-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .order-card {
+      border: 1px solid #e0ebe2;
+      border-radius: 13px;
+      padding: 15px;
+      margin: 14px 0;
+      background: #fff;
+    }
+
+    .order-card h3 {
+      color: #087b42;
+      margin-top: 0;
+    }
+
+    .order-card p {
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .empty-orders {
+      text-align: center;
+      padding: 25px 10px;
+      color: #65766b;
+    }
+
+    .privacy-note {
+      text-align: center;
+      font-size: 12px;
+      color: #68786e;
+      padding: 15px 5px;
+    }
+  </style>
 </head>
+
 <body>
 
-  <header class="topbar">
-    <div class="container">
-      <h2>ABI Express</h2>
-      <p>Delivery Partner App</p>
-      <nav>
-        <a href="index.html">Customer App</a>
-        <a href="admin.html">Admin Panel</a>
-      </nav>
-    </div>
+  <header class="delivery-header">
+    <h1>ABI EXPRESS</h1>
+    <p>FRESH DELIVERY · DELIVERY PARTNER APP</p>
+    <p>Freshness Anytime, Quality Every Time</p>
   </header>
 
-  <main class="container">
+  <main class="delivery-container">
 
-    <section class="card">
+    <section class="delivery-card">
       <h2>Delivery Partner Login</h2>
-      <p>Approved delivery partner account ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.</p>
 
-      <input id="email" type="email" placeholder="Partner Email">
-      <input id="password" type="password" placeholder="Password">
+      <p>Admin അംഗീകരിച്ച Delivery Partner-ന് മാത്രമേ Login ചെയ്യാൻ കഴിയൂ.</p>
 
-      <button id="signin">Login</button>
-      <button id="signout">Logout</button>
+      <label for="email">Email Address</label>
+      <input
+        type="email"
+        id="email"
+        placeholder="Enter your registered email"
+        autocomplete="username"
+      >
 
-      <p id="authMsg"></p>
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        placeholder="Enter password"
+        autocomplete="current-password"
+      >
+
+      <button type="button" id="signin" class="delivery-button">
+        Login
+      </button>
+
+      <button type="button" id="signout" class="delivery-button secondary">
+        Logout
+      </button>
+
+      <p id="authMsg" class="message" aria-live="polite"></p>
     </section>
 
-    <section id="deliveryArea" class="card" hidden>
-      <h2>My Assigned Orders</h2>
-      <p>നിനക്ക് ലഭിച്ചിട്ടുള്ള ഡെലിവറി ഓർഡറുകൾ ഇവിടെ കാണാം.</p>
+    <section id="deliveryArea">
+
+      <div class="delivery-card">
+        <div class="orders-heading">
+          <h2>My Assigned Orders</h2>
+          <button
+            type="button"
+            id="refreshOrders"
+            class="delivery-button"
+            style="width:auto;margin:0;padding:10px 15px;"
+          >
+            Refresh
+          </button>
+        </div>
+
+        <p>നിങ്ങൾക്ക് Admin assign ചെയ്തിട്ടുള്ള ഓർഡറുകൾ ഇവിടെ കാണാം.</p>
+      </div>
 
       <div id="assignedOrders">
-        Loading orders...
+        <div class="delivery-card empty-orders">
+          Assigned orders loading...
+        </div>
       </div>
+
     </section>
+
+    <div class="delivery-card delivery-note">
+      <strong>പ്രധാന അറിയിപ്പ്</strong>
+      <p>
+        Customer-ന്റെ സ്വകാര്യ ഫോൺ നമ്പർ ഇവിടെ പ്രദർശിപ്പിക്കില്ല.
+        Customer address, map, order details എന്നിവ assigned order-ന്
+        ആവശ്യമായ പരിധിയിൽ മാത്രം കാണിക്കും.
+      </p>
+      <p>
+        Delivery OTP verification സംവിധാനം പൂർത്തിയാകുന്നതുവരെ
+        Delivered status സ്വയം മാറ്റാൻ കഴിയില്ല.
+      </p>
+    </div>
+
+    <p class="privacy-note">
+      ABI Express Fresh Delivery · Secure Delivery Partner Access
+    </p>
 
   </main>
 
-  <footer class="container">
-    <p>ABI Express Fresh Delivery</p>
-    <p>നാട്ടിലെ നന്മ നിങ്ങളുടെ വീട്ടിലേക്ക്</p>
-  </footer>
-
   <script type="module" src="delivery.js"></script>
+
+  <script type="module">
+    const refreshButton = document.getElementById("refreshOrders");
+
+    refreshButton?.addEventListener("click", () => {
+      window.location.reload();
+    });
+  </script>
 
 </body>
 </html>
