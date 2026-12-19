@@ -1,23 +1,27 @@
 
 /* =========================================
    ABI EXPRESS FRESH DELIVERY
-   FINAL PROFESSIONAL DESIGN SYSTEM
-   Customer • Owner/Admin • Delivery Partner
+   PROFESSIONAL DESIGN SYSTEM
+   Customer: Premium White + Blue
+   Admin / Delivery: Green
 ========================================= */
 
 :root {
   --abi-green: #087b39;
   --abi-green-dark: #064d2b;
   --abi-green-light: #e8f7e9;
+  --abi-blue: #1769e0;
+  --abi-blue-dark: #1054bd;
+  --abi-blue-light: #edf5ff;
   --abi-yellow: #ffdf45;
   --abi-orange: #ff8a24;
   --abi-red: #d93636;
   --abi-white: #ffffff;
-  --abi-bg: #f3f8f2;
-  --abi-text: #183525;
-  --abi-muted: #718176;
-  --abi-border: #e0eadf;
-  --abi-shadow: 0 8px 25px rgba(20, 65, 35, .09);
+  --abi-bg: #f3f8ff;
+  --abi-text: #18304d;
+  --abi-muted: #718096;
+  --abi-border: #e0e9f5;
+  --abi-shadow: 0 8px 25px rgba(20, 65, 110, .08);
   --abi-radius: 18px;
 }
 
@@ -30,11 +34,9 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(circle at top right, #e8f8df 0, transparent 30%),
-    var(--abi-bg);
+  background: #ffffff;
   color: var(--abi-text);
-  font-family: Arial, sans-serif;
+  font-family: 'DM Sans', 'Noto Sans Malayalam', Arial, sans-serif;
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
 }
@@ -51,11 +53,11 @@ button {
   border: 0;
   border-radius: 13px;
   padding: 12px 18px;
-  background: linear-gradient(135deg, #119447, #087236);
+  background: linear-gradient(135deg, #1769e0, #1054bd);
   color: white;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(8, 123, 57, .16);
+  box-shadow: 0 4px 10px rgba(23, 105, 224, .16);
   transition: transform .18s ease, box-shadow .18s ease;
 }
 
@@ -68,6 +70,8 @@ button:disabled {
   cursor: not-allowed;
   box-shadow: none;
 }
+
+/* Customer inputs */
 
 input,
 select,
@@ -84,24 +88,39 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: var(--abi-green);
-  box-shadow: 0 0 0 3px rgba(8, 123, 57, .10);
+  border-color: var(--abi-blue);
+  box-shadow: 0 0 0 3px rgba(23, 105, 224, .10);
 }
 
 a {
-  color: var(--abi-green);
+  color: var(--abi-blue);
   text-decoration: none;
 }
 
-header,
+/* Customer header */
+
+header {
+  background: #ffffff;
+  color: var(--abi-text);
+  box-shadow: 0 2px 14px rgba(20, 65, 110, .06);
+  border-bottom: 1px solid var(--abi-border);
+}
+
+header h1,
+header h2 {
+  color: var(--abi-blue-dark);
+  font-weight: 900;
+  letter-spacing: .3px;
+}
+
+/* Admin and Delivery header */
+
 .topbar {
   background: linear-gradient(135deg, #064d2b, #087b39, #19a653);
   color: white;
   box-shadow: 0 7px 22px rgba(0, 65, 28, .16);
 }
 
-header h1,
-header h2,
 .topbar h1,
 .topbar h2 {
   color: white;
@@ -118,7 +137,14 @@ header nav,
   margin-top: 14px;
 }
 
-header nav a,
+header nav a {
+  color: var(--abi-blue);
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: var(--abi-blue-light);
+  font-weight: 700;
+}
+
 .topbar nav a {
   color: white;
   padding: 9px 13px;
@@ -142,19 +168,21 @@ main {
 h1,
 h2,
 h3 {
-  color: var(--abi-green-dark);
+  color: #1c3556;
 }
 
 h2 {
   font-weight: 900;
 }
 
+/* Shared panels */
+
 .card,
 .panel,
 .admin-section,
 .phone-login {
   background: var(--abi-white);
-  border: 1px solid rgba(210, 230, 210, .85);
+  border: 1px solid var(--abi-border);
   border-radius: var(--abi-radius);
   box-shadow: var(--abi-shadow);
 }
@@ -166,13 +194,15 @@ h2 {
   margin: 15px 0;
 }
 
+/* Product and category cards */
+
 .product,
 .order,
 .offer-card,
 .category,
 .feature {
   border-radius: 17px;
-  box-shadow: 0 4px 15px rgba(20, 65, 35, .07);
+  box-shadow: 0 4px 15px rgba(20, 65, 110, .07);
   transition: transform .18s ease, box-shadow .18s ease;
 }
 
@@ -187,16 +217,16 @@ h2 {
 }
 
 .product-photo {
-  background: linear-gradient(135deg, #e6f8df, #fff4cf);
+  background: linear-gradient(135deg, #eaf3ff, #f7faff);
 }
 
 .category {
-  border: 1px solid #d9ebd4;
+  border: 1px solid #d9e7f8;
 }
 
 .category.active {
-  background: var(--abi-green-light);
-  border: 2px solid var(--abi-green);
+  background: var(--abi-blue-light);
+  border: 2px solid var(--abi-blue);
 }
 
 .offer-card {
@@ -206,8 +236,10 @@ h2 {
 
 .order {
   border: 1px solid var(--abi-border);
-  background: #f8fcf6;
+  background: #ffffff;
 }
+
+/* Order status */
 
 .status {
   font-weight: 800;
@@ -240,6 +272,8 @@ h2 {
   color: #b42323;
 }
 
+/* Messages */
+
 .message,
 #authMsg,
 #phoneAuthMsg,
@@ -248,23 +282,24 @@ h2 {
 }
 
 footer {
-  background: linear-gradient(135deg, #064d2b, #087b39);
-  color: white;
+  background: #f7faff;
+  color: var(--abi-muted);
   text-align: center;
   padding: 24px 14px;
   margin-top: 30px;
+  border-top: 1px solid var(--abi-border);
 }
 
 footer h2,
 footer p,
 footer strong {
-  color: white;
+  color: var(--abi-text);
 }
 
 .admin-section h2,
 .panel h2,
 .card h2 {
-  border-bottom: 2px solid #edf5e9;
+  border-bottom: 2px solid #edf2fa;
   padding-bottom: 10px;
 }
 
@@ -314,6 +349,21 @@ hr {
 
 .muted {
   color: var(--abi-muted);
+}
+
+/* Admin and Delivery specific green buttons */
+
+#adminArea button,
+#deliveryArea button,
+.topbar button {
+  background: linear-gradient(135deg, #119447, #087236);
+  box-shadow: 0 4px 10px rgba(8, 123, 57, .16);
+}
+
+#adminArea button:active,
+#deliveryArea button:active,
+.topbar button:active {
+  transform: scale(.97);
 }
 
 @media (min-width: 700px) {
