@@ -367,3 +367,43 @@ header p,
     gap: 10px;
   }
 }
+.footer {
+  background: #0756a5 !important;
+  color: #ffffff !important;
+  text-align: center;
+  padding: 28px 15px;
+}
+
+.abi-brand-logo {
+  display: inline-block;
+  padding: 12px 24px;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.abi-brand-name {
+  color: #ffffff !important;
+  font-family: Georgia, serif;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-shadow: 2px 2px 3px #00366e;
+}
+
+.abi-brand-subtitle {
+  color: #dceeff !important;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  margin-top: 5px;
+}
+
+.abi-slogan {
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.footer p {
+  color: #ffffff !important;
+}
