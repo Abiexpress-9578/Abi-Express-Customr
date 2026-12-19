@@ -31,11 +31,11 @@ let currentUser = null;
 let editingProductId = null;
 let recaptchaVerifier = null;
 let otpConfirmation = null;
-let otpMode = "";
 let cachedProducts = [];
 let cachedCategories = [];
 let cachedOffers = [];
 let cachedOrders = [];
+let cachedDeliveryStaff = [];
 
 const escapeHTML = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -46,13 +46,11 @@ const escapeHTML = (value) =>
     "'": "&#039;"
   })[char]);
 
-const money = (value) =>
-  "₹" + Number(value || 0).toFixed(2);
+const money = (value) => "₹" + Number(value || 0).toFixed(2);
 
 function message(id, text, error = false) {
   const element = $(id);
   if (!element) return;
-
   element.textContent = text;
   element.style.color = error ? "#c62828" : "#087832";
 }
@@ -67,12 +65,17 @@ function setLoginMessage(text, error = false) {
   message("authMsg", text, error);
 }
 
+/* =====================================
+   OWNER PHONE OTP LOGIN
+===================================== */
+
 function ensurePhoneLoginUI() {
   const login = $("adminLogin");
   if (!login || $("adminPhoneLogin")) return;
 
   const box = document.createElement("div");
   box.id = "adminPhoneLogin";
+
   box.innerHTML = `
     <hr>
     <h3>📱 Owner Phone OTP Login</h3>
@@ -95,15 +98,15 @@ function ensurePhoneLoginUI() {
     <input id="adminOtpPhone" type="tel" placeholder="+919876543210"
       autocomplete="tel">
 
-    <button id="sendAdminOtp" type="button">
-      Send Login OTP
-    </button>
+    <button id="sendAdminOtp" type="button">Send Login OTP</button>
 
     <div id="adminOtpArea" hidden>
       <label for="adminOtpCode">6 Digit OTP</label>
       <input id="adminOtpCode" type="text" inputmode="numeric"
         maxlength="6" placeholder="Enter OTP">
-      <button id="verifyAdminOtp" type="button">Verify OTP & Login</button>
+      <button id="verifyAdminOtp" type="button">
+        Verify OTP & Login
+      </button>
     </div>
 
     <div id="adminRecaptcha"></div>
@@ -153,9 +156,8 @@ async function createRecaptcha() {
   recaptchaVerifier = new RecaptchaVerifier(auth, "adminRecaptcha", {
     size: "normal",
     callback: () => phoneMessage("Verification complete."),
-    "expired-callback": () => {
-      phoneMessage("reCAPTCHA കാലഹരണപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.", true);
-    }
+    "expired-callback": () =>
+      phoneMessage("reCAPTCHA കാലഹരണപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.", true)
   });
 
   await recaptchaVerifier.render();
@@ -168,13 +170,10 @@ async function linkOwnerPhone() {
     const password = $("password")?.value;
 
     if (!email || !password) {
-      throw new Error(
-        "ആദ്യം Owner Email, Password നൽകുക. അതേ Owner അക്കൗണ്ടിൽ Phone Link ചെയ്യണം."
-      );
+      throw new Error("ആദ്യം Owner Email, Password നൽകുക.");
     }
 
     const phone = normalizePhone($("ownerPhone")?.value);
-
     phoneMessage("Owner അക്കൗണ്ട് പരിശോധിക്കുന്നു...");
 
     let user = auth.currentUser;
@@ -196,13 +195,12 @@ async function linkOwnerPhone() {
 
     if (user.phoneNumber) {
       throw new Error(
-        "ഈ Owner അക്കൗണ്ടിൽ മറ്റൊരു ഫോൺ നമ്പർ ഇതിനകം Link ചെയ്തിട്ടുണ്ട്. Firebase Authentication-ൽ പരിശോധിക്കണം."
+        "ഈ Owner അക്കൗണ്ടിൽ മറ്റൊരു ഫോൺ നമ്പർ ഇതിനകം Link ചെയ്തിട്ടുണ്ട്."
       );
     }
 
     const verifier = await createRecaptcha();
     otpConfirmation = await linkWithPhoneNumber(user, phone, verifier);
-    otpMode = "link";
 
     $("adminOtpArea").hidden = false;
     phoneMessage("OTP അയച്ചു. താഴെ ലഭിച്ച 6 അക്ക OTP നൽകുക.");
@@ -215,12 +213,10 @@ async function linkOwnerPhone() {
 async function sendOwnerOtp() {
   try {
     const phone = normalizePhone($("adminOtpPhone")?.value);
-
     phoneMessage("OTP അയക്കുന്നു...");
 
     const verifier = await createRecaptcha();
     otpConfirmation = await signInWithPhoneNumber(auth, phone, verifier);
-    otpMode = "login";
 
     $("adminOtpArea").hidden = false;
     phoneMessage("OTP അയച്ചു. 6 അക്ക OTP നൽകുക.");
@@ -241,13 +237,10 @@ async function verifyOwnerOtp() {
     phoneMessage("OTP പരിശോധിക്കുന്നു...");
 
     const result = await otpConfirmation.confirm(code);
-    const user = result.user;
 
-    if (user.uid !== OWNER_UID) {
+    if (result.user.uid !== OWNER_UID) {
       await signOut(auth);
-      throw new Error(
-        "ഈ ഫോൺ നമ്പർ Owner അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിട്ടില്ല. Email Login വഴി ആദ്യം Phone Link ചെയ്യുക."
-      );
+      throw new Error("ഈ ഫോൺ നമ്പർ Owner അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിട്ടില്ല.");
     }
 
     phoneMessage("Owner Phone Login വിജയിച്ചു.");
@@ -256,6 +249,10 @@ async function verifyOwnerOtp() {
     phoneMessage(error.message || "OTP Verification പരാജയപ്പെട്ടു.", true);
   }
 }
+
+/* =====================================
+   PRODUCT IMAGE UPLOAD
+===================================== */
 
 async function uploadProductPhoto(file) {
   if (!file) return "";
@@ -303,6 +300,7 @@ function setupImagePreview() {
     }
 
     const url = URL.createObjectURL(file);
+
     preview.innerHTML = `
       <img src="${url}" alt="Product preview"
         style="width:100%;max-height:190px;object-fit:contain">
@@ -310,10 +308,15 @@ function setupImagePreview() {
   });
 }
 
+/* =====================================
+   PRODUCT MANAGEMENT
+===================================== */
+
 async function loadProducts() {
   requireOwner();
 
   const snapshot = await getDocs(collection(db, "products"));
+
   cachedProducts = snapshot.docs.map((item) => ({
     id: item.id,
     ...item.data()
@@ -388,9 +391,7 @@ async function saveProduct() {
     let image = $("pImage")?.value.trim() || "";
     const file = $("pImageFile")?.files?.[0];
 
-    if (file) {
-      image = await uploadProductPhoto(file);
-    }
+    if (file) image = await uploadProductPhoto(file);
 
     const product = {
       name,
@@ -420,8 +421,11 @@ async function saveProduct() {
     $("pUnit").value = "";
     $("pImage").value = "";
     $("pImageFile").value = "";
-    $("imagePreview").innerHTML =
-      "<p class='muted'>Product image preview will appear here.</p>";
+
+    if ($("imagePreview")) {
+      $("imagePreview").innerHTML =
+        "<p class='muted'>Product image preview will appear here.</p>";
+    }
 
     await loadProducts();
 
@@ -430,7 +434,7 @@ async function saveProduct() {
   }
 }
 
-async function editProduct(id) {
+function editProduct(id) {
   const product = cachedProducts.find((p) => p.id === id);
   if (!product) return;
 
@@ -448,7 +452,7 @@ async function editProduct(id) {
         alt="Product" style="width:100%;max-height:190px;object-fit:contain">`
     : "<p class='muted'>No product image.</p>";
 
-  $("adminProductsSection").scrollIntoView({ behavior: "smooth" });
+  $("adminProductsSection")?.scrollIntoView({ behavior: "smooth" });
   message("productMsg", "Product Edit ചെയ്യുന്നു. മാറ്റങ്ങൾ Save ചെയ്യുക.");
 }
 
@@ -465,6 +469,7 @@ async function toggleProduct(id) {
     });
 
     await loadProducts();
+
   } catch (error) {
     message("productMsg", error.message, true);
   }
@@ -478,15 +483,21 @@ async function deleteProduct(id) {
     await deleteDoc(doc(db, "products", id));
     await loadProducts();
     message("productMsg", "Product Delete ചെയ്തു.");
+
   } catch (error) {
     message("productMsg", error.message, true);
   }
 }
 
+/* =====================================
+   CATEGORY MANAGEMENT
+===================================== */
+
 async function loadCategories() {
   requireOwner();
 
   const snapshot = await getDocs(collection(db, "categories"));
+
   cachedCategories = snapshot.docs.map((item) => ({
     id: item.id,
     ...item.data()
@@ -565,6 +576,7 @@ async function toggleCategory(id) {
     });
 
     await loadCategories();
+
   } catch (error) {
     message("categoryMsg", error.message, true);
   }
@@ -578,15 +590,21 @@ async function deleteCategory(id) {
     await deleteDoc(doc(db, "categories", id));
     await loadCategories();
     message("categoryMsg", "Category Delete ചെയ്തു.");
+
   } catch (error) {
     message("categoryMsg", error.message, true);
   }
 }
 
+/* =====================================
+   OFFER MANAGEMENT
+===================================== */
+
 async function loadOffers() {
   requireOwner();
 
   const snapshot = await getDocs(collection(db, "offers"));
+
   cachedOffers = snapshot.docs.map((item) => ({
     id: item.id,
     ...item.data()
@@ -636,12 +654,15 @@ async function saveOffer() {
     const active = $("offerActive")?.checked === true;
 
     if (!name) throw new Error("Offer Name നൽകുക.");
+
     if (!Number.isFinite(value) || value < 0) {
       throw new Error("ശരിയായ Offer Value നൽകുക.");
     }
+
     if (scope !== "all" && !target) {
       throw new Error("Target Category / Product നൽകുക.");
     }
+
     if (start && end && new Date(end) <= new Date(start)) {
       throw new Error("End Date, Start Date-ന് ശേഷമായിരിക്കണം.");
     }
@@ -688,6 +709,7 @@ async function toggleOffer(id) {
     });
 
     await loadOffers();
+
   } catch (error) {
     message("offerMsg", error.message, true);
   }
@@ -701,10 +723,15 @@ async function deleteOffer(id) {
     await deleteDoc(doc(db, "offers", id));
     await loadOffers();
     message("offerMsg", "Offer Delete ചെയ്തു.");
+
   } catch (error) {
     message("offerMsg", error.message, true);
   }
 }
+
+/* =====================================
+   ORDER MANAGEMENT
+===================================== */
 
 function orderDate(order) {
   const date = order.createdAt?.toDate
@@ -747,6 +774,8 @@ function renderOrders() {
         <p><strong>Date:</strong> ${escapeHTML(orderDate(order))}</p>
         <p><strong>Address:</strong>
           ${escapeHTML(order.address || order.deliveryAddress || "-")}</p>
+        <p><strong>PIN Code:</strong>
+          ${escapeHTML(order.pincode || order.pinCode || "-")}</p>
         <p><strong>Payment:</strong>
           ${escapeHTML(order.paymentMethod || order.payment || "-")}</p>
         <p><strong>Total:</strong> ${money(order.total)}</p>
@@ -815,6 +844,7 @@ async function updateOrderStatus(id) {
       alert(
         "ശ്രദ്ധിക്കുക: Delivery OTP verification ഇതുവരെ ഈ Admin Panel-ൽ ബന്ധിപ്പിച്ചിട്ടില്ല. OTP പരിശോധിക്കാതെ Delivered ആക്കരുത്."
       );
+
       select.value = order.status || "placed";
       return;
     }
@@ -838,6 +868,10 @@ async function updateOrderStatus(id) {
   }
 }
 
+/* =====================================
+   EXISTING DELIVERY PARTNER APPROVAL
+===================================== */
+
 async function approvePartner() {
   try {
     requireOwner();
@@ -853,6 +887,7 @@ async function approvePartner() {
       name,
       email,
       approved: true,
+      disabled: false,
       updatedAt: serverTimestamp(),
       approvedAt: serverTimestamp()
     }, { merge: true });
@@ -861,20 +896,185 @@ async function approvePartner() {
     $("partnerEmail").value = "";
 
     message("partnerMsg", "Delivery Partner Approved.");
+    await loadDeliveryStaff();
 
   } catch (error) {
     message("partnerMsg", error.message, true);
   }
 }
 
+/* =====================================
+   DELIVERY STAFF MANAGEMENT
+===================================== */
+
+function staffStatus(staff) {
+  if (staff.disabled === true) return "Disabled";
+  if (staff.approved === true) return "Approved";
+  return "Waiting for approval";
+}
+
+async function loadDeliveryStaff() {
+  requireOwner();
+
+  const container = $("deliveryStaffList");
+  if (!container) return;
+
+  const snapshot = await getDocs(collection(db, "partners"));
+
+  cachedDeliveryStaff = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  renderDeliveryStaff();
+}
+
+function renderDeliveryStaff() {
+  const container = $("deliveryStaffList");
+  if (!container) return;
+
+  if (!cachedDeliveryStaff.length) {
+    container.innerHTML =
+      "<p class='muted'>Delivery Staff ആരെയും ഇതുവരെ ചേർത്തിട്ടില്ല.</p>";
+    return;
+  }
+
+  container.innerHTML = cachedDeliveryStaff.map((staff) => `
+    <div class="item-card">
+      <h3>🚚 ${escapeHTML(staff.name || "Name not provided")}</h3>
+      <p><strong>Phone:</strong> ${escapeHTML(staff.phone || "-")}</p>
+      <p><strong>Email:</strong> ${escapeHTML(staff.email || staff.id)}</p>
+      <p><strong>Vehicle:</strong> ${escapeHTML(staff.vehicle || "-")}</p>
+      <p><strong>Licence:</strong> ${escapeHTML(staff.licence || "-")}</p>
+      <p><strong>Status:</strong> ${escapeHTML(staffStatus(staff))}</p>
+
+      ${staff.approved !== true ? `
+        <button type="button" data-staff-action="approve"
+          data-staff-id="${escapeHTML(staff.id)}">Approve Staff</button>
+      ` : ""}
+
+      ${staff.disabled === true ? `
+        <button type="button" data-staff-action="enable"
+          data-staff-id="${escapeHTML(staff.id)}">Enable Staff</button>
+      ` : `
+        <button type="button" class="secondary"
+          data-staff-action="disable"
+          data-staff-id="${escapeHTML(staff.id)}">Disable Staff</button>
+      `}
+    </div>
+  `).join("");
+}
+
+async function saveDeliveryStaff() {
+  try {
+    requireOwner();
+
+    const name = $("staffName")?.value.trim();
+    const phone = $("staffPhone")?.value.trim();
+    const email = $("staffEmail")?.value.trim().toLowerCase();
+    const vehicle = $("staffVehicle")?.value.trim();
+    const licence = $("staffLicence")?.value.trim();
+
+    if (!name || !phone || !email) {
+      throw new Error("Staff Name, Phone, Email എന്നിവ നിർബന്ധമാണ്.");
+    }
+
+    if (!email.includes("@")) {
+      throw new Error("ശരിയായ Email നൽകുക.");
+    }
+
+    const existing = cachedDeliveryStaff.find((item) => item.id === email);
+
+    await setDoc(doc(db, "partners", email), {
+      name,
+      phone,
+      email,
+      vehicle,
+      licence,
+      approved: existing?.approved === true,
+      disabled: existing?.disabled === true,
+      createdAt: existing?.createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    $("staffName").value = "";
+    $("staffPhone").value = "";
+    $("staffEmail").value = "";
+    $("staffVehicle").value = "";
+    $("staffLicence").value = "";
+
+    message(
+      "staffMessage",
+      "Delivery Staff വിവരങ്ങൾ ചേർത്തു. ഇനി Approve ചെയ്യാം."
+    );
+
+    await loadDeliveryStaff();
+
+  } catch (error) {
+    message("staffMessage", error.message || "Staff Save പരാജയപ്പെട്ടു.", true);
+  }
+}
+
+async function changeDeliveryStaffStatus(email, action) {
+  try {
+    requireOwner();
+
+    const staff = cachedDeliveryStaff.find((item) => item.id === email);
+
+    if (!staff) {
+      throw new Error("Delivery Staff വിവരങ്ങൾ കണ്ടെത്താനായില്ല.");
+    }
+
+    const staffRef = doc(db, "partners", email);
+
+    if (action === "approve") {
+      await updateDoc(staffRef, {
+        approved: true,
+        disabled: false,
+        approvedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+
+    } else if (action === "disable") {
+      if (!confirm("ഈ Delivery Staff അക്കൗണ്ട് Disable ചെയ്യണോ?")) return;
+
+      await updateDoc(staffRef, {
+        disabled: true,
+        updatedAt: serverTimestamp()
+      });
+
+    } else if (action === "enable") {
+      await updateDoc(staffRef, {
+        disabled: false,
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    message("staffMessage", "Delivery Staff Status Update ചെയ്തു.");
+    await loadDeliveryStaff();
+
+  } catch (error) {
+    message("staffMessage", error.message || "Status Update പരാജയപ്പെട്ടു.", true);
+  }
+}
+
+/* =====================================
+   DASHBOARD
+===================================== */
+
 async function loadDashboard() {
   await Promise.all([
     loadProducts(),
     loadCategories(),
     loadOffers(),
-    loadOrders()
+    loadOrders(),
+    loadDeliveryStaff()
   ]);
 }
+
+/* =====================================
+   EVENT HANDLERS
+===================================== */
 
 function bindEvents() {
   $("signin")?.addEventListener("click", async () => {
@@ -915,6 +1115,17 @@ function bindEvents() {
   $("addCategory")?.addEventListener("click", addCategory);
   $("saveOffer")?.addEventListener("click", saveOffer);
   $("approvePartner")?.addEventListener("click", approvePartner);
+  $("saveDeliveryStaff")?.addEventListener("click", saveDeliveryStaff);
+
+  $("deliveryStaffList")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-staff-action]");
+    if (!button) return;
+
+    changeDeliveryStaffStatus(
+      button.dataset.staffId,
+      button.dataset.staffAction
+    );
+  });
 
   $("adminProducts")?.addEventListener("click", (event) => {
     const edit = event.target.closest("[data-edit-product]");
@@ -954,6 +1165,10 @@ function bindEvents() {
   setupImagePreview();
 }
 
+/* =====================================
+   AUTH STATE
+===================================== */
+
 onAuthStateChanged(auth, async (user) => {
   currentUser = user;
 
@@ -963,14 +1178,17 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) {
     if (login) login.hidden = false;
     if (area) area.hidden = true;
+
     setLoginMessage("Please sign in.");
     return;
   }
 
   if (user.uid !== OWNER_UID) {
     await signOut(auth);
+
     if (login) login.hidden = false;
     if (area) area.hidden = true;
+
     setLoginMessage("Unauthorized account. Owner access only.", true);
     return;
   }
@@ -981,6 +1199,7 @@ onAuthStateChanged(auth, async (user) => {
   try {
     await loadDashboard();
     setLoginMessage("Welcome, ABI Express Owner.");
+
   } catch (error) {
     setLoginMessage(
       "Admin data load ചെയ്യാനായില്ല: " + error.message,
