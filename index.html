@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ABI Express Fresh Delivery</title>
-
 <style>
 *{box-sizing:border-box}
 body{
@@ -130,6 +129,21 @@ h2{font-size:21px;margin:22px 0 12px;color:#145b2d}
  font-weight:bold;
 }
 .two-col{display:grid;grid-template-columns:1fr;gap:12px}
+.phone-login{
+ background:#f1faef;border:1px solid #d6ebd1;
+ border-radius:14px;padding:13px;margin:12px 0;
+}
+.phone-login h3{margin:2px 0 8px;color:#145b2d}
+.phone-login button{width:100%;margin:4px 0}
+#recaptcha-container{margin:10px 0;overflow:hidden}
+#otpSection[hidden]{display:none}
+.auth-divider{
+ display:flex;align-items:center;gap:10px;
+ color:#718074;font-size:13px;margin:18px 0;
+}
+.auth-divider:before,.auth-divider:after{
+ content:"";height:1px;background:#dce7d9;flex:1;
+}
 footer{
  background:#087832;color:white;text-align:center;
  padding:22px 12px;margin-top:25px;border-radius:22px 22px 0 0;
@@ -141,7 +155,6 @@ footer{
 }
 </style>
 </head>
-
 <body>
 
 <header>
@@ -161,14 +174,12 @@ footer{
 </header>
 
 <main>
-
  <div class="features">
   <div class="feature"><span>🥬</span>FRESH PRODUCTS</div>
   <div class="feature"><span>🛵</span>FAST DELIVERY</div>
   <div class="feature"><span>🛡️</span>BEST QUALITY</div>
   <div class="feature"><span>🎧</span>CUSTOMER CARE</div>
  </div>
-
 
 <section class="searchbox">
   <div style="display:flex;gap:8px;align-items:center">
@@ -188,7 +199,6 @@ footer{
   </div>
   <p id="voiceMessage" class="muted"></p>
 </section>
-
 
  <h2>🛍️ Shop by Category</h2>
  <section id="categories" class="categories">
@@ -219,7 +229,35 @@ footer{
   <section class="panel">
    <h2>👤 Customer Account</h2>
    <p class="muted">Sign in or create your account to order.</p>
-   <input id="email" type="email" placeholder="Email address">
+
+   <div class="phone-login">
+    <h3>📱 Login with Mobile Number</h3>
+    <p class="muted">Enter your mobile number to receive a 6-digit OTP.</p>
+
+    <input id="phoneLogin" type="tel"
+      inputmode="tel"
+      autocomplete="tel"
+      placeholder="Mobile number (10 digits)">
+
+    <div id="recaptcha-container"></div>
+
+    <button id="sendOtp" type="button">Send OTP</button>
+
+    <div id="otpSection" hidden>
+     <input id="otpCode" type="text"
+       inputmode="numeric"
+       autocomplete="one-time-code"
+       maxlength="6"
+       placeholder="Enter 6-digit OTP">
+     <button id="verifyOtp" type="button">Verify OTP & Login</button>
+    </div>
+
+    <p id="phoneAuthMsg" class="muted" aria-live="polite"></p>
+   </div>
+
+   <div class="auth-divider">OR LOGIN WITH EMAIL</div>
+
+   <input id="email" type="email" placeholder="Email address (optional)">
    <input id="password" type="password" placeholder="Password">
    <button id="signup">Sign Up</button>
    <button id="signin">Login</button>
@@ -241,7 +279,6 @@ footer{
    <option value="COD">Cash on Delivery</option>
    <option value="UPI">UPI</option>
   </select>
-
   <button id="placeOrder" style="width:100%;padding:15px">
    Place My Order
   </button>
@@ -260,7 +297,6 @@ footer{
   <p>Freshness Anytime. Quality Every Time.</p>
   <p class="muted">Your trusted neighbourhood fresh delivery store.</p>
  </section>
-
 </main>
 
 <footer>
