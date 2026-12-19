@@ -8,7 +8,8 @@ import {
   signInWithEmailAndPassword,
   signOut,
   RecaptchaVerifier,
-  signInWithPhoneNumber
+  signInWithPhoneNumber,
+  linkWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
 import {
@@ -45,6 +46,7 @@ export {
   signOut,
   RecaptchaVerifier,
   signInWithPhoneNumber,
+  linkWithPhoneNumber,
 
   collection,
   addDoc,
