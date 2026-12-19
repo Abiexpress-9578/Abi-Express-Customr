@@ -1,3 +1,4 @@
+
 import { auth, db, storage } from "./firebase.js";
 import { OWNER_UID } from "./firebase-config.js";
 
@@ -5,7 +6,9 @@ import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
+  RecaptchaVerifier,
+  signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
 import {
@@ -40,6 +43,8 @@ export {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
 
   collection,
   addDoc,
