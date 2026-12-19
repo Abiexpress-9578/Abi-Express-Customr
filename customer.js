@@ -6,6 +6,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
   collection,
   addDoc,
   getDocs,
@@ -30,6 +32,155 @@ let customerLocation = {
   longitude: null,
   accuracy: null
 };
+
+// PHONE OTP LOGIN
+let recaptchaVerifier = null;
+let confirmationResult = null;
+
+function normalizePhoneNumber(raw) {
+  const compact = String(raw || "").replace(/[\s()-]/g, "");
+
+  if (/^\d{10}$/.test(compact)) {
+    return "+91" + compact;
+  }
+
+  if (/^91\d{10}$/.test(compact)) {
+    return "+" + compact;
+  }
+
+  if (/^\+[1-9]\d{7,14}$/.test(compact)) {
+    return compact;
+  }
+
+  throw new Error(
+    "Enter a valid 10-digit mobile number."
+  );
+}
+
+function resetRecaptcha() {
+  if (recaptchaVerifier) {
+    try {
+      recaptchaVerifier.clear();
+    } catch (error) {
+      console.log("reCAPTCHA reset:", error);
+    }
+
+    recaptchaVerifier = null;
+  }
+}
+
+function getRecaptchaVerifier() {
+  if (!recaptchaVerifier) {
+    recaptchaVerifier = new RecaptchaVerifier(
+      auth,
+      "recaptcha-container",
+      {
+        size: "normal",
+        callback: () => {
+          msg("phoneAuthMsg", "Verification completed. You can send OTP.");
+        },
+        "expired-callback": () => {
+          msg(
+            "phoneAuthMsg",
+            "Verification expired. Please verify again.",
+            true
+          );
+        }
+      }
+    );
+  }
+
+  return recaptchaVerifier;
+}
+
+// SEND OTP
+const sendOtpButton = el("sendOtp");
+
+if (sendOtpButton) {
+  sendOtpButton.onclick = async () => {
+    try {
+      const phoneNumber = normalizePhoneNumber(
+        el("phoneLogin").value
+      );
+
+      sendOtpButton.disabled = true;
+      msg("phoneAuthMsg", "Please complete the verification.");
+
+      const verifier = getRecaptchaVerifier();
+
+      await verifier.render();
+
+      confirmationResult = await signInWithPhoneNumber(
+        auth,
+        phoneNumber,
+        verifier
+      );
+
+      el("otpSection").hidden = false;
+      el("otpCode").value = "";
+
+      msg(
+        "phoneAuthMsg",
+        "OTP request successful. Enter the 6-digit OTP."
+      );
+
+    } catch (error) {
+      confirmationResult = null;
+      resetRecaptcha();
+
+      msg(
+        "phoneAuthMsg",
+        error.message || "Could not send OTP. Please try again.",
+        true
+      );
+
+    } finally {
+      sendOtpButton.disabled = false;
+    }
+  };
+}
+
+// VERIFY OTP
+const verifyOtpButton = el("verifyOtp");
+
+if (verifyOtpButton) {
+  verifyOtpButton.onclick = async () => {
+    try {
+      if (!confirmationResult) {
+        throw new Error("Please send OTP first.");
+      }
+
+      const otp = el("otpCode").value.trim();
+
+      if (!/^\d{6}$/.test(otp)) {
+        throw new Error("Enter the correct 6-digit OTP.");
+      }
+
+      verifyOtpButton.disabled = true;
+
+      const result = await confirmationResult.confirm(otp);
+
+      user = result.user;
+
+      msg(
+        "phoneAuthMsg",
+        "✅ Phone number verified. Login successful!"
+      );
+
+      confirmationResult = null;
+
+    } catch (error) {
+      msg(
+        "phoneAuthMsg",
+        error.message || "OTP verification failed.",
+        true
+      );
+
+    } finally {
+      verifyOtpButton.disabled = false;
+    }
+  };
+}
 
 // HTML SAFETY
 function safe(value) {
@@ -201,63 +352,69 @@ function productTotal(product, quantity) {
 // GPS LOCATION
 const addressField = el("address");
 
-const locationButton = document.createElement("button");
-locationButton.type = "button";
-locationButton.textContent = "📍 Use My Current Location";
-locationButton.style.margin = "8px 0";
-locationButton.style.width = "100%";
+if (addressField && addressField.parentNode) {
+  const locationButton = document.createElement("button");
+  locationButton.type = "button";
+  locationButton.textContent = "📍 Use My Current Location";
+  locationButton.style.margin = "8px 0";
+  locationButton.style.width = "100%";
 
-const locationMessage = document.createElement("p");
-locationMessage.className = "muted";
-locationMessage.textContent = "Location not selected yet.";
+  const locationMessage = document.createElement("p");
+  locationMessage.className = "muted";
+  locationMessage.textContent = "Location not selected yet.";
 
-addressField.parentNode.insertBefore(locationButton, addressField);
-addressField.insertAdjacentElement("afterend", locationMessage);
+  addressField.parentNode.insertBefore(locationButton, addressField);
+  addressField.insertAdjacentElement("afterend", locationMessage);
 
-locationButton.onclick = () => {
-  if (!navigator.geolocation) {
-    locationMessage.textContent =
-      "Location is not supported by this browser.";
-    return;
-  }
-
-  locationButton.disabled = true;
-  locationButton.textContent = "Getting your location...";
-
-  navigator.geolocation.getCurrentPosition(
-    position => {
-      customerLocation.latitude = position.coords.latitude;
-      customerLocation.longitude = position.coords.longitude;
-      customerLocation.accuracy = position.coords.accuracy;
-
+  locationButton.onclick = () => {
+    if (!navigator.geolocation) {
       locationMessage.textContent =
-        "✅ Location captured successfully!";
-
-      locationButton.textContent = "📍 Location Captured";
-      locationButton.disabled = false;
-    },
-    error => {
-      let errorMessage = "Could not get your location.";
-
-      if (error.code === 1) {
-        errorMessage = "Please allow location permission in your browser.";
-      } else if (error.code === 2) {
-        errorMessage = "Location unavailable. Please try again.";
-      } else if (error.code === 3) {
-        errorMessage = "Location request timed out. Please try again.";
-      }
-
-      locationMessage.textContent = errorMessage;
-      locationButton.textContent = "📍 Try Again";
-      locationButton.disabled = false;
-    },
-    {
-      enableHighAccuracy: true,
-      timeout: 15000,
-      maximumAge: 0
+        "Location is not supported by this browser.";
+      return;
     }
-  );
-};
+
+    locationButton.disabled = true;
+    locationButton.textContent = "Getting your location...";
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        customerLocation.latitude = position.coords.latitude;
+        customerLocation.longitude = position.coords.longitude;
+        customerLocation.accuracy = position.coords.accuracy;
+
+        locationMessage.textContent =
+          "✅ Location captured successfully!";
+
+        locationButton.textContent = "📍 Location Captured";
+        locationButton.disabled = false;
+      },
+      error => {
+        let errorMessage = "Could not get your location.";
+
+        if (error.code === 1) {
+          errorMessage = "Please allow location permission in your browser.";
+        } else if (error.code === 2) {
+          errorMessage = "Location unavailable. Please try again.";
+        } else if (error.code === 3) {
+          errorMessage = "Location request timed out. Please try again.";
+        }
+
+        locationMessage.textContent = errorMessage;
+        locationButton.textContent = "📍 Try Again";
+        locationButton.disabled = false;
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      }
+    );
+  };
+
+  // Keep references for resetting location after an order
+  window.abiLocationMessage = locationMessage;
+  window.abiLocationButton = locationButton;
+}
 
 // SIGN UP
 el("signup").onclick = async () => {
@@ -293,6 +450,13 @@ el("signin").onclick = async () => {
 el("signout").onclick = async () => {
   try {
     await signOut(auth);
+    confirmationResult = null;
+
+    if (el("otpSection")) {
+      el("otpSection").hidden = true;
+    }
+
+    msg("phoneAuthMsg", "You have signed out.");
   } catch (error) {
     msg("authMsg", error.message, true);
   }
@@ -302,10 +466,21 @@ el("signout").onclick = async () => {
 onAuthStateChanged(auth, userAccount => {
   user = userAccount;
 
+  const displayName = user
+    ? (user.phoneNumber || user.email || "Customer")
+    : null;
+
   msg(
     "authMsg",
-    user ? `Signed in: ${user.email}` : "Please sign in."
+    user ? `Signed in: ${displayName}` : "Please sign in."
   );
+
+  // Fill delivery phone number after phone login if blank
+  if (user && user.phoneNumber && el("phone")) {
+    if (!el("phone").value.trim()) {
+      el("phone").value = user.phoneNumber;
+    }
+  }
 
   loadOrders();
 });
@@ -700,7 +875,7 @@ el("placeOrder").onclick = async () => {
 
     const orderData = {
       customerUid: user.uid,
-      customerEmail: user.email,
+      customerEmail: user.email || null,
       customerName: name,
       phone,
       address,
@@ -732,8 +907,15 @@ el("placeOrder").onclick = async () => {
       accuracy: null
     };
 
-    locationMessage.textContent = "Location not selected yet.";
-    locationButton.textContent = "📍 Use My Current Location";
+    if (window.abiLocationMessage) {
+      window.abiLocationMessage.textContent =
+        "Location not selected yet.";
+    }
+
+    if (window.abiLocationButton) {
+      window.abiLocationButton.textContent =
+        "📍 Use My Current Location";
+    }
 
     msg("orderMsg", "✅ Order placed successfully!");
 
