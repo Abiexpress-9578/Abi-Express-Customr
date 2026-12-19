@@ -339,7 +339,25 @@ footer {
   .search {
     max-width: none;
   }
+/* ABI Express Header Visibility Fix */
+header,
+.topbar,
+.app-header {
+  background: #ffffff !important;
+  color: #1565c0 !important;
+}
 
+header h1,
+.topbar h1,
+.app-header h1 {
+  color: #1565c0 !important;
+}
+
+header p,
+.topbar p,
+.app-header p {
+  color: #333333 !important;
+}
   .panel {
     padding: 17px;
   }
