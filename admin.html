@@ -1,67 +1,435 @@
 
-<!-- ABI EXPRESS DELIVERY STAFF MANAGEMENT -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087832">
+  <title>ABI EXPRESS FRESH DELIVERY - Admin</title>
+  <link rel="stylesheet" href="styles.css">
 
-<section class="section-card" id="deliveryStaffManagement">
+  <style>
+    body {
+      margin: 0;
+      background: #f1f7f2;
+      font-family: Arial, sans-serif;
+      color: #183322;
+    }
 
-  <h2>🚚 Delivery Staff Management</h2>
+    .admin-header {
+      background: #087832;
+      color: white;
+      padding: 20px 15px;
+      text-align: center;
+    }
 
-  <p>
-    Add and manage ABI Express delivery partners.
-  </p>
+    .admin-header h1 {
+      margin: 0;
+      font-size: 23px;
+    }
 
-  <h3>Add New Delivery Partner</h3>
+    .admin-header p {
+      margin-bottom: 0;
+    }
 
-  <label for="staffName">Full Name</label>
-  <input
-    type="text"
-    id="staffName"
-    placeholder="Delivery partner name"
-  >
+    .admin-container {
+      max-width: 900px;
+      margin: auto;
+      padding: 15px;
+    }
 
-  <label for="staffPhone">Mobile Number</label>
-  <input
-    type="tel"
-    id="staffPhone"
-    placeholder="Mobile number"
-  >
+    .section-card {
+      background: white;
+      padding: 17px;
+      margin: 15px 0;
+      border-radius: 13px;
+      box-shadow: 0 2px 9px #00000012;
+    }
 
-  <label for="staffEmail">Email Address</label>
-  <input
-    type="email"
-    id="staffEmail"
-    placeholder="Delivery partner email"
-  >
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
 
-  <label for="staffVehicle">Vehicle Registration Number</label>
-  <input
-    type="text"
-    id="staffVehicle"
-    placeholder="Example: TN 74 AB 1234"
-  >
+    input, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin-top: 6px;
+      border: 1px solid #cbd8ce;
+      border-radius: 8px;
+      font-size: 15px;
+    }
 
-  <label for="staffLicence">Driving Licence Number</label>
-  <input
-    type="text"
-    id="staffLicence"
-    placeholder="Driving licence number"
-  >
+    button {
+      background: #087832;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 15px;
+      margin: 8px 5px 5px 0;
+      font-weight: bold;
+      cursor: pointer;
+    }
 
-  <button
-    type="button"
-    id="saveDeliveryStaff"
-    class="abi-button"
-  >
-    Add Delivery Staff
-  </button>
+    button.secondary {
+      background: #607d68;
+    }
 
-  <p id="staffMessage" class="message"></p>
+    button.danger {
+      background: #c62828;
+    }
 
-  <hr>
+    .message {
+      font-weight: bold;
+      min-height: 20px;
+    }
 
-  <h3>Registered Delivery Staff</h3>
+    .muted {
+      color: #68776c;
+    }
 
-  <div id="deliveryStaffList">
-    Delivery staff records will appear here.
-  </div>
+    .item-card {
+      border: 1px solid #dce8df;
+      border-radius: 10px;
+      padding: 13px;
+      margin: 12px 0;
+      background: #fbfefb;
+      overflow-wrap: anywhere;
+    }
 
-</section>
+    .item-card button {
+      margin-top: 10px;
+    }
+
+    .admin-footer {
+      text-align: center;
+      padding: 20px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+
+<header class="admin-header">
+  <h1>ABI EXPRESS FRESH DELIVERY</h1>
+  <p>Freshness Anytime, Quality Every Time</p>
+  <p>Owner Admin Panel</p>
+</header>
+
+<main class="admin-container">
+
+  <!-- OWNER LOGIN -->
+
+  <section id="adminLogin" class="section-card">
+
+    <h2>🔐 Owner Admin Login</h2>
+
+    <label for="email">Owner Email</label>
+    <input
+      type="email"
+      id="email"
+      placeholder="Owner email"
+      autocomplete="username"
+    >
+
+    <label for="password">Password</label>
+    <input
+      type="password"
+      id="password"
+      placeholder="Password"
+      autocomplete="current-password"
+    >
+
+    <button type="button" id="signin">
+      Login
+    </button>
+
+    <p id="authMsg" class="message" aria-live="polite">
+      Please sign in.
+    </p>
+
+  </section>
+
+  <!-- ADMIN DASHBOARD -->
+
+  <section id="adminArea" hidden>
+
+    <section class="section-card">
+      <h2>🏠 Admin Dashboard</h2>
+      <p>Welcome to ABI Express Owner Dashboard.</p>
+
+      <button type="button" id="signout">
+        Logout
+      </button>
+    </section>
+
+    <!-- PRODUCT MANAGEMENT -->
+
+    <section class="section-card" id="adminProductsSection">
+
+      <h2>📦 Product Management</h2>
+
+      <label for="pName">Product Name</label>
+      <input id="pName" type="text" placeholder="Product name">
+
+      <label for="pCategory">Category</label>
+      <input
+        id="pCategory"
+        type="text"
+        list="categoryOptions"
+        placeholder="Select or enter category"
+      >
+      <datalist id="categoryOptions"></datalist>
+
+      <label for="pPrice">Price (₹)</label>
+      <input id="pPrice" type="number" min="0" step="0.01">
+
+      <label for="pStock">Stock Quantity</label>
+      <input id="pStock" type="number" min="0" step="1">
+
+      <label for="pUnit">Unit</label>
+      <input id="pUnit" type="text" placeholder="kg, litre, packet, piece">
+
+      <label for="pImage">Product Image URL (Optional)</label>
+      <input id="pImage" type="url" placeholder="Image URL">
+
+      <label for="pImageFile">Choose Product Photo</label>
+      <input id="pImageFile" type="file" accept="image/*">
+
+      <div id="imagePreview">
+        <p class="muted">Product image preview will appear here.</p>
+      </div>
+
+      <button type="button" id="saveProduct">
+        Save Product
+      </button>
+
+      <p id="productMsg" class="message"></p>
+
+      <hr>
+
+      <h3>All Products</h3>
+      <div id="adminProducts">
+        Products will appear here.
+      </div>
+
+    </section>
+
+    <!-- CATEGORY MANAGEMENT -->
+
+    <section class="section-card">
+
+      <h2>🛒 Category Management</h2>
+
+      <label for="categoryName">Category Name</label>
+      <input id="categoryName" type="text" placeholder="Category name">
+
+      <label for="categoryIcon">Category Icon (Optional)</label>
+      <input id="categoryIcon" type="text" placeholder="Example: 🥬">
+
+      <button type="button" id="addCategory">
+        Add Category
+      </button>
+
+      <p id="categoryMsg" class="message"></p>
+
+      <hr>
+
+      <h3>All Categories</h3>
+      <div id="adminCategories">
+        Categories will appear here.
+      </div>
+
+    </section>
+
+    <!-- OFFER MANAGEMENT -->
+
+    <section class="section-card">
+
+      <h2>🎁 Offers & Promotions</h2>
+
+      <label for="offerName">Offer Name</label>
+      <input id="offerName" type="text" placeholder="Offer name">
+
+      <label for="offerType">Offer Type</label>
+      <select id="offerType">
+        <option value="percentage">Percentage Discount</option>
+        <option value="fixed">Fixed Discount</option>
+        <option value="free_delivery">Free Delivery</option>
+      </select>
+
+      <label for="offerValue">Offer Value</label>
+      <input id="offerValue" type="number" min="0" step="0.01">
+
+      <label for="offerScope">Offer Applies To</label>
+      <select id="offerScope">
+        <option value="all">All Products</option>
+        <option value="category">Category</option>
+        <option value="product">Specific Product</option>
+      </select>
+
+      <label for="offerTarget">Target Category / Product</label>
+      <input id="offerTarget" type="text">
+
+      <label for="offerStart">Offer Start Date</label>
+      <input id="offerStart" type="datetime-local">
+
+      <label for="offerEnd">Offer End Date</label>
+      <input id="offerEnd" type="datetime-local">
+
+      <label for="offerMaxQuantity">Maximum Quantity (Optional)</label>
+      <input id="offerMaxQuantity" type="number" min="0">
+
+      <label>
+        <input
+          id="offerActive"
+          type="checkbox"
+          checked
+          style="width:auto"
+        >
+        Offer Active
+      </label>
+
+      <button type="button" id="saveOffer">
+        Save Offer
+      </button>
+
+      <p id="offerMsg" class="message"></p>
+
+      <hr>
+
+      <h3>All Offers</h3>
+      <div id="adminOffers">
+        Offers will appear here.
+      </div>
+
+    </section>
+
+    <!-- ORDER MANAGEMENT -->
+
+    <section class="section-card">
+
+      <h2>📋 Order Management</h2>
+
+      <p class="muted">
+        View customer orders and update order status.
+      </p>
+
+      <div id="allOrders">
+        Customer orders will appear here.
+      </div>
+
+    </section>
+
+    <!-- DELIVERY PARTNER APPROVAL -->
+
+    <section class="section-card">
+
+      <h2>✅ Delivery Partner Approval</h2>
+
+      <label for="partnerName">Partner Name</label>
+      <input id="partnerName" type="text">
+
+      <label for="partnerEmail">Registered Email</label>
+      <input id="partnerEmail" type="email">
+
+      <button type="button" id="approvePartner">
+        Approve Partner
+      </button>
+
+      <p id="partnerMsg" class="message"></p>
+
+    </section>
+
+    <!-- DELIVERY STAFF MANAGEMENT -->
+
+    <section class="section-card" id="deliveryStaffManagement">
+
+      <h2>🚚 Delivery Staff Management</h2>
+
+      <p>
+        Add and manage ABI Express delivery partners.
+      </p>
+
+      <h3>Add New Delivery Partner</h3>
+
+      <label for="staffName">Full Name</label>
+      <input
+        type="text"
+        id="staffName"
+        placeholder="Delivery partner name"
+      >
+
+      <label for="staffPhone">Mobile Number</label>
+      <input
+        type="tel"
+        id="staffPhone"
+        placeholder="Mobile number"
+      >
+
+      <label for="staffEmail">Email Address</label>
+      <input
+        type="email"
+        id="staffEmail"
+        placeholder="Delivery partner email"
+      >
+
+      <label for="staffVehicle">Vehicle Registration Number</label>
+      <input
+        type="text"
+        id="staffVehicle"
+        placeholder="Example: TN 74 AB 1234"
+      >
+
+      <label for="staffLicence">Driving Licence Number</label>
+      <input
+        type="text"
+        id="staffLicence"
+        placeholder="Driving licence number"
+      >
+
+      <button
+        type="button"
+        id="saveDeliveryStaff"
+        class="abi-button"
+      >
+        Add Delivery Staff
+      </button>
+
+      <p id="staffMessage" class="message"></p>
+
+      <hr>
+
+      <h3>Registered Delivery Staff</h3>
+
+      <div id="deliveryStaffList">
+        Delivery staff records will appear here.
+      </div>
+
+    </section>
+
+    <!-- LOGOUT -->
+
+    <section class="admin-footer">
+      <button type="button" id="signoutBottom">
+        Logout from Admin
+      </button>
+      <p class="muted">
+        ABI Express Fresh Delivery
+      </p>
+    </section>
+
+  </section>
+
+</main>
+
+<script type="module" src="admin.js"></script>
+
+</body>
+</html>
