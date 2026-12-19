@@ -852,9 +852,10 @@ async function loadDashboard() {
     loadProducts(),
     loadCategories(),
     loadOffers(),
-    loadOrders(),
     loadDeliveryStaff()
   ]);
+
+  await loadOrders();
 }
 
 /* EVENT HANDLERS */
