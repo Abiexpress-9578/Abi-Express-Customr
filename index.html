@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#087b42">
+  <meta name="theme-color" content="#1769e8">
   <title>ABI Express Fresh Delivery</title>
 
   <link rel="stylesheet" href="styles.css">
@@ -15,68 +15,98 @@
       box-sizing: border-box;
     }
 
+    :root {
+      --abi-blue: #1769e8;
+      --abi-dark: #12366d;
+      --abi-light: #edf4ff;
+      --abi-green: #159b59;
+      --abi-text: #172b4d;
+      --abi-muted: #718096;
+      --abi-border: #e5eaf2;
+      --abi-white: #ffffff;
+    }
+
     body {
       margin: 0;
-      background: #f4f8f3;
-      color: #20352a;
+      background: #f7f9fc;
+      color: var(--abi-text);
       font-family: Arial, sans-serif;
     }
 
     .abi-header {
-      background: linear-gradient(135deg, #087b42, #13a65b);
+      background: linear-gradient(135deg, #1254bd, #287ff0);
       color: white;
-      padding: 23px 16px;
+      padding: 25px 15px 27px;
       text-align: center;
-      border-radius: 0 0 24px 24px;
+      border-radius: 0 0 25px 25px;
+      box-shadow: 0 5px 18px rgba(23,105,232,.18);
     }
 
     .abi-header h1 {
       margin: 0;
-      font-size: 27px;
+      font-size: 29px;
       font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .abi-header .brand-subtitle {
+      margin: 5px 0 0;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 2px;
     }
 
     .abi-header .tagline {
-      margin: 9px 0 0;
-      font-weight: bold;
-      font-size: 15px;
+      margin: 13px 0 0;
+      font-size: 19px;
+      font-weight: 900;
     }
 
     .abi-header .tagline small {
       display: block;
-      margin-top: 4px;
-      font-weight: normal;
+      margin-top: 3px;
       font-size: 12px;
+      font-weight: normal;
+      letter-spacing: .5px;
     }
 
     .container {
-      max-width: 850px;
+      max-width: 900px;
       margin: auto;
-      padding: 15px;
+      padding: 13px;
     }
 
     .section-card {
-      background: white;
-      padding: 17px;
-      margin: 15px 0;
-      border-radius: 16px;
-      box-shadow: 0 3px 13px rgba(0,0,0,.06);
+      background: var(--abi-white);
+      padding: 18px;
+      margin: 14px 0;
+      border: 1px solid var(--abi-border);
+      border-radius: 18px;
+      box-shadow: 0 3px 15px rgba(24,54,95,.045);
     }
 
     .section-card h2 {
-      margin: 0 0 14px;
-      color: #087b42;
-      font-size: 20px;
+      margin: 0 0 15px;
+      color: var(--abi-dark);
+      font-size: 19px;
+      font-weight: 800;
     }
 
     input, select, textarea {
       width: 100%;
-      padding: 13px;
+      padding: 14px;
       margin: 7px 0;
-      border: 1px solid #d8e4da;
-      border-radius: 10px;
+      border: 1px solid #dce4ef;
+      border-radius: 11px;
       font-size: 15px;
       background: #fff;
+      color: var(--abi-text);
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--abi-blue);
+      box-shadow: 0 0 0 3px rgba(23,105,232,.09);
     }
 
     button {
@@ -85,22 +115,29 @@
 
     .abi-button {
       border: 0;
-      background: #087b42;
+      background: var(--abi-blue);
       color: white;
-      padding: 13px 17px;
-      border-radius: 10px;
+      padding: 13px 18px;
+      border-radius: 11px;
       font-weight: bold;
       font-size: 15px;
       margin: 5px 3px 5px 0;
+      box-shadow: 0 3px 8px rgba(23,105,232,.13);
+    }
+
+    .abi-button:hover {
+      background: #1057c7;
     }
 
     .abi-button.secondary {
-      background: #35483c;
+      background: #eaf1fc;
+      color: var(--abi-dark);
+      box-shadow: none;
     }
 
     .abi-button.yellow {
-      background: #f5c542;
-      color: #263326;
+      background: var(--abi-blue);
+      color: white;
     }
 
     .search-row {
@@ -112,10 +149,6 @@
     .search-row input {
       min-width: 0;
       flex: 1;
-    }
-
-    .search-row button {
-      flex-shrink: 0;
     }
 
     .voice-row {
@@ -131,8 +164,9 @@
     }
 
     #voiceSearch {
-      background: #f5c542;
-      color: #263326;
+      background: #eaf1fc;
+      color: var(--abi-blue);
+      box-shadow: none;
     }
 
     .message {
@@ -146,9 +180,9 @@
     }
 
     .small-note {
-      color: #65766a;
+      color: var(--abi-muted);
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
     .section-title {
@@ -164,18 +198,19 @@
     }
 
     #offers, #categories, #products, #myOrders {
-      margin-top: 15px;
+      margin-top: 13px;
     }
 
     #cart {
       margin-top: 10px;
+      line-height: 1.7;
     }
 
     #cartTotal {
-      font-size: 20px;
-      font-weight: bold;
-      color: #087b42;
-      margin: 15px 0;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--abi-blue);
+      margin: 16px 0;
     }
 
     #recaptcha-container {
@@ -186,16 +221,32 @@
       margin-top: 12px;
     }
 
+    details summary {
+      padding: 10px 0;
+    }
+
+    hr {
+      border: 0;
+      border-top: 1px solid var(--abi-border);
+      margin: 18px 0;
+    }
+
     .footer {
       text-align: center;
-      padding: 20px 10px;
-      color: #65766a;
-      font-size: 12px;
+      padding: 25px 10px;
+      color: var(--abi-muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .footer strong {
+      color: var(--abi-dark);
+      font-size: 15px;
     }
 
     @media (max-width: 420px) {
       .abi-header h1 {
-        font-size: 23px;
+        font-size: 25px;
       }
 
       .search-row {
@@ -209,6 +260,10 @@
       .abi-button {
         padding: 12px;
       }
+
+      .section-card {
+        padding: 15px;
+      }
     }
   </style>
 </head>
@@ -217,9 +272,7 @@
 
   <header class="abi-header">
     <h1>ABI EXPRESS</h1>
-    <p style="margin:5px 0;font-size:13px;font-weight:bold;">
-      FRESH DELIVERY
-    </p>
+    <p class="brand-subtitle">FRESH DELIVERY</p>
     <p class="tagline">
       Freshness
       <small>Anytime,</small>
@@ -232,7 +285,7 @@
 
     <!-- Search -->
     <section class="section-card">
-      <h2>Search Products</h2>
+      <h2>🔎 Search Products</h2>
 
       <div class="search-row">
         <input
@@ -260,38 +313,28 @@
     <!-- Offers -->
     <section class="section-card">
       <h2>🎉 Today's Offers</h2>
-      <div id="offers">
-        Loading offers...
-      </div>
+      <div id="offers">Loading offers...</div>
     </section>
 
     <!-- Categories -->
     <section class="section-card">
       <h2>🛍️ Shop by Category</h2>
-      <div id="categories">
-        Loading categories...
-      </div>
+      <div id="categories">Loading categories...</div>
     </section>
 
     <!-- Products -->
     <section class="section-card">
-      <h2>🛒 Fresh Products</h2>
-      <div id="products">
-        Loading products...
-      </div>
+      <h2>🥬 Fresh Products</h2>
+      <div id="products">Loading products...</div>
     </section>
 
     <!-- Cart -->
     <section class="section-card">
-      <h2>🧺 My Cart</h2>
+      <h2>🛒 My Cart</h2>
 
-      <div id="cart">
-        Your cart is empty.
-      </div>
+      <div id="cart">Your cart is empty.</div>
 
-      <div id="cartTotal">
-        Total: ₹0.00
-      </div>
+      <div id="cartTotal">Total: ₹0.00</div>
     </section>
 
     <!-- Customer Login -->
@@ -328,17 +371,17 @@
           autocomplete="one-time-code"
         >
 
-        <button type="button" id="verifyOtp" class="abi-button yellow">
+        <button type="button" id="verifyOtp" class="abi-button">
           Verify OTP
         </button>
       </div>
 
       <p id="phoneAuthMsg" class="message" aria-live="polite"></p>
 
-      <hr style="border:0;border-top:1px solid #e5eee6;margin:18px 0;">
+      <hr>
 
       <details>
-        <summary style="cursor:pointer;font-weight:bold;color:#087b42;">
+        <summary style="cursor:pointer;font-weight:bold;color:#1769e8;">
           Optional Email Login
         </summary>
 
@@ -416,7 +459,12 @@
         <option value="UPI">UPI</option>
       </select>
 
-      <button type="button" id="placeOrder" class="abi-button yellow" style="width:100%;">
+      <button
+        type="button"
+        id="placeOrder"
+        class="abi-button"
+        style="width:100%;padding:15px;"
+      >
         Place Order
       </button>
 
@@ -430,9 +478,7 @@
     <!-- My Orders -->
     <section class="section-card">
       <h2>📋 My Orders</h2>
-      <div id="myOrders">
-        Your orders will appear here.
-      </div>
+      <div id="myOrders">Your orders will appear here.</div>
     </section>
 
     <footer class="footer">
