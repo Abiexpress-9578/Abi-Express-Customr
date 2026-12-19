@@ -20,365 +20,339 @@ const $ = (id) => document.getElementById(id);
 let currentUser = null;
 let assignedOrders = [];
 
-const escapeHTML = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (char) => ({
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
-    "'": "&#039;"
+    "'": "&#39;"
   })[char]);
-
-const money = (value) =>
-  "₹" + Number(value || 0).toFixed(2);
-
-function showMessage(text, error = false) {
-  const element = $("authMsg");
-  if (!element) return;
-
-  element.textContent = text;
-  element.style.color = error ? "#c62828" : "#087832";
 }
 
-function requirePartner() {
-  if (!currentUser) {
-    throw new Error("ദയവായി Login ചെയ്യുക.");
-  }
+function money(value) {
+  return "₹" + Number(value || 0).toFixed(2);
+}
+
+function showMessage(id, message, isError = false) {
+  const element = $(id);
+  if (!element) return;
+  element.textContent = message;
+  element.className = "message" + (isError ? " error" : "");
+}
+
+function getCustomerPhone(order) {
+  return order.phone ||
+    order.customerPhone ||
+    order.mobile ||
+    order.phoneNumber ||
+    "Phone number not available in this order";
+}
+
+function getOrderItems(order) {
+  if (!Array.isArray(order.items)) return [];
+
+  return order.items.map((item) => {
+    const name = item.name || item.productName || "Product";
+    const quantity = item.quantity ?? item.qty ?? 1;
+    const price = item.price ?? item.unitPrice ?? 0;
+
+    return `
+      <li>
+        ${safe(name)} × ${safe(quantity)}
+        — ${money(price * Number(quantity || 1))}
+      </li>
+    `;
+  }).join("");
+}
+
+function getStatusText(status) {
+  const labels = {
+    placed: "Order received",
+    confirmed: "Confirmed",
+    preparing: "Preparing",
+    out_for_delivery: "Out for delivery",
+    delivered: "Delivered",
+    cancelled: "Cancelled"
+  };
+
+  return labels[status] || status || "Unknown";
 }
 
 async function checkPartnerApproval(user) {
-  if (!user.email) {
-    throw new Error("ഈ അക്കൗണ്ടിൽ Registered Email ഇല്ല.");
+  const email = (user.email || "").toLowerCase();
+
+  if (!email) {
+    throw new Error("Partner email is not available.");
   }
 
-  const email = user.email.toLowerCase();
   const partnerRef = doc(db, "partners", email);
-  const partnerSnapshot = await getDoc(partnerRef);
+  const partnerSnap = await getDoc(partnerRef);
 
-  if (!partnerSnapshot.exists()) {
-    throw new Error("Admin ഇതുവരെ നിങ്ങളുടെ അക്കൗണ്ട് Approve ചെയ്തിട്ടില്ല.");
+  if (!partnerSnap.exists() || partnerSnap.data().approved !== true) {
+    throw new Error("Admin has not approved this Delivery Partner account yet.");
   }
-
-  const partner = partnerSnapshot.data();
-
-  if (partner.approved !== true) {
-    throw new Error("നിങ്ങളുടെ Delivery Partner Account Approved അല്ല.");
-  }
-
-  return partner;
 }
 
 async function loadAssignedOrders() {
-  requirePartner();
+  if (!currentUser) return;
 
   const container = $("assignedOrders");
-
   if (container) {
-    container.innerHTML =
-      "<p class='muted'>Assigned Orders പരിശോധിക്കുന്നു...</p>";
+    container.textContent = "Loading assigned orders...";
   }
 
-  const ordersQuery = query(
-    collection(db, "orders"),
-    where("partnerUid", "==", currentUser.uid)
-  );
+  try {
+    const ordersQuery = query(
+      collection(db, "orders"),
+      where("partnerUid", "==", currentUser.uid)
+    );
 
-  const snapshot = await getDocs(ordersQuery);
+    const snapshot = await getDocs(ordersQuery);
 
-  assignedOrders = snapshot.docs.map((item) => ({
-    id: item.id,
-    ...item.data()
-  }));
+    assignedOrders = snapshot.docs.map((orderDoc) => ({
+      id: orderDoc.id,
+      ...orderDoc.data()
+    }));
 
-  assignedOrders.sort((a, b) => {
-    const first = a.createdAt?.seconds || 0;
-    const second = b.createdAt?.seconds || 0;
-    return second - first;
-  });
+    renderOrders();
+  } catch (error) {
+    console.error("Assigned orders error:", error);
 
-  renderOrders();
-}
-
-function getOrderDate(order) {
-  if (order.createdAt?.toDate) {
-    return order.createdAt.toDate().toLocaleString("en-IN");
+    if (container) {
+      container.textContent =
+        "Could not load orders. Please check internet and Firestore permissions.";
+    }
   }
-
-  if (order.createdAt?.seconds) {
-    return new Date(
-      order.createdAt.seconds * 1000
-    ).toLocaleString("en-IN");
-  }
-
-  return "Time unavailable";
 }
 
 function renderOrders() {
   const container = $("assignedOrders");
   if (!container) return;
 
-  if (!assignedOrders.length) {
+  if (assignedOrders.length === 0) {
     container.innerHTML = `
-      <div class="item-card">
-        <h3>📦 No Assigned Orders</h3>
-        <p class="muted">
-          ഇപ്പോൾ നിങ്ങൾക്ക് പുതിയ Orders ലഭിച്ചിട്ടില്ല.
-        </p>
+      <div class="delivery-card empty-orders">
+        <h3>No Assigned Orders</h3>
+        <p>Admin നിങ്ങൾക്ക് ഓർഡർ Assign ചെയ്യുമ്പോൾ ഇവിടെ കാണാം.</p>
       </div>
     `;
     return;
   }
 
   container.innerHTML = assignedOrders.map((order) => {
-    const items = Array.isArray(order.items) ? order.items : [];
-
+    const phone = getCustomerPhone(order);
+    const address = order.address || order.deliveryAddress || "Address not available";
+    const customer = order.customerName || order.name || "Customer";
+    const pincode = order.pincode || order.pinCode || "";
+    const payment = order.payment || order.paymentMethod || "Not specified";
     const status = order.status || "placed";
 
-    const canPrepare = ["confirmed", "preparing"].includes(status);
-    const canDispatch = status === "preparing";
-    const canDeliver = status === "out_for_delivery";
+    const mapLink = (
+      order.latitude != null &&
+      order.longitude != null
+    )
+      ? `https://www.google.com/maps?q=${encodeURIComponent(order.latitude)},${encodeURIComponent(order.longitude)}`
+      : (
+          order.locationUrl ||
+          order.mapUrl ||
+          ""
+        );
+
+    const itemsHTML = getOrderItems(order);
+
+    let nextAction = "";
+
+    if (status === "confirmed") {
+      nextAction = `
+        <button class="delivery-button"
+          data-order="${safe(order.id)}"
+          data-next="preparing">
+          Start Preparing
+        </button>
+      `;
+    } else if (status === "preparing") {
+      nextAction = `
+        <button class="delivery-button"
+          data-order="${safe(order.id)}"
+          data-next="out_for_delivery">
+          Start Delivery
+        </button>
+      `;
+    } else if (status === "out_for_delivery") {
+      nextAction = `
+        <p class="delivery-note">
+          Delivery OTP verification പൂർത്തിയാക്കിയ ശേഷമേ
+          Delivered status മാറ്റാൻ കഴിയൂ.
+        </p>
+      `;
+    }
 
     return `
-      <div class="item-card">
+      <article class="order-card">
+        <h3>Order #${safe(order.orderCode || order.id)}</h3>
 
-        <h3>
-          📦 Order ${escapeHTML(order.orderCode || order.id)}
-        </h3>
-
-        <p>
-          <strong>Order Date:</strong>
-          ${escapeHTML(getOrderDate(order))}
-        </p>
+        <p><strong>Customer:</strong> ${safe(customer)}</p>
 
         <p>
-          <strong>Order Status:</strong>
-          ${escapeHTML(status.replaceAll("_", " ").toUpperCase())}
+          <strong>Customer Phone:</strong><br>
+          ${
+            phone === "Phone number not available in this order"
+              ? safe(phone)
+              : `<a href="tel:${safe(phone)}">${safe(phone)}</a>`
+          }
         </p>
 
-        <hr>
-
-        <h3>🛒 Products</h3>
-
-        ${items.map((item) => `
-          <p>
-            ${escapeHTML(item.name || item.productName || "Product")}
-            × ${escapeHTML(item.quantity ?? item.qty ?? 1)}
-          </p>
-        `).join("")}
-
-        <hr>
-
-        <h3>📍 Delivery Information</h3>
-
-        <p>
-          <strong>Customer:</strong>
-          ${escapeHTML(order.customerName || order.name || "Customer")}
+        <p><strong>Delivery Address:</strong><br>
+          ${safe(address)}
         </p>
 
-        <p>
-          <strong>Delivery Address:</strong><br>
-          ${escapeHTML(order.address || order.deliveryAddress || "Address unavailable")}
-        </p>
+        <p><strong>PIN Code:</strong> ${safe(pincode || "Not available")}</p>
 
-        <p>
-          <strong>Order Amount:</strong>
-          ${money(order.total)}
-        </p>
+        <p><strong>Items:</strong></p>
+        <ul>${itemsHTML || "<li>Item details not available</li>"}</ul>
 
-        <p class="muted">
-          Customer phone number privacy കാരണങ്ങളാൽ ഇവിടെ കാണിക്കുന്നില്ല.
-        </p>
+        <p><strong>Total:</strong> ${money(order.total ?? order.totalAmount)}</p>
+        <p><strong>Payment:</strong> ${safe(payment)}</p>
+        <p><strong>Status:</strong> ${safe(getStatusText(status))}</p>
 
         ${
-          order.latitude != null && order.longitude != null
-            ? `
-              <a target="_blank" rel="noopener"
-                href="https://www.google.com/maps?q=${encodeURIComponent(order.latitude)},${encodeURIComponent(order.longitude)}">
-                📍 Open Customer Location
-              </a>
-            `
-            : ""
+          mapLink
+            ? `<p><a href="${safe(mapLink)}" target="_blank" rel="noopener">Open Customer Location in Maps</a></p>`
+            : `<p class="small-note">Customer map location is not available for this order.</p>`
         }
 
-        <hr>
-
-        <h3>🚚 Delivery Status</h3>
-
-        ${
-          canPrepare
-            ? `
-              <button type="button"
-                data-status="${escapeHTML(order.id)}"
-                data-next="preparing">
-                Start Preparing
-              </button>
-            `
-            : ""
-        }
-
-        ${
-          canDispatch
-            ? `
-              <button type="button"
-                data-status="${escapeHTML(order.id)}"
-                data-next="out_for_delivery">
-                Start Delivery
-              </button>
-            `
-            : ""
-        }
-
-        ${
-          canDeliver
-            ? `
-              <p class="muted">
-                Customer Delivery OTP Verification പൂർത്തിയാക്കിയശേഷം
-                മാത്രമേ Delivered ആക്കാൻ കഴിയൂ.
-              </p>
-              <button type="button" disabled>
-                Delivered – OTP Verification Required
-              </button>
-            `
-            : ""
-        }
-
-        ${
-          status === "delivered"
-            ? "<p class='muted'>✅ Delivered</p>"
-            : ""
-        }
-
-        ${
-          status === "cancelled"
-            ? "<p class='muted'>❌ Order Cancelled</p>"
-            : ""
-        }
-
-      </div>
+        ${nextAction}
+      </article>
     `;
   }).join("");
+
+  container.querySelectorAll("[data-order][data-next]").forEach((button) => {
+    button.addEventListener("click", () => {
+      updateOrderStatus(button.dataset.order, button.dataset.next, button);
+    });
+  });
 }
 
-async function updateOrderStatus(orderId, nextStatus) {
+async function updateOrderStatus(orderId, nextStatus, button) {
+  if (!currentUser) return;
+
+  const allowed = {
+    confirmed: "preparing",
+    preparing: "out_for_delivery"
+  };
+
+  const order = assignedOrders.find((item) => item.id === orderId);
+
+  if (!order || allowed[order.status] !== nextStatus) {
+    alert("This status change is not allowed.");
+    return;
+  }
+
+  if (button) button.disabled = true;
+
   try {
-    requirePartner();
-
-    const order = assignedOrders.find(
-      (item) => item.id === orderId
-    );
-
-    if (!order) {
-      throw new Error("Order കണ്ടെത്താനായില്ല.");
-    }
-
-    const allowedTransitions = {
-      confirmed: ["preparing"],
-      preparing: ["preparing", "out_for_delivery"],
-      out_for_delivery: []
-    };
-
-    if (!allowedTransitions[order.status]?.includes(nextStatus)) {
-      throw new Error("ഈ Order Status മാറ്റാൻ അനുവാദമില്ല.");
-    }
-
-    if (nextStatus === "out_for_delivery") {
-      const accepted = confirm(
-        "ഈ Order Delivery-ക്കായി പുറപ്പെടുകയാണോ?"
-      );
-
-      if (!accepted) return;
-    }
-
     await updateDoc(doc(db, "orders", orderId), {
       status: nextStatus,
       updatedAt: serverTimestamp()
     });
 
-    showMessage("Order Status വിജയകരമായി Update ചെയ്തു.");
-
+    showMessage("authMsg", "Order status updated successfully.");
     await loadAssignedOrders();
-
   } catch (error) {
-    showMessage(error.message || "Order Update പരാജയപ്പെട്ടു.", true);
+    console.error("Status update error:", error);
+    alert("Could not update order status. Please contact Admin.");
+    if (button) button.disabled = false;
   }
 }
 
-function bindEvents() {
-  $("signin")?.addEventListener("click", async () => {
-    try {
-      const email = $("email")?.value.trim();
-      const password = $("password")?.value;
+async function login() {
+  const email = $("email")?.value.trim();
+  const password = $("password")?.value;
 
-      if (!email || !password) {
-        throw new Error("Email, Password നൽകുക.");
-      }
-
-      showMessage("Login പരിശോധിക്കുന്നു...");
-
-      await signInWithEmailAndPassword(auth, email, password);
-
-    } catch (error) {
-      showMessage(error.message || "Login പരാജയപ്പെട്ടു.", true);
-    }
-  });
-
-  $("signout")?.addEventListener("click", async () => {
-    try {
-      await signOut(auth);
-      showMessage("Successfully Signed Out.");
-    } catch (error) {
-      showMessage(error.message, true);
-    }
-  });
-
-  $("assignedOrders")?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-status]");
-
-    if (!button) return;
-
-    updateOrderStatus(
-      button.dataset.status,
-      button.dataset.next
-    );
-  });
-}
-
-onAuthStateChanged(auth, async (user) => {
-  currentUser = user;
-
-  const loginButton = $("signin");
-  const loginSection = loginButton?.closest("section");
-  const deliveryArea = $("deliveryArea");
-
-  if (!user) {
-    if (loginSection) loginSection.hidden = false;
-    if (deliveryArea) deliveryArea.hidden = true;
-
-    assignedOrders = [];
-    showMessage("Delivery Partner Login ചെയ്യുക.");
+  if (!email || !password) {
+    showMessage("authMsg", "Enter email and password.", true);
     return;
   }
 
   try {
-    showMessage("Delivery Partner Approval പരിശോധിക്കുന്നു...");
+    showMessage("authMsg", "Signing in...");
 
-    await checkPartnerApproval(user);
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    await checkPartnerApproval(result.user);
 
-    if (loginSection) loginSection.hidden = true;
-    if (deliveryArea) deliveryArea.hidden = false;
+    currentUser = result.user;
+    showMessage("authMsg", "Login successful.");
+
+    const loginSection = $("signin")?.closest("section");
+    if (loginSection) loginSection.style.display = "none";
+
+    if ($("deliveryArea")) {
+      $("deliveryArea").style.display = "block";
+    }
 
     await loadAssignedOrders();
-
-    showMessage("Welcome to ABI Express Delivery.");
-
   } catch (error) {
+    console.error("Delivery login error:", error);
+
+    showMessage(
+      "authMsg",
+      error.message || "Login failed. Check account and Admin approval.",
+      true
+    );
+
+    if (auth.currentUser) {
+      await signOut(auth);
+    }
+  }
+}
+
+async function logout() {
+  try {
     await signOut(auth);
+    currentUser = null;
+    assignedOrders = [];
 
-    if (loginSection) loginSection.hidden = false;
-    if (deliveryArea) deliveryArea.hidden = true;
+    if ($("deliveryArea")) {
+      $("deliveryArea").style.display = "none";
+    }
 
-    showMessage(error.message, true);
+    const loginSection = $("signin")?.closest("section");
+    if (loginSection) loginSection.style.display = "block";
+
+    showMessage("authMsg", "Logged out.");
+  } catch (error) {
+    showMessage("authMsg", "Logout failed.", true);
+  }
+}
+
+$("signin")?.addEventListener("click", login);
+$("signout")?.addEventListener("click", logout);
+$("refreshOrders")?.addEventListener("click", loadAssignedOrders);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    currentUser = null;
+    if ($("deliveryArea")) $("deliveryArea").style.display = "none";
+
+    const loginSection = $("signin")?.closest("section");
+    if (loginSection) loginSection.style.display = "block";
+    return;
+  }
+
+  try {
+    await checkPartnerApproval(user);
+    currentUser = user;
+
+    const loginSection = $("signin")?.closest("section");
+    if (loginSection) loginSection.style.display = "none";
+
+    if ($("deliveryArea")) $("deliveryArea").style.display = "block";
+
+    await loadAssignedOrders();
+  } catch (error) {
+    console.error(error);
+    showMessage("authMsg", error.message, true);
+    await signOut(auth);
   }
 });
-
-bindEvents();
