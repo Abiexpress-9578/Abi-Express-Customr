@@ -53,6 +53,37 @@ function safeImage(url) {
   return "";
 }
 
+// SEARCH TEXT NORMALIZATION
+function normalizeSearch(value) {
+  return String(value || "")
+    .toLocaleLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+// GET PRODUCT SEARCH WORDS
+function getProductSearchText(product) {
+  const fields = [
+    product.name,
+    product.nameMl,
+    product.nameTa,
+    product.nameEn,
+    product.category,
+    product.categoryMl,
+    product.categoryTa,
+    product.categoryEn,
+    product.aliases,
+    product.searchTerms,
+    product.keywords
+  ];
+
+  return fields
+    .flat(Infinity)
+    .filter(Boolean)
+    .map(normalizeSearch)
+    .join(" ");
+}
+
 // DATE CONVERSION
 function dateValue(value) {
   if (!value) return null;
@@ -407,11 +438,13 @@ function renderOffers() {
 
 // DISPLAY PRODUCTS
 function renderProducts() {
-  const term = (el("search").value || "").toLowerCase();
+  const term = normalizeSearch(el("search").value);
 
   const list = products.filter(product => {
+    const searchableText = getProductSearchText(product);
+
     const matchesSearch =
-      (product.name || "").toLowerCase().includes(term);
+      !term || searchableText.includes(term);
 
     const matchesCategory =
       selectedCategory === "all" ||
@@ -460,7 +493,7 @@ function renderProducts() {
           </article>
         `;
       }).join("")
-    : "<p>No products available yet.</p>";
+    : "<p>Product Not Available.</p>";
 
   document.querySelectorAll("[data-add]").forEach(button => {
     button.onclick = () => {
@@ -540,8 +573,77 @@ function renderCart() {
   el("cartTotal").textContent = money(total);
 }
 
-// SEARCH
+// NORMAL SEARCH
 el("search").oninput = renderProducts;
+
+// VOICE SEARCH
+const voiceButton = document.getElementById("voiceSearch");
+const voiceLanguage = document.getElementById("voiceLanguage");
+const voiceMessage = document.getElementById("voiceMessage");
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+if (voiceButton && voiceLanguage && voiceMessage && SpeechRecognition) {
+  const recognition = new SpeechRecognition();
+
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 3;
+
+  recognition.onstart = () => {
+    voiceButton.disabled = true;
+    voiceButton.textContent = "🎙️";
+    voiceMessage.textContent = "Listening... Speak now.";
+  };
+
+  recognition.onresult = event => {
+    const spokenText = event.results[0][0].transcript;
+
+    el("search").value = spokenText;
+    renderProducts();
+
+    voiceMessage.textContent = "You said: " + spokenText;
+  };
+
+  recognition.onerror = event => {
+    if (event.error === "not-allowed") {
+      voiceMessage.textContent =
+        "Please allow microphone permission.";
+    } else if (event.error === "no-speech") {
+      voiceMessage.textContent =
+        "No speech detected. Please try again.";
+    } else {
+      voiceMessage.textContent =
+        "Voice search error: " + event.error;
+    }
+  };
+
+  recognition.onend = () => {
+    voiceButton.disabled = false;
+    voiceButton.textContent = "🎤";
+  };
+
+  voiceButton.onclick = () => {
+    try {
+      recognition.lang = voiceLanguage.value;
+      recognition.start();
+    } catch (error) {
+      voiceMessage.textContent =
+        "Please try voice search again.";
+      voiceButton.disabled = false;
+    }
+  };
+
+} else if (voiceButton) {
+  voiceButton.disabled = true;
+
+  if (voiceMessage) {
+    voiceMessage.textContent =
+      "Voice search is not supported in this browser. Please use Chrome.";
+  }
+}
 
 // PLACE ORDER
 el("placeOrder").onclick = async () => {
