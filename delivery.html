@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#087832">
   <title>ABI Express - Delivery Partner</title>
-  <link rel="stylesheet" href="styles.css">
+
   <style>
     body {
       margin: 0;
@@ -14,17 +14,20 @@
       color: #183322;
       font-family: Arial, sans-serif;
     }
+
     header {
       background: #087832;
       color: white;
       text-align: center;
       padding: 20px 12px;
     }
+
     main {
       max-width: 750px;
       margin: auto;
       padding: 15px;
     }
+
     .section-card, .item-card {
       background: white;
       border-radius: 12px;
@@ -33,19 +36,26 @@
       box-shadow: 0 2px 9px #00000012;
       overflow-wrap: anywhere;
     }
+
     label {
       display: block;
       font-weight: bold;
       margin-top: 12px;
     }
+
     input {
+      display: block;
       width: 100%;
       box-sizing: border-box;
       padding: 12px;
       border: 1px solid #cbd8ce;
       border-radius: 8px;
       margin-top: 6px;
+      background: white;
+      color: #183322;
+      font-size: 16px;
     }
+
     button {
       background: #087832;
       color: white;
@@ -54,18 +64,28 @@
       padding: 12px 16px;
       margin: 8px 5px 5px 0;
       font-weight: bold;
+      cursor: pointer;
     }
+
+    button:disabled {
+      opacity: 0.6;
+    }
+
     .danger {
       background: #c62828;
     }
+
     .message {
       font-weight: bold;
+      overflow-wrap: anywhere;
     }
+
     [hidden] {
       display: none !important;
     }
   </style>
 </head>
+
 <body>
 
 <header>
@@ -79,10 +99,20 @@
     <h2>Delivery Partner Login</h2>
 
     <label for="email">Registered Email</label>
-    <input id="email" type="email" placeholder="Enter registered email">
+    <input
+      id="email"
+      type="email"
+      placeholder="Enter registered email"
+      autocomplete="username"
+    >
 
     <label for="password">Password</label>
-    <input id="password" type="password" placeholder="Enter password">
+    <input
+      id="password"
+      type="password"
+      placeholder="Enter password"
+      autocomplete="current-password"
+    >
 
     <button type="button" id="signin">Login</button>
 
