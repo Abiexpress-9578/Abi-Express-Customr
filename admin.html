@@ -1,272 +1,67 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#087832">
-<title>ABI EXPRESS FRESH DELIVERY - Admin</title>
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="abi-theme.css">
+<!-- ABI EXPRESS DELIVERY STAFF MANAGEMENT -->
 
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f2f7f0;color:#183b25;font-family:Arial,sans-serif}
-button,input,select{font:inherit}
-button{border:0;border-radius:10px;padding:11px 15px;background:#10813b;color:white;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5}
-input,select{width:100%;padding:12px;border:1px solid #d7e5d5;border-radius:10px;margin:6px 0 12px;background:white}
-header{background:linear-gradient(135deg,#075b2b,#19a34a);color:white;padding:20px 15px}
-.brand{font-size:27px;font-weight:1000;letter-spacing:1px}
-.brand span{color:#ffe45c}
-.header-sub{font-size:12px;letter-spacing:3px;font-weight:bold;margin-top:5px}
-main{max-width:1100px;margin:auto;padding:14px}
-.panel{background:white;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 3px 12px #153b1a12}
-h2{font-size:19px;color:#145b2d;margin:5px 0 15px}
-h3{font-size:16px;color:#145b2d}
-.muted{font-size:13px;color:#718074}
-.login-card{max-width:460px;margin:25px auto}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.stat{background:#eff9ed;border:1px solid #d8ebd4;border-radius:13px;padding:14px}
-.stat strong{display:block;font-size:22px;color:#087832;margin-top:6px}
-.nav{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
-.nav a{white-space:nowrap;text-decoration:none;color:#145b2d;background:white;border:1px solid #dce9d8;border-radius:20px;padding:9px 13px;font-size:13px;font-weight:bold}
-.action-row{display:flex;gap:8px;flex-wrap:wrap}
-.action-row button{flex:1;min-width:120px}
-.item-card{border:1px solid #e1ebdd;background:#fbfdf9;padding:13px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
-.item-card button{margin:4px 3px 4px 0}
-.item-card input,.item-card select{margin:5px 0}
-.danger{background:#c83232}
-.secondary{background:#65766a}
-.success{background:#087832}
-hr{border:0;border-top:1px solid #e7eee4;margin:16px 0}
-[hidden]{display:none!important}
-footer{text-align:center;color:#718074;padding:20px;font-size:12px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style>
-</head>
+<section class="section-card" id="deliveryStaffManagement">
 
-<body>
+  <h2>🚚 Delivery Staff Management</h2>
 
-<header>
- <div class="brand">ABI <span>EXPRESS</span></div>
- <div class="header-sub">FRESH DELIVERY • OWNER ADMIN PANEL</div>
-</header>
+  <p>
+    Add and manage ABI Express delivery partners.
+  </p>
 
-<main>
+  <h3>Add New Delivery Partner</h3>
 
-<section id="adminLogin" class="panel login-card">
- <h2>🔐 Owner Login</h2>
- <p class="muted">Sign in with your authorized Admin account.</p>
+  <label for="staffName">Full Name</label>
+  <input
+    type="text"
+    id="staffName"
+    placeholder="Delivery partner name"
+  >
 
- <label for="email">Admin Email</label>
- <input id="email" type="email" autocomplete="username" placeholder="Enter admin email">
+  <label for="staffPhone">Mobile Number</label>
+  <input
+    type="tel"
+    id="staffPhone"
+    placeholder="Mobile number"
+  >
 
- <label for="password">Password</label>
- <input id="password" type="password" autocomplete="current-password" placeholder="Enter password">
+  <label for="staffEmail">Email Address</label>
+  <input
+    type="email"
+    id="staffEmail"
+    placeholder="Delivery partner email"
+  >
 
- <div class="action-row">
-  <button id="signin" type="button">Login to Admin</button>
-  <button id="signout" type="button" class="secondary">Sign Out</button>
- </div>
- <p id="authMsg" class="muted" aria-live="polite">Please sign in.</p>
-</section>
+  <label for="staffVehicle">Vehicle Registration Number</label>
+  <input
+    type="text"
+    id="staffVehicle"
+    placeholder="Example: TN 74 AB 1234"
+  >
 
-<section id="adminArea" hidden>
+  <label for="staffLicence">Driving Licence Number</label>
+  <input
+    type="text"
+    id="staffLicence"
+    placeholder="Driving licence number"
+  >
 
- <section class="panel">
-  <h2>💚 ABI Express Admin Dashboard</h2>
-  <p class="muted">Manage products, categories, offers, orders and delivery staff.</p>
+  <button
+    type="button"
+    id="saveDeliveryStaff"
+    class="abi-button"
+  >
+    Add Delivery Staff
+  </button>
 
-  <div class="grid">
-   <div class="stat">
-    <span>🛍️</span>
-    <strong>Products</strong>
-    <small class="muted">Manage your store items</small>
-   </div>
-   <div class="stat">
-    <span>📦</span>
-    <strong>Orders</strong>
-    <small class="muted">View customer orders</small>
-   </div>
-   <div class="stat">
-    <span>🎉</span>
-    <strong>Offers</strong>
-    <small class="muted">Manage promotions</small>
-   </div>
-   <div class="stat">
-    <span>🛵</span>
-    <strong>Delivery</strong>
-    <small class="muted">Partner approval</small>
-   </div>
-  </div>
- </section>
-
- <nav class="nav" aria-label="Admin sections">
-  <a href="#adminProductsSection">Products</a>
-  <a href="#adminCategoriesSection">Categories</a>
-  <a href="#adminOffersSection">Offers</a>
-  <a href="#adminOrdersSection">Orders</a>
-  <a href="#adminPartnersSection">Delivery Staff</a>
- </nav>
-
- <section class="panel" id="adminProductsSection">
-  <h2>🛒 Products Management</h2>
-  <p class="muted">Add products and update price, stock and product images.</p>
-
-  <label for="pName">Product Name</label>
-  <input id="pName" placeholder="Enter product name">
-
-  <label for="pCategory">Category</label>
-  <input id="pCategory" list="categoryOptions" placeholder="Choose or enter category">
-  <datalist id="categoryOptions"></datalist>
-
-  <div class="grid">
-   <div>
-    <label for="pPrice">Price (₹)</label>
-    <input id="pPrice" type="number" min="0" step="0.01" placeholder="Product price">
-   </div>
-   <div>
-    <label for="pStock">Stock Quantity</label>
-    <input id="pStock" type="number" min="0" step="1" placeholder="Available stock">
-   </div>
-  </div>
-
-  <label for="pUnit">Unit</label>
-  <input id="pUnit" placeholder="Example: kg, litre, packet, piece">
-
-  <label for="pImageFile">Product Photo</label>
-  <input id="pImageFile" type="file" accept="image/*">
-  <div id="imagePreview" class="item-card">
-   <p class="muted">Product image preview will appear here.</p>
-  </div>
-  <input id="pImage" type="hidden">
-
-  <button id="saveProduct" type="button">➕ Save Product</button>
-  <p id="productMsg" class="muted" aria-live="polite"></p>
+  <p id="staffMessage" class="message"></p>
 
   <hr>
-  <h3>📋 Existing Products</h3>
-  <div id="adminProducts">
-   <p class="muted">Loading products...</p>
+
+  <h3>Registered Delivery Staff</h3>
+
+  <div id="deliveryStaffList">
+    Delivery staff records will appear here.
   </div>
- </section>
-
- <section class="panel" id="adminCategoriesSection">
-  <h2>🗂️ Categories Management</h2>
-  <p class="muted">Create and manage product categories.</p>
-
-  <label for="categoryName">Category Name</label>
-  <input id="categoryName" placeholder="Example: Vegetables">
-
-  <label for="categoryIcon">Category Icon / Emoji</label>
-  <input id="categoryIcon" placeholder="Example: 🥬">
-
-  <button id="addCategory" type="button">➕ Add Category</button>
-  <p id="categoryMsg" class="muted" aria-live="polite"></p>
-
-  <hr>
-  <h3>Existing Categories</h3>
-  <div id="adminCategories">
-   <p class="muted">Loading categories...</p>
-  </div>
- </section>
-
- <section class="panel" id="adminOffersSection">
-  <h2>🎉 Offers & Promotions</h2>
-  <p class="muted">Create discounts and delivery offers for customers.</p>
-
-  <label for="offerName">Offer Name</label>
-  <input id="offerName" placeholder="Example: Weekend Special">
-
-  <label for="offerType">Offer Type</label>
-  <select id="offerType">
-   <option value="percentage">Percentage Discount</option>
-   <option value="fixed">Fixed Amount Discount</option>
-   <option value="free_delivery">Free Delivery</option>
-  </select>
-
-  <label for="offerValue">Offer Value</label>
-  <input id="offerValue" type="number" min="0" placeholder="Discount value">
-
-  <label for="offerScope">Offer Applies To</label>
-  <select id="offerScope">
-   <option value="all">All Products</option>
-   <option value="category">Selected Category</option>
-   <option value="product">Selected Product</option>
-  </select>
-
-  <label for="offerTarget">Target Category / Product</label>
-  <input id="offerTarget" placeholder="Enter target if required">
-
-  <div class="grid">
-   <div>
-    <label for="offerStart">Start Date</label>
-    <input id="offerStart" type="datetime-local">
-   </div>
-   <div>
-    <label for="offerEnd">End Date</label>
-    <input id="offerEnd" type="datetime-local">
-   </div>
-  </div>
-
-  <label for="offerMaxQuantity">Maximum Quantity</label>
-  <input id="offerMaxQuantity" type="number" min="0" placeholder="Optional quantity limit">
-
-  <label>
-   <input id="offerActive" type="checkbox" checked style="width:auto;margin-right:8px">
-   Offer Active
-  </label>
-
-  <button id="saveOffer" type="button">➕ Save Offer</button>
-  <p id="offerMsg" class="muted" aria-live="polite"></p>
-
-  <hr>
-  <h3>Current Offers</h3>
-  <div id="adminOffers">
-   <p class="muted">Loading offers...</p>
-  </div>
- </section>
-
- <section class="panel" id="adminOrdersSection">
-  <h2>📦 Customer Orders</h2>
-  <p class="muted">Review orders and update their current status.</p>
-  <div id="allOrders">
-   <p class="muted">Loading orders...</p>
-  </div>
- </section>
-
- <section class="panel" id="adminPartnersSection">
-  <h2>🛵 Delivery Staff Approval</h2>
-  <p class="muted">Approve an eligible delivery partner account using its registered email address.</p>
-
-  <label for="partnerName">Delivery Partner Name</label>
-  <input id="partnerName" placeholder="Partner name">
-
-  <label for="partnerEmail">Registered Email</label>
-  <input id="partnerEmail" type="email" placeholder="Partner login email">
-
-  <button id="approvePartner" type="button">Approve Delivery Partner</button>
-  <p id="partnerMsg" class="muted" aria-live="polite"></p>
- </section>
-
- <section class="panel">
-  <h2>🔒 Admin Security</h2>
-  <p class="muted">Use Sign Out when you finish managing the store. Admin access must remain restricted to the authorized owner account.</p>
-  <button id="signoutBottom" type="button" class="secondary"
-   onclick="document.getElementById('signout').click()">Sign Out</button>
- </section>
 
 </section>
-
-</main>
-
-<footer>
- <strong>ABI EXPRESS FRESH DELIVERY</strong>
- <p>Freshness Anytime • Quality Every Time</p>
- <small>Owner Administration Panel</small>
-</footer>
-
-<script type="module" src="admin.js"></script>
-</body>
-</html>
