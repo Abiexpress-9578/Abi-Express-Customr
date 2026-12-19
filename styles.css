@@ -2,20 +2,28 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap');
 
 :root {
-  --green: #087443;
-  --dark: #10291e;
-  --mint: #eaf6ef;
-  --line: #e3eae5;
-  --muted: #65736b;
+  --green: #16834b;
+  --dark: #172b45;
+  --mint: #eaf3ff;
+  --line: #e3eaf3;
+  --muted: #718096;
+  --blue: #1769e0;
+  --blue-dark: #1054bd;
+  --light-blue: #edf5ff;
+  --white: #ffffff;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  background: #f7faf8;
+  background: #ffffff;
   color: var(--dark);
   font-family: 'DM Sans', 'Noto Sans Malayalam', sans-serif;
 }
@@ -25,16 +33,17 @@ header {
   align-items: center;
   justify-content: space-between;
   padding: 16px 5%;
-  background: #fff;
+  background: #ffffff;
   border-bottom: 1px solid var(--line);
   gap: 18px;
   flex-wrap: wrap;
+  box-shadow: 0 2px 12px #173b2508;
 }
 
 .brand {
   font-size: 20px;
   font-weight: 800;
-  color: var(--green);
+  color: var(--blue);
 }
 
 .brand small {
@@ -51,10 +60,14 @@ nav {
 }
 
 a {
-  color: var(--green);
+  color: var(--blue);
   text-decoration: none;
   font-weight: 700;
   font-size: 13px;
+}
+
+a:hover {
+  color: var(--blue-dark);
 }
 
 main {
@@ -64,8 +77,8 @@ main {
 }
 
 .hero {
-  background: linear-gradient(120deg, #e6f5eb, #f5fbf6);
-  border: 1px solid #d8ecdf;
+  background: linear-gradient(120deg, #eaf3ff, #f7faff);
+  border: 1px solid #d7e7ff;
   border-radius: 24px;
   padding: 34px;
   display: flex;
@@ -79,33 +92,36 @@ main {
   font-size: clamp(30px, 6vw, 48px);
   line-height: 1.08;
   margin: 8px 0;
+  color: #17365f;
 }
 
 .hero p {
-  color: #52665a;
+  color: #526985;
 }
 
 .hero-mark {
   font-weight: 900;
   font-size: 27px;
-  color: #fff;
-  background: var(--green);
+  color: #ffffff;
+  background: linear-gradient(135deg, #1769e0, #398bff);
   border-radius: 22px;
   padding: 25px;
   text-align: center;
   min-width: 112px;
+  box-shadow: 0 8px 20px #1769e033;
 }
 
 .eyebrow {
   font-size: 11px;
   letter-spacing: 1.7px;
   font-weight: 800;
-  color: var(--green);
+  color: var(--blue);
 }
 
 h2 {
   font-size: 23px;
   margin: 8px 0 16px;
+  color: #1c3556;
 }
 
 section {
@@ -113,11 +129,11 @@ section {
 }
 
 .panel {
-  background: #fff;
+  background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 22px;
-  box-shadow: 0 5px 18px #173b2510;
+  box-shadow: 0 5px 18px #173b250a;
 }
 
 .formgrid {
@@ -130,41 +146,70 @@ section {
 input, select {
   width: 100%;
   padding: 13px 14px;
-  border: 1px solid #d8e2db;
+  border: 1px solid #d8e2ef;
   border-radius: 10px;
-  background: #fff;
+  background: #ffffff;
+  color: var(--dark);
   font: inherit;
   min-width: 0;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #1769e018;
 }
 
 button {
   border: 0;
   border-radius: 10px;
-  background: var(--green);
-  color: #fff;
+  background: var(--blue);
+  color: #ffffff;
   padding: 12px 17px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   margin: 5px;
+  transition: background .2s, transform .2s;
+}
+
+button:hover {
+  background: var(--blue-dark);
+  transform: translateY(-1px);
 }
 
 button:disabled {
   opacity: .4;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .secondary {
-  background: #dff0e5;
-  color: var(--green);
+  background: #e8f1ff;
+  color: var(--blue);
+}
+
+.secondary:hover {
+  background: #d8e8ff;
+  color: var(--blue-dark);
 }
 
 .light {
-  background: #eef2ef;
-  color: #34483b;
+  background: #f0f3f8;
+  color: #34445a;
+}
+
+.light:hover {
+  background: #e2e8f0;
+  color: #23344b;
 }
 
 .danger {
-  background: #a83232;
+  background: #c43d46;
+}
+
+.danger:hover {
+  background: #a92c35;
 }
 
 .actions {
@@ -205,21 +250,23 @@ button:disabled {
 }
 
 .product, .order {
-  background: #fff;
+  background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 15px;
+  box-shadow: 0 3px 12px #173b2508;
 }
 
 .product h3 {
   margin: 8px 0 4px;
   font-size: 16px;
+  color: #203b60;
 }
 
 .product-photo {
-  height: 100px;
+  height: 130px;
   border-radius: 12px;
-  background: var(--mint);
+  background: var(--light-blue);
   display: grid;
   place-items: center;
   font-size: 42px;
@@ -262,9 +309,14 @@ footer {
   color: var(--muted);
   font-size: 12px;
   border-top: 1px solid var(--line);
+  background: #fbfcff;
 }
 
 @media(max-width: 600px) {
+  header {
+    padding: 14px 4%;
+  }
+
   .hero {
     padding: 23px;
   }
@@ -290,5 +342,10 @@ footer {
 
   .panel {
     padding: 17px;
+  }
+
+  .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
