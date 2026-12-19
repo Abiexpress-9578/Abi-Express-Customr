@@ -169,10 +169,26 @@ footer{
   <div class="feature"><span>🎧</span>CUSTOMER CARE</div>
  </div>
 
- <section class="searchbox">
-  <input id="search" type="search"
-   placeholder="🔍 Search vegetables, fruits, grocery...">
- </section>
+
+<section class="searchbox">
+  <div style="display:flex;gap:8px;align-items:center">
+    <input id="search" type="search"
+      placeholder="🔍 Search products..."
+      style="flex:1;min-width:0;margin:6px 0">
+    <select id="voiceLanguage"
+      aria-label="Voice search language"
+      style="width:105px;margin:6px 0;padding:12px 5px">
+      <option value="ml-IN">മലയാളം</option>
+      <option value="ta-IN">தமிழ்</option>
+      <option value="en-IN">English</option>
+    </select>
+    <button id="voiceSearch" type="button"
+      aria-label="Voice search"
+      style="padding:13px;font-size:20px">🎤</button>
+  </div>
+  <p id="voiceMessage" class="muted"></p>
+</section>
+
 
  <h2>🛍️ Shop by Category</h2>
  <section id="categories" class="categories">
