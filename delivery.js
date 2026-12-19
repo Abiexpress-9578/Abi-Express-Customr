@@ -2,357 +2,257 @@
 import {
   auth,
   db,
-  signInWithEmailAndPassword,
-  signOut,
   onAuthStateChanged,
-  collection,
-  query,
-  where,
-  getDocs,
-  doc,
-  updateDoc,
-  getDoc,
-  serverTimestamp
+  signInWithEmailAndPassword,
+  signOut
 } from "./common.js";
 
-const $ = (id) => document.getElementById(id);
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+  updateDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-let currentUser = null;
-let assignedOrders = [];
+const loginBox = document.getElementById("deliveryLogin");
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const signinButton = document.getElementById("signin");
+const signoutButton = document.getElementById("signout");
+const authMsg = document.getElementById("authMsg");
+const deliveryArea = document.getElementById("deliveryArea");
+const assignedOrders = document.getElementById("assignedOrders");
+const refreshButton = document.getElementById("refreshOrders");
 
-function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
+let currentPartner = null;
+
+function showMessage(message, isError = false) {
+  if (!authMsg) return;
+  authMsg.textContent = message;
+  authMsg.style.color = isError ? "#c62828" : "#16803c";
 }
 
-function money(value) {
-  return "₹" + Number(value || 0).toFixed(2);
+function showLogin() {
+  if (loginBox) loginBox.style.display = "block";
+  if (deliveryArea) deliveryArea.style.display = "none";
 }
 
-function showMessage(id, message, isError = false) {
-  const element = $(id);
-  if (!element) return;
-  element.textContent = message;
-  element.className = "message" + (isError ? " error" : "");
+function showDashboard() {
+  if (loginBox) loginBox.style.display = "none";
+  if (deliveryArea) deliveryArea.style.display = "block";
 }
 
-function getCustomerPhone(order) {
-  return order.phone ||
-    order.customerPhone ||
-    order.mobile ||
-    order.phoneNumber ||
-    "Phone number not available in this order";
-}
-
-function getOrderItems(order) {
-  if (!Array.isArray(order.items)) return [];
-
-  return order.items.map((item) => {
-    const name = item.name || item.productName || "Product";
-    const quantity = item.quantity ?? item.qty ?? 1;
-    const price = item.price ?? item.unitPrice ?? 0;
-
-    return `
-      <li>
-        ${safe(name)} × ${safe(quantity)}
-        — ${money(price * Number(quantity || 1))}
-      </li>
-    `;
-  }).join("");
-}
-
-function getStatusText(status) {
-  const labels = {
-    placed: "Order received",
-    confirmed: "Confirmed",
-    preparing: "Preparing",
-    out_for_delivery: "Out for delivery",
-    delivered: "Delivered",
-    cancelled: "Cancelled"
-  };
-
-  return labels[status] || status || "Unknown";
-}
-
-async function checkPartnerApproval(user) {
-  const email = (user.email || "").toLowerCase();
-
-  if (!email) {
-    throw new Error("Partner email is not available.");
+async function verifyPartner(user) {
+  if (!user || !user.email) {
+    throw new Error("Login email ലഭ്യമല്ല.");
   }
 
+  const email = user.email.trim().toLowerCase();
   const partnerRef = doc(db, "partners", email);
   const partnerSnap = await getDoc(partnerRef);
 
-  if (!partnerSnap.exists() || partnerSnap.data().approved !== true) {
-    throw new Error("Admin has not approved this Delivery Partner account yet.");
+  if (!partnerSnap.exists()) {
+    throw new Error("Admin നിങ്ങളെ Delivery Partner ആയി ചേർത്തിട്ടില്ല.");
   }
+
+  const partner = partnerSnap.data();
+
+  if (partner.approved !== true) {
+    throw new Error("Admin നിങ്ങളുടെ അക്കൗണ്ട് ഇതുവരെ Approve ചെയ്തിട്ടില്ല.");
+  }
+
+  if (partner.disabled === true) {
+    throw new Error("നിങ്ങളുടെ Delivery Partner അക്കൗണ്ട് Disable ചെയ്തിരിക്കുന്നു.");
+  }
+
+  // Save the authenticated Firebase UID to this partner profile.
+  if (partner.uid && partner.uid !== user.uid) {
+    throw new Error("ഈ Email മറ്റൊരു Firebase അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. Admin-നെ ബന്ധപ്പെടുക.");
+  }
+
+  if (!partner.uid) {
+    await updateDoc(partnerRef, {
+      uid: user.uid,
+      uidLinkedAt: serverTimestamp()
+    });
+  }
+
+  currentPartner = {
+    uid: user.uid,
+    email,
+    name: partner.name || "Delivery Partner"
+  };
+
+  return true;
 }
 
 async function loadAssignedOrders() {
-  if (!currentUser) return;
+  if (!currentPartner || !assignedOrders) return;
 
-  const container = $("assignedOrders");
-  if (container) {
-    container.textContent = "Loading assigned orders...";
-  }
+  assignedOrders.innerHTML = "ഓർഡറുകൾ പരിശോധിക്കുന്നു...";
 
   try {
     const ordersQuery = query(
       collection(db, "orders"),
-      where("partnerUid", "==", currentUser.uid)
+      where("partnerUid", "==", currentPartner.uid)
     );
 
     const snapshot = await getDocs(ordersQuery);
 
-    assignedOrders = snapshot.docs.map((orderDoc) => ({
-      id: orderDoc.id,
-      ...orderDoc.data()
-    }));
+    assignedOrders.innerHTML = "";
 
-    renderOrders();
-  } catch (error) {
-    console.error("Assigned orders error:", error);
-
-    if (container) {
-      container.textContent =
-        "Could not load orders. Please check internet and Firestore permissions.";
+    if (snapshot.empty) {
+      assignedOrders.textContent = "ഇപ്പോൾ നിങ്ങൾക്ക് Assign ചെയ്ത ഓർഡറുകളില്ല.";
+      return;
     }
+
+    snapshot.forEach((orderDoc) => {
+      const order = orderDoc.data();
+      const card = document.createElement("div");
+
+      card.style.cssText =
+        "background:#fff;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #ddd;";
+
+      const heading = document.createElement("h3");
+      heading.textContent = "Order: " + orderDoc.id;
+
+      const customer = document.createElement("p");
+      customer.textContent = "Customer: " + (order.customerName || order.name || "ലഭ്യമല്ല");
+
+      const phone = document.createElement("p");
+      phone.textContent = "Phone: " + (order.phone || order.customerPhone || "ലഭ്യമല്ല");
+
+      const address = document.createElement("p");
+      address.textContent = "Address: " + (order.address || "ലഭ്യമല്ല");
+
+      const status = document.createElement("p");
+      status.textContent = "Status: " + (order.status || "placed");
+
+      card.append(heading, customer, phone, address, status);
+
+      const currentStatus = order.status || "placed";
+
+      if (currentStatus === "confirmed") {
+        addStatusButton(card, orderDoc.id, "preparing", "Start Preparing");
+      }
+
+      if (currentStatus === "preparing") {
+        addStatusButton(card, orderDoc.id, "out_for_delivery", "Start Delivery");
+      }
+
+      if (currentStatus === "out_for_delivery") {
+        const note = document.createElement("p");
+        note.textContent = "Delivery നടക്കുന്നു. Customer Delivery OTP പരിശോധിച്ചശേഷം മാത്രമേ Delivered ആക്കാവൂ.";
+        note.style.color = "#b45309";
+        card.appendChild(note);
+      }
+
+      assignedOrders.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    assignedOrders.textContent =
+      "ഓർഡറുകൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + error.message;
   }
 }
 
-function renderOrders() {
-  const container = $("assignedOrders");
-  if (!container) return;
+function addStatusButton(card, orderId, newStatus, buttonText) {
+  const button = document.createElement("button");
+  button.textContent = buttonText;
+  button.style.cssText =
+    "background:#16803c;color:white;border:0;padding:11px 16px;border-radius:8px;margin-top:8px;";
 
-  if (assignedOrders.length === 0) {
-    container.innerHTML = `
-      <div class="delivery-card empty-orders">
-        <h3>No Assigned Orders</h3>
-        <p>Admin നിങ്ങൾക്ക് ഓർഡർ Assign ചെയ്യുമ്പോൾ ഇവിടെ കാണാം.</p>
-      </div>
-    `;
-    return;
-  }
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Updating...";
 
-  container.innerHTML = assignedOrders.map((order) => {
-    const phone = getCustomerPhone(order);
-    const address = order.address || order.deliveryAddress || "Address not available";
-    const customer = order.customerName || order.name || "Customer";
-    const pincode = order.pincode || order.pinCode || "";
-    const payment = order.payment || order.paymentMethod || "Not specified";
-    const status = order.status || "placed";
+    try {
+      const orderRef = doc(db, "orders", orderId);
 
-    const mapLink = (
-      order.latitude != null &&
-      order.longitude != null
-    )
-      ? `https://www.google.com/maps?q=${encodeURIComponent(order.latitude)},${encodeURIComponent(order.longitude)}`
-      : (
-          order.locationUrl ||
-          order.mapUrl ||
-          ""
-        );
+      await updateDoc(orderRef, {
+        status: newStatus,
+        updatedAt: serverTimestamp()
+      });
 
-    const itemsHTML = getOrderItems(order);
+      await loadAssignedOrders();
 
-    let nextAction = "";
+    } catch (error) {
+      console.error(error);
+      alert("Status മാറ്റാൻ കഴിഞ്ഞില്ല: " + error.message);
+      button.disabled = false;
+      button.textContent = buttonText;
+    }
+  });
 
-    if (status === "confirmed") {
-      nextAction = `
-        <button class="delivery-button"
-          data-order="${safe(order.id)}"
-          data-next="preparing">
-          Start Preparing
-        </button>
-      `;
-    } else if (status === "preparing") {
-      nextAction = `
-        <button class="delivery-button"
-          data-order="${safe(order.id)}"
-          data-next="out_for_delivery">
-          Start Delivery
-        </button>
-      `;
-    } else if (status === "out_for_delivery") {
-      nextAction = `
-        <p class="delivery-note">
-          Delivery OTP verification പൂർത്തിയാക്കിയ ശേഷമേ
-          Delivered status മാറ്റാൻ കഴിയൂ.
-        </p>
-      `;
+  card.appendChild(button);
+}
+
+if (signinButton) {
+  signinButton.addEventListener("click", async () => {
+    const email = emailInput?.value.trim();
+    const password = passwordInput?.value;
+
+    if (!email || !password) {
+      showMessage("Email, Password എന്നിവ നൽകുക.", true);
+      return;
     }
 
-    return `
-      <article class="order-card">
-        <h3>Order #${safe(order.orderCode || order.id)}</h3>
+    signinButton.disabled = true;
+    showMessage("Login പരിശോധിക്കുന്നു...");
 
-        <p><strong>Customer:</strong> ${safe(customer)}</p>
-
-        <p>
-          <strong>Customer Phone:</strong><br>
-          ${
-            phone === "Phone number not available in this order"
-              ? safe(phone)
-              : `<a href="tel:${safe(phone)}">${safe(phone)}</a>`
-          }
-        </p>
-
-        <p><strong>Delivery Address:</strong><br>
-          ${safe(address)}
-        </p>
-
-        <p><strong>PIN Code:</strong> ${safe(pincode || "Not available")}</p>
-
-        <p><strong>Items:</strong></p>
-        <ul>${itemsHTML || "<li>Item details not available</li>"}</ul>
-
-        <p><strong>Total:</strong> ${money(order.total ?? order.totalAmount)}</p>
-        <p><strong>Payment:</strong> ${safe(payment)}</p>
-        <p><strong>Status:</strong> ${safe(getStatusText(status))}</p>
-
-        ${
-          mapLink
-            ? `<p><a href="${safe(mapLink)}" target="_blank" rel="noopener">Open Customer Location in Maps</a></p>`
-            : `<p class="small-note">Customer map location is not available for this order.</p>`
-        }
-
-        ${nextAction}
-      </article>
-    `;
-  }).join("");
-
-  container.querySelectorAll("[data-order][data-next]").forEach((button) => {
-    button.addEventListener("click", () => {
-      updateOrderStatus(button.dataset.order, button.dataset.next, button);
-    });
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      // onAuthStateChanged will verify approval and load the dashboard.
+    } catch (error) {
+      console.error(error);
+      showMessage("Login പരാജയപ്പെട്ടു: " + error.message, true);
+    } finally {
+      signinButton.disabled = false;
+    }
   });
 }
 
-async function updateOrderStatus(orderId, nextStatus, button) {
-  if (!currentUser) return;
-
-  const allowed = {
-    confirmed: "preparing",
-    preparing: "out_for_delivery"
-  };
-
-  const order = assignedOrders.find((item) => item.id === orderId);
-
-  if (!order || allowed[order.status] !== nextStatus) {
-    alert("This status change is not allowed.");
-    return;
-  }
-
-  if (button) button.disabled = true;
-
-  try {
-    await updateDoc(doc(db, "orders", orderId), {
-      status: nextStatus,
-      updatedAt: serverTimestamp()
-    });
-
-    showMessage("authMsg", "Order status updated successfully.");
-    await loadAssignedOrders();
-  } catch (error) {
-    console.error("Status update error:", error);
-    alert("Could not update order status. Please contact Admin.");
-    if (button) button.disabled = false;
-  }
-}
-
-async function login() {
-  const email = $("email")?.value.trim();
-  const password = $("password")?.value;
-
-  if (!email || !password) {
-    showMessage("authMsg", "Enter email and password.", true);
-    return;
-  }
-
-  try {
-    showMessage("authMsg", "Signing in...");
-
-    const result = await signInWithEmailAndPassword(auth, email, password);
-    await checkPartnerApproval(result.user);
-
-    currentUser = result.user;
-    showMessage("authMsg", "Login successful.");
-
-    const loginSection = $("signin")?.closest("section");
-    if (loginSection) loginSection.style.display = "none";
-
-    if ($("deliveryArea")) {
-      $("deliveryArea").style.display = "block";
-    }
-
-    await loadAssignedOrders();
-  } catch (error) {
-    console.error("Delivery login error:", error);
-
-    showMessage(
-      "authMsg",
-      error.message || "Login failed. Check account and Admin approval.",
-      true
-    );
-
-    if (auth.currentUser) {
+if (signoutButton) {
+  signoutButton.addEventListener("click", async () => {
+    try {
       await signOut(auth);
+      currentPartner = null;
+      showLogin();
+      showMessage("Logout ചെയ്തു.");
+    } catch (error) {
+      showMessage("Logout ചെയ്യാൻ കഴിഞ്ഞില്ല: " + error.message, true);
     }
-  }
+  });
 }
 
-async function logout() {
-  try {
-    await signOut(auth);
-    currentUser = null;
-    assignedOrders = [];
-
-    if ($("deliveryArea")) {
-      $("deliveryArea").style.display = "none";
-    }
-
-    const loginSection = $("signin")?.closest("section");
-    if (loginSection) loginSection.style.display = "block";
-
-    showMessage("authMsg", "Logged out.");
-  } catch (error) {
-    showMessage("authMsg", "Logout failed.", true);
-  }
+if (refreshButton) {
+  refreshButton.addEventListener("click", loadAssignedOrders);
 }
-
-$("signin")?.addEventListener("click", login);
-$("signout")?.addEventListener("click", logout);
-$("refreshOrders")?.addEventListener("click", loadAssignedOrders);
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    currentUser = null;
-    if ($("deliveryArea")) $("deliveryArea").style.display = "none";
-
-    const loginSection = $("signin")?.closest("section");
-    if (loginSection) loginSection.style.display = "block";
+    currentPartner = null;
+    showLogin();
     return;
   }
 
   try {
-    await checkPartnerApproval(user);
-    currentUser = user;
-
-    const loginSection = $("signin")?.closest("section");
-    if (loginSection) loginSection.style.display = "none";
-
-    if ($("deliveryArea")) $("deliveryArea").style.display = "block";
-
+    showMessage("Delivery Partner അക്കൗണ്ട് പരിശോധിക്കുന്നു...");
+    await verifyPartner(user);
+    showDashboard();
+    showMessage("Login വിജയിച്ചു. സ്വാഗതം!");
     await loadAssignedOrders();
+
   } catch (error) {
     console.error(error);
-    showMessage("authMsg", error.message, true);
+    currentPartner = null;
+    showLogin();
+    showMessage(error.message, true);
     await signOut(auth);
   }
 });
