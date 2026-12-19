@@ -1,10 +1,14 @@
+
 import {
   auth,
   db,
+  storage,
   OWNER_UID,
-  signInWithEmailAndPassword,
-  signOut,
   onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
+  linkWithPhoneNumber,
+  signOut,
   collection,
   addDoc,
   getDocs,
@@ -12,155 +16,383 @@ import {
   updateDoc,
   deleteDoc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  ref,
+  uploadBytes,
+  getDownloadURL
 } from "./common.js";
+
+const CLOUDINARY_CLOUD = "fpceyhyj";
+const CLOUDINARY_PRESET = "abi_express_products";
 
 const $ = (id) => document.getElementById(id);
 
 let currentUser = null;
+let editingProductId = null;
+let recaptchaVerifier = null;
+let otpConfirmation = null;
+let otpMode = "";
+let cachedProducts = [];
+let cachedCategories = [];
+let cachedOffers = [];
+let cachedOrders = [];
 
-function showMessage(id, message) {
-  const box = $(id);
-  if (box) box.textContent = message;
+const escapeHTML = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+
+const money = (value) =>
+  "₹" + Number(value || 0).toFixed(2);
+
+function message(id, text, error = false) {
+  const element = $(id);
+  if (!element) return;
+
+  element.textContent = text;
+  element.style.color = error ? "#c62828" : "#087832";
 }
 
-function isOwner(user) {
-  return Boolean(user && user.uid === OWNER_UID);
+function requireOwner() {
+  if (!currentUser || currentUser.uid !== OWNER_UID) {
+    throw new Error("ഈ അക്കൗണ്ടിന് Owner Admin പ്രവേശനം അനുവദിച്ചിട്ടില്ല.");
+  }
 }
 
-// ADMIN LOGIN
+function setLoginMessage(text, error = false) {
+  message("authMsg", text, error);
+}
 
-$("signin").addEventListener("click", async () => {
+function ensurePhoneLoginUI() {
+  const login = $("adminLogin");
+  if (!login || $("adminPhoneLogin")) return;
+
+  const box = document.createElement("div");
+  box.id = "adminPhoneLogin";
+  box.innerHTML = `
+    <hr>
+    <h3>📱 Owner Phone OTP Login</h3>
+    <p class="muted">
+      ആദ്യം നിലവിലുള്ള Owner Email Login ഉപയോഗിച്ച് ഫോൺ നമ്പർ Link ചെയ്യുക.
+      അതിനുശേഷം Phone OTP Login ഉപയോഗിക്കാം.
+    </p>
+
+    <label for="ownerPhone">Owner Mobile Number (+91 ഉൾപ്പെടെ)</label>
+    <input id="ownerPhone" type="tel" placeholder="+919876543210"
+      autocomplete="tel">
+
+    <button id="linkOwnerPhone" type="button">
+      Link Phone to Owner Account
+    </button>
+
+    <hr>
+
+    <label for="adminOtpPhone">Linked Owner Phone Number</label>
+    <input id="adminOtpPhone" type="tel" placeholder="+919876543210"
+      autocomplete="tel">
+
+    <button id="sendAdminOtp" type="button">
+      Send Login OTP
+    </button>
+
+    <div id="adminOtpArea" hidden>
+      <label for="adminOtpCode">6 Digit OTP</label>
+      <input id="adminOtpCode" type="text" inputmode="numeric"
+        maxlength="6" placeholder="Enter OTP">
+      <button id="verifyAdminOtp" type="button">Verify OTP & Login</button>
+    </div>
+
+    <div id="adminRecaptcha"></div>
+    <p id="phoneAuthMsg" class="muted" aria-live="polite"></p>
+  `;
+
+  login.appendChild(box);
+
+  $("linkOwnerPhone").addEventListener("click", linkOwnerPhone);
+  $("sendAdminOtp").addEventListener("click", sendOwnerOtp);
+  $("verifyAdminOtp").addEventListener("click", verifyOwnerOtp);
+}
+
+function phoneMessage(text, error = false) {
+  message("phoneAuthMsg", text, error);
+}
+
+function normalizePhone(value) {
+  let phone = String(value || "").replace(/[\s()-]/g, "");
+
+  if (/^[6-9]\d{9}$/.test(phone)) {
+    phone = "+91" + phone;
+  }
+
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+    throw new Error("ശരിയായ country code ഉൾപ്പെട്ട മൊബൈൽ നമ്പർ നൽകുക.");
+  }
+
+  return phone;
+}
+
+async function createRecaptcha() {
+  if (recaptchaVerifier) {
+    try {
+      await recaptchaVerifier.clear();
+    } catch (_) {}
+    recaptchaVerifier = null;
+  }
+
+  const container = $("adminRecaptcha");
+  if (container) container.innerHTML = "";
+
+  const { RecaptchaVerifier } = await import(
+    "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"
+  );
+
+  recaptchaVerifier = new RecaptchaVerifier(auth, "adminRecaptcha", {
+    size: "normal",
+    callback: () => phoneMessage("Verification complete."),
+    "expired-callback": () => {
+      phoneMessage("reCAPTCHA കാലഹരണപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.", true);
+    }
+  });
+
+  await recaptchaVerifier.render();
+  return recaptchaVerifier;
+}
+
+async function linkOwnerPhone() {
   try {
-    const email = $("email").value.trim();
-    const password = $("password").value;
+    const email = $("email")?.value.trim();
+    const password = $("password")?.value;
 
     if (!email || !password) {
-      showMessage("authMsg", "Email and password enter ചെയ്യുക.");
+      throw new Error(
+        "ആദ്യം Owner Email, Password നൽകുക. അതേ Owner അക്കൗണ്ടിൽ Phone Link ചെയ്യണം."
+      );
+    }
+
+    const phone = normalizePhone($("ownerPhone")?.value);
+
+    phoneMessage("Owner അക്കൗണ്ട് പരിശോധിക്കുന്നു...");
+
+    let user = auth.currentUser;
+
+    if (!user || user.uid !== OWNER_UID) {
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      user = result.user;
+    }
+
+    if (user.uid !== OWNER_UID) {
+      await signOut(auth);
+      throw new Error("ഇത് അംഗീകൃത Owner അക്കൗണ്ട് അല്ല.");
+    }
+
+    if (user.phoneNumber === phone) {
+      phoneMessage("ഈ ഫോൺ നമ്പർ ഇതിനകം Owner അക്കൗണ്ടിൽ Link ചെയ്തിട്ടുണ്ട്.");
       return;
     }
 
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (error) {
-    showMessage("authMsg", error.message);
-  }
-});
-
-// ADMIN LOGOUT
-
-$("signout").addEventListener("click", async () => {
-  try {
-    await signOut(auth);
-  } catch (error) {
-    showMessage("authMsg", error.message);
-  }
-});
-
-// LOGIN STATUS
-
-onAuthStateChanged(auth, (user) => {
-  currentUser = user;
-
-  if (isOwner(user)) {
-    $("adminArea").hidden = false;
-    showMessage("authMsg", "Admin login successful!");
-
-    loadProducts();
-    loadOrders();
-    loadCategories();
-    loadOffers();
-  } else {
-    $("adminArea").hidden = true;
-
-    if (user) {
-      showMessage("authMsg", "ഈ അക്കൗണ്ടിന് Admin access ഇല്ല.");
-      signOut(auth);
-    } else {
-      showMessage("authMsg", "Admin login ചെയ്യുക.");
+    if (user.phoneNumber) {
+      throw new Error(
+        "ഈ Owner അക്കൗണ്ടിൽ മറ്റൊരു ഫോൺ നമ്പർ ഇതിനകം Link ചെയ്തിട്ടുണ്ട്. Firebase Authentication-ൽ പരിശോധിക്കണം."
+      );
     }
-  }
-});
 
-// UPLOAD PRODUCT PHOTO TO CLOUDINARY
+    const verifier = await createRecaptcha();
+    otpConfirmation = await linkWithPhoneNumber(user, phone, verifier);
+    otpMode = "link";
+
+    $("adminOtpArea").hidden = false;
+    phoneMessage("OTP അയച്ചു. താഴെ ലഭിച്ച 6 അക്ക OTP നൽകുക.");
+
+  } catch (error) {
+    phoneMessage(error.message || "Phone linking പരാജയപ്പെട്ടു.", true);
+  }
+}
+
+async function sendOwnerOtp() {
+  try {
+    const phone = normalizePhone($("adminOtpPhone")?.value);
+
+    phoneMessage("OTP അയക്കുന്നു...");
+
+    const verifier = await createRecaptcha();
+    otpConfirmation = await signInWithPhoneNumber(auth, phone, verifier);
+    otpMode = "login";
+
+    $("adminOtpArea").hidden = false;
+    phoneMessage("OTP അയച്ചു. 6 അക്ക OTP നൽകുക.");
+
+  } catch (error) {
+    phoneMessage(error.message || "OTP അയക്കാൻ കഴിഞ്ഞില്ല.", true);
+  }
+}
+
+async function verifyOwnerOtp() {
+  try {
+    const code = $("adminOtpCode")?.value.trim();
+
+    if (!otpConfirmation || !/^\d{6}$/.test(code || "")) {
+      throw new Error("ശരിയായ 6 അക്ക OTP നൽകുക.");
+    }
+
+    phoneMessage("OTP പരിശോധിക്കുന്നു...");
+
+    const result = await otpConfirmation.confirm(code);
+    const user = result.user;
+
+    if (user.uid !== OWNER_UID) {
+      await signOut(auth);
+      throw new Error(
+        "ഈ ഫോൺ നമ്പർ Owner അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിട്ടില്ല. Email Login വഴി ആദ്യം Phone Link ചെയ്യുക."
+      );
+    }
+
+    phoneMessage("Owner Phone Login വിജയിച്ചു.");
+
+  } catch (error) {
+    phoneMessage(error.message || "OTP Verification പരാജയപ്പെട്ടു.", true);
+  }
+}
 
 async function uploadProductPhoto(file) {
   if (!file) return "";
 
   if (!file.type.startsWith("image/")) {
-    throw new Error("ഒരു Image file തിരഞ്ഞെടുക്കുക.");
+    throw new Error("Image file മാത്രം തിരഞ്ഞെടുക്കുക.");
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    throw new Error("Photo size 5 MB-ൽ താഴെയായിരിക്കണം.");
+    throw new Error("Photo 5 MB-ൽ താഴെയായിരിക്കണം.");
   }
 
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("upload_preset", "abi_express_products");
+  formData.append("upload_preset", CLOUDINARY_PRESET);
+  formData.append("folder", "abi-express/products");
 
   const response = await fetch(
-    "https://api.cloudinary.com/v1_1/fpceyhyj/image/upload",
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`,
     {
       method: "POST",
       body: formData
     }
   );
 
-  const result = await response.json();
+  const data = await response.json();
 
-  if (!response.ok || !result.secure_url) {
-    throw new Error(
-      result.error?.message || "Photo upload പരാജയപ്പെട്ടു."
-    );
+  if (!response.ok || !data.secure_url) {
+    throw new Error(data.error?.message || "Photo Upload പരാജയപ്പെട്ടു.");
   }
 
-  return result.secure_url;
+  return data.secure_url;
 }
 
-// ADD PRODUCT
+function setupImagePreview() {
+  $("pImageFile")?.addEventListener("change", (event) => {
+    const file = event.target.files?.[0];
+    const preview = $("imagePreview");
 
-$("saveProduct").addEventListener("click", async () => {
-  if (!isOwner(currentUser)) return;
+    if (!file || !preview) return;
 
-  const name = $("pName").value.trim();
-  const category = $("pCategory").value.trim();
-  const price = Number($("pPrice").value);
-  const stock = Number($("pStock").value);
-  const unit = $("pUnit").value.trim();
-  const imageUrl = $("pImage").value.trim();
+    if (!file.type.startsWith("image/")) {
+      message("productMsg", "Image file മാത്രം തിരഞ്ഞെടുക്കുക.", true);
+      return;
+    }
 
-  const imageFile = $("pImageFile")?.files?.[0] || null;
+    const url = URL.createObjectURL(file);
+    preview.innerHTML = `
+      <img src="${url}" alt="Product preview"
+        style="width:100%;max-height:190px;object-fit:contain">
+    `;
+  });
+}
 
-  if (
-    !name || !category || !unit ||
-    !Number.isFinite(price) || price <= 0 ||
-    !Number.isInteger(stock) || stock < 0
-  ) {
-    showMessage("productMsg", "ശരിയായ product details നൽകുക.");
+async function loadProducts() {
+  requireOwner();
+
+  const snapshot = await getDocs(collection(db, "products"));
+  cachedProducts = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  renderProducts();
+  updateCategoryOptions();
+}
+
+function renderProducts() {
+  const container = $("adminProducts");
+  if (!container) return;
+
+  if (!cachedProducts.length) {
+    container.innerHTML = "<p class='muted'>Products ഒന്നും ചേർത്തിട്ടില്ല.</p>";
     return;
   }
 
-  if (!imageFile && !imageUrl) {
-    showMessage(
-      "productMsg",
-      "Product Photo തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ Image URL നൽകുക."
-    );
-    return;
-  }
+  container.innerHTML = cachedProducts.map((p) => `
+    <div class="item-card">
+      ${p.image ? `
+        <img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}"
+          style="width:90px;height:75px;object-fit:contain">
+      ` : ""}
+      <h3>${escapeHTML(p.name)}</h3>
+      <p>Category: ${escapeHTML(p.category || "-")}</p>
+      <p>Price: ${money(p.price)} | Stock: ${escapeHTML(p.stock ?? 0)}
+        ${escapeHTML(p.unit || "")}</p>
+      <p class="muted">${p.active === false ? "Unavailable" : "Available"}</p>
+      <button type="button" data-edit-product="${escapeHTML(p.id)}">Edit</button>
+      <button type="button" class="secondary"
+        data-toggle-product="${escapeHTML(p.id)}">
+        ${p.active === false ? "Enable" : "Disable"}
+      </button>
+      <button type="button" class="danger"
+        data-delete-product="${escapeHTML(p.id)}">Delete</button>
+    </div>
+  `).join("");
+}
 
-  const saveButton = $("saveProduct");
-  saveButton.disabled = true;
+function updateCategoryOptions() {
+  const datalist = $("categoryOptions");
+  if (!datalist) return;
 
+  datalist.innerHTML = cachedCategories
+    .filter((c) => c.active !== false)
+    .map((c) => `<option value="${escapeHTML(c.name)}"></option>`)
+    .join("");
+}
+
+async function saveProduct() {
   try {
-    showMessage("productMsg", "Product photo upload ചെയ്യുന്നു...");
+    requireOwner();
 
-    const image = imageFile
-      ? await uploadProductPhoto(imageFile)
-      : imageUrl;
+    const name = $("pName")?.value.trim();
+    const category = $("pCategory")?.value.trim();
+    const price = Number($("pPrice")?.value);
+    const stock = Number($("pStock")?.value);
+    const unit = $("pUnit")?.value.trim();
 
-    showMessage("productMsg", "Product save ചെയ്യുന്നു...");
+    if (!name || !category || !unit) {
+      throw new Error("Product Name, Category, Unit എന്നിവ നൽകുക.");
+    }
 
-    await addDoc(collection(db, "products"), {
+    if (!Number.isFinite(price) || price < 0 ||
+        !Number.isFinite(stock) || stock < 0) {
+      throw new Error("ശരിയായ Price, Stock നൽകുക.");
+    }
+
+    message("productMsg", "Product Save ചെയ്യുന്നു...");
+
+    let image = $("pImage")?.value.trim() || "";
+    const file = $("pImageFile")?.files?.[0];
+
+    if (file) {
+      image = await uploadProductPhoto(file);
+    }
+
+    const product = {
       name,
       category,
       price,
@@ -168,10 +400,18 @@ $("saveProduct").addEventListener("click", async () => {
       unit,
       image,
       active: true,
-      createdAt: serverTimestamp()
-    });
+      updatedAt: serverTimestamp()
+    };
 
-    showMessage("productMsg", "Product വിജയകരമായി ചേർത്തു!");
+    if (editingProductId) {
+      await updateDoc(doc(db, "products", editingProductId), product);
+      editingProductId = null;
+      message("productMsg", "Product വിജയകരമായി Update ചെയ്തു.");
+    } else {
+      product.createdAt = serverTimestamp();
+      await addDoc(collection(db, "products"), product);
+      message("productMsg", "പുതിയ Product ചേർത്തു.");
+    }
 
     $("pName").value = "";
     $("pCategory").value = "";
@@ -179,167 +419,120 @@ $("saveProduct").addEventListener("click", async () => {
     $("pStock").value = "";
     $("pUnit").value = "";
     $("pImage").value = "";
+    $("pImageFile").value = "";
+    $("imagePreview").innerHTML =
+      "<p class='muted'>Product image preview will appear here.</p>";
 
-    if ($("pImageFile")) {
-      $("pImageFile").value = "";
-    }
-
-    if ($("imagePreview")) {
-      $("imagePreview").removeAttribute("src");
-      $("imagePreview").style.display = "none";
-    }
-
-    loadProducts();
+    await loadProducts();
 
   } catch (error) {
-    showMessage("productMsg", "Error: " + error.message);
-  } finally {
-    saveButton.disabled = false;
-  }
-});
-
-// SHOW PRODUCTS
-
-async function loadProducts() {
-  if (!isOwner(currentUser)) return;
-
-  const box = $("adminProducts");
-  box.textContent = "Loading products...";
-
-  try {
-    const snapshot = await getDocs(collection(db, "products"));
-    box.innerHTML = "";
-
-    if (snapshot.empty) {
-      box.textContent = "ഇതുവരെ products ചേർത്തിട്ടില്ല.";
-      return;
-    }
-
-    snapshot.forEach((item) => {
-      const p = item.data();
-
-      const card = document.createElement("div");
-      card.className = "card";
-
-      if (p.image) {
-        const image = document.createElement("img");
-        image.src = p.image;
-        image.alt = p.name || "Product";
-        image.style.width = "120px";
-        image.style.height = "100px";
-        image.style.objectFit = "cover";
-        image.style.borderRadius = "10px";
-        image.loading = "lazy";
-        card.appendChild(image);
-      }
-
-      const title = document.createElement("h3");
-      title.textContent = p.name || "Product";
-
-      const details = document.createElement("p");
-      details.textContent =
-        `${p.category || ""} | ₹${p.price} | Stock: ${p.stock} ${p.unit || ""}`;
-
-      const priceInput = document.createElement("input");
-      priceInput.type = "number";
-      priceInput.min = "0.01";
-      priceInput.step = "0.01";
-      priceInput.placeholder = "New Price";
-      priceInput.value = p.price ?? "";
-
-      const stockInput = document.createElement("input");
-      stockInput.type = "number";
-      stockInput.min = "0";
-      stockInput.step = "1";
-      stockInput.placeholder = "New Stock";
-      stockInput.value = p.stock ?? "";
-
-      const updateButton = document.createElement("button");
-      updateButton.textContent = "Update Price / Stock";
-
-      updateButton.addEventListener("click", async () => {
-        const newPrice = Number(priceInput.value);
-        const newStock = Number(stockInput.value);
-
-        if (
-          !Number.isFinite(newPrice) || newPrice <= 0 ||
-          !Number.isInteger(newStock) || newStock < 0
-        ) {
-          alert("ശരിയായ വിലയും സ്റ്റോക്കും നൽകുക.");
-          return;
-        }
-
-        try {
-          await updateDoc(doc(db, "products", item.id), {
-            price: newPrice,
-            stock: newStock,
-            updatedAt: serverTimestamp()
-          });
-
-          alert("Product updated!");
-          loadProducts();
-
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-
-      const deleteButton = document.createElement("button");
-      deleteButton.textContent = "Delete Product";
-      deleteButton.className = "danger";
-
-      deleteButton.addEventListener("click", async () => {
-        if (!confirm("ഈ product delete ചെയ്യണോ?")) return;
-
-        try {
-          await deleteDoc(doc(db, "products", item.id));
-          loadProducts();
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-
-      card.append(
-        title,
-        details,
-        priceInput,
-        stockInput,
-        updateButton,
-        deleteButton
-      );
-
-      box.appendChild(card);
-    });
-
-  } catch (error) {
-    box.textContent = error.message;
+    message("productMsg", error.message || "Product Save പരാജയപ്പെട്ടു.", true);
   }
 }
 
-// ADD NEW CATEGORY
+async function editProduct(id) {
+  const product = cachedProducts.find((p) => p.id === id);
+  if (!product) return;
 
-$("addCategory").addEventListener("click", async () => {
-  if (!isOwner(currentUser)) return;
+  editingProductId = id;
 
-  const name = $("categoryName").value.trim();
-  const icon = $("categoryIcon").value.trim();
+  $("pName").value = product.name || "";
+  $("pCategory").value = product.category || "";
+  $("pPrice").value = product.price ?? "";
+  $("pStock").value = product.stock ?? "";
+  $("pUnit").value = product.unit || "";
+  $("pImage").value = product.image || "";
 
-  if (!name) {
-    showMessage("categoryMsg", "Category name നൽകുക.");
+  $("imagePreview").innerHTML = product.image
+    ? `<img src="${escapeHTML(product.image)}"
+        alt="Product" style="width:100%;max-height:190px;object-fit:contain">`
+    : "<p class='muted'>No product image.</p>";
+
+  $("adminProductsSection").scrollIntoView({ behavior: "smooth" });
+  message("productMsg", "Product Edit ചെയ്യുന്നു. മാറ്റങ്ങൾ Save ചെയ്യുക.");
+}
+
+async function toggleProduct(id) {
+  try {
+    requireOwner();
+
+    const product = cachedProducts.find((p) => p.id === id);
+    if (!product) return;
+
+    await updateDoc(doc(db, "products", id), {
+      active: product.active === false,
+      updatedAt: serverTimestamp()
+    });
+
+    await loadProducts();
+  } catch (error) {
+    message("productMsg", error.message, true);
+  }
+}
+
+async function deleteProduct(id) {
+  if (!confirm("ഈ Product Delete ചെയ്യണോ?")) return;
+
+  try {
+    requireOwner();
+    await deleteDoc(doc(db, "products", id));
+    await loadProducts();
+    message("productMsg", "Product Delete ചെയ്തു.");
+  } catch (error) {
+    message("productMsg", error.message, true);
+  }
+}
+
+async function loadCategories() {
+  requireOwner();
+
+  const snapshot = await getDocs(collection(db, "categories"));
+  cachedCategories = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  renderCategories();
+  updateCategoryOptions();
+}
+
+function renderCategories() {
+  const container = $("adminCategories");
+  if (!container) return;
+
+  if (!cachedCategories.length) {
+    container.innerHTML = "<p class='muted'>Categories ഒന്നും ചേർത്തിട്ടില്ല.</p>";
     return;
   }
 
+  container.innerHTML = cachedCategories.map((c) => `
+    <div class="item-card">
+      <strong>${escapeHTML(c.icon || "📦")}
+        ${escapeHTML(c.name)}</strong>
+      <p class="muted">${c.active === false ? "Inactive" : "Active"}</p>
+      <button type="button" data-toggle-category="${escapeHTML(c.id)}">
+        ${c.active === false ? "Activate" : "Deactivate"}
+      </button>
+      <button type="button" class="danger"
+        data-delete-category="${escapeHTML(c.id)}">Delete</button>
+    </div>
+  `).join("");
+}
+
+async function addCategory() {
   try {
-    const snapshot = await getDocs(collection(db, "categories"));
+    requireOwner();
 
-    const alreadyExists = snapshot.docs.some((item) => {
-      return (item.data().name || "").toLowerCase() === name.toLowerCase();
-    });
+    const name = $("categoryName")?.value.trim();
+    const icon = $("categoryIcon")?.value.trim() || "📦";
 
-    if (alreadyExists) {
-      showMessage("categoryMsg", "ഈ Category ഇതിനകം ഉണ്ട്.");
-      return;
-    }
+    if (!name) throw new Error("Category Name നൽകുക.");
+
+    const exists = cachedCategories.some(
+      (c) => String(c.name).toLowerCase() === name.toLowerCase()
+    );
+
+    if (exists) throw new Error("ഈ Category ഇതിനകം നിലവിലുണ്ട്.");
 
     await addDoc(collection(db, "categories"), {
       name,
@@ -348,172 +541,123 @@ $("addCategory").addEventListener("click", async () => {
       createdAt: serverTimestamp()
     });
 
-    showMessage("categoryMsg", "പുതിയ Category ചേർത്തു!");
-
     $("categoryName").value = "";
     $("categoryIcon").value = "";
 
-    loadCategories();
+    message("categoryMsg", "Category ചേർത്തു.");
+    await loadCategories();
 
   } catch (error) {
-    showMessage("categoryMsg", error.message);
-  }
-});
-
-// SHOW CATEGORIES
-
-async function loadCategories() {
-  if (!isOwner(currentUser)) return;
-
-  const box = $("adminCategories");
-  const datalist = $("categoryOptions");
-
-  box.textContent = "Loading categories...";
-  datalist.innerHTML = "";
-
-  try {
-    const snapshot = await getDocs(collection(db, "categories"));
-
-    box.innerHTML = "";
-
-    if (snapshot.empty) {
-      box.textContent = "ഇതുവരെ പുതിയ Categories ചേർത്തിട്ടില്ല.";
-      return;
-    }
-
-    snapshot.forEach((item) => {
-      const category = item.data();
-
-      const option = document.createElement("option");
-      option.value = category.name || "";
-      datalist.appendChild(option);
-
-      const card = document.createElement("div");
-      card.className = "card";
-
-      const title = document.createElement("h3");
-      title.textContent =
-        `${category.icon || "📂"} ${category.name || "Category"}`;
-
-      const status = document.createElement("p");
-      status.textContent = category.active === false
-        ? "Inactive"
-        : "Active";
-
-      const toggleButton = document.createElement("button");
-      toggleButton.textContent = category.active === false
-        ? "Activate"
-        : "Deactivate";
-
-      toggleButton.addEventListener("click", async () => {
-        try {
-          await updateDoc(doc(db, "categories", item.id), {
-            active: category.active === false,
-            updatedAt: serverTimestamp()
-          });
-
-          loadCategories();
-
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-
-      card.append(title, status, toggleButton);
-      box.appendChild(card);
-    });
-
-  } catch (error) {
-    box.textContent = error.message;
+    message("categoryMsg", error.message, true);
   }
 }
 
-// CREATE OFFER
+async function toggleCategory(id) {
+  try {
+    requireOwner();
 
-$("saveOffer").addEventListener("click", async () => {
-  if (!isOwner(currentUser)) return;
+    const category = cachedCategories.find((c) => c.id === id);
+    if (!category) return;
 
-  const name = $("offerName").value.trim();
-  const type = $("offerType").value;
-  const value = Number($("offerValue").value);
-  const scope = $("offerScope").value;
-  const target = $("offerTarget").value.trim();
-  const start = $("offerStart").value;
-  const end = $("offerEnd").value;
-  const maxQuantityText = $("offerMaxQuantity").value.trim();
+    await updateDoc(doc(db, "categories", id), {
+      active: category.active === false,
+      updatedAt: serverTimestamp()
+    });
 
-  const active = $("offerActive").value === "true";
-
-  const maxQuantity = maxQuantityText === ""
-    ? null
-    : Number(maxQuantityText);
-
-  if (!name) {
-    showMessage("offerMsg", "Offer name നൽകുക.");
-    return;
+    await loadCategories();
+  } catch (error) {
+    message("categoryMsg", error.message, true);
   }
+}
 
-  if (
-    type !== "free_delivery" &&
-    (!Number.isFinite(value) || value <= 0)
-  ) {
-    showMessage("offerMsg", "ശരിയായ Discount Value നൽകുക.");
-    return;
-  }
-
-  if (
-    type === "percentage" &&
-    (value <= 0 || value > 100)
-  ) {
-    showMessage("offerMsg", "Percentage 1 മുതൽ 100 വരെ നൽകുക.");
-    return;
-  }
-
-  if (scope !== "all" && !target) {
-    showMessage("offerMsg", "Category അല്ലെങ്കിൽ Product Name നൽകുക.");
-    return;
-  }
-
-  if (!start || !end) {
-    showMessage("offerMsg", "Offer Start, End തീയതികൾ നൽകുക.");
-    return;
-  }
-
-  const startDate = new Date(start);
-  const endDate = new Date(end);
-
-  if (
-    Number.isNaN(startDate.getTime()) ||
-    Number.isNaN(endDate.getTime()) ||
-    endDate <= startDate
-  ) {
-    showMessage("offerMsg", "ശരിയായ Start, End തീയതികൾ നൽകുക.");
-    return;
-  }
-
-  if (
-    maxQuantity !== null &&
-    (!Number.isInteger(maxQuantity) || maxQuantity <= 0)
-  ) {
-    showMessage("offerMsg", "Maximum Quantity ശരിയായി നൽകുക.");
-    return;
-  }
+async function deleteCategory(id) {
+  if (!confirm("ഈ Category Delete ചെയ്യണോ?")) return;
 
   try {
+    requireOwner();
+    await deleteDoc(doc(db, "categories", id));
+    await loadCategories();
+    message("categoryMsg", "Category Delete ചെയ്തു.");
+  } catch (error) {
+    message("categoryMsg", error.message, true);
+  }
+}
+
+async function loadOffers() {
+  requireOwner();
+
+  const snapshot = await getDocs(collection(db, "offers"));
+  cachedOffers = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  renderOffers();
+}
+
+function renderOffers() {
+  const container = $("adminOffers");
+  if (!container) return;
+
+  if (!cachedOffers.length) {
+    container.innerHTML = "<p class='muted'>Offers ഒന്നും നിലവിലില്ല.</p>";
+    return;
+  }
+
+  container.innerHTML = cachedOffers.map((offer) => `
+    <div class="item-card">
+      <h3>${escapeHTML(offer.name)}</h3>
+      <p>Type: ${escapeHTML(offer.type || "-")}</p>
+      <p>Value: ${escapeHTML(offer.value ?? 0)}</p>
+      <p>Applies to: ${escapeHTML(offer.scope || "all")}</p>
+      <p>Target: ${escapeHTML(offer.target || "-")}</p>
+      <p>Status: ${offer.active ? "Active" : "Inactive"}</p>
+      <button type="button" data-toggle-offer="${escapeHTML(offer.id)}">
+        ${offer.active ? "Deactivate" : "Activate"}
+      </button>
+      <button type="button" class="danger"
+        data-delete-offer="${escapeHTML(offer.id)}">Delete</button>
+    </div>
+  `).join("");
+}
+
+async function saveOffer() {
+  try {
+    requireOwner();
+
+    const name = $("offerName")?.value.trim();
+    const type = $("offerType")?.value;
+    const value = Number($("offerValue")?.value || 0);
+    const scope = $("offerScope")?.value || "all";
+    const target = $("offerTarget")?.value.trim() || "";
+    const start = $("offerStart")?.value || "";
+    const end = $("offerEnd")?.value || "";
+    const maxQuantity = Number($("offerMaxQuantity")?.value || 0);
+    const active = $("offerActive")?.checked === true;
+
+    if (!name) throw new Error("Offer Name നൽകുക.");
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error("ശരിയായ Offer Value നൽകുക.");
+    }
+    if (scope !== "all" && !target) {
+      throw new Error("Target Category / Product നൽകുക.");
+    }
+    if (start && end && new Date(end) <= new Date(start)) {
+      throw new Error("End Date, Start Date-ന് ശേഷമായിരിക്കണം.");
+    }
+
     await addDoc(collection(db, "offers"), {
       name,
       type,
-      value: type === "free_delivery" ? 0 : value,
+      value,
       scope,
-      target: scope === "all" ? "" : target,
-      startAt: start,
-      endAt: end,
-      maxQuantity,
+      target,
+      startAt: start ? new Date(start) : null,
+      endAt: end ? new Date(end) : null,
+      maxQuantity: maxQuantity || null,
       active,
       createdAt: serverTimestamp()
     });
-
-    showMessage("offerMsg", "Offer വിജയകരമായി ചേർത്തു!");
 
     $("offerName").value = "";
     $("offerValue").value = "";
@@ -521,316 +665,329 @@ $("saveOffer").addEventListener("click", async () => {
     $("offerStart").value = "";
     $("offerEnd").value = "";
     $("offerMaxQuantity").value = "";
+    $("offerActive").checked = true;
 
-    loadOffers();
-
-  } catch (error) {
-    showMessage("offerMsg", error.message);
-  }
-});
-
-// SHOW OFFERS
-
-async function loadOffers() {
-  if (!isOwner(currentUser)) return;
-
-  const box = $("adminOffers");
-  box.textContent = "Loading offers...";
-
-  try {
-    const snapshot = await getDocs(collection(db, "offers"));
-
-    box.innerHTML = "";
-
-    if (snapshot.empty) {
-      box.textContent = "ഇതുവരെ Offers ചേർത്തിട്ടില്ല.";
-      return;
-    }
-
-    snapshot.forEach((item) => {
-      const offer = item.data();
-
-      const card = document.createElement("div");
-      card.className = "card";
-
-      const title = document.createElement("h3");
-      title.textContent = offer.name || "Offer";
-
-      const typeNames = {
-        percentage: "Percentage Discount",
-        fixed: "Fixed Discount",
-        free_delivery: "Free Delivery"
-      };
-
-      const details = document.createElement("p");
-
-      let discountText = typeNames[offer.type] || offer.type;
-
-      if (offer.type === "percentage") {
-        discountText += `: ${offer.value}%`;
-      } else if (offer.type === "fixed") {
-        discountText += `: ₹${offer.value}`;
-      }
-
-      details.textContent =
-        `${discountText} | Applies to: ${offer.scope || "all"}`
-        + (offer.target ? ` (${offer.target})` : "");
-
-      const dates = document.createElement("p");
-      dates.textContent =
-        `Start: ${offer.startAt || "-"} | End: ${offer.endAt || "-"}`;
-
-      const status = document.createElement("p");
-      status.textContent = offer.active === true
-        ? "Status: Active"
-        : "Status: Inactive";
-
-      const toggleButton = document.createElement("button");
-      toggleButton.textContent = offer.active === true
-        ? "Deactivate Offer"
-        : "Activate Offer";
-
-      toggleButton.addEventListener("click", async () => {
-        try {
-          await updateDoc(doc(db, "offers", item.id), {
-            active: offer.active !== true,
-            updatedAt: serverTimestamp()
-          });
-
-          loadOffers();
-
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-
-      const deleteButton = document.createElement("button");
-      deleteButton.textContent = "Delete Offer";
-      deleteButton.className = "danger";
-
-      deleteButton.addEventListener("click", async () => {
-        if (!confirm("ഈ Offer delete ചെയ്യണോ?")) return;
-
-        try {
-          await deleteDoc(doc(db, "offers", item.id));
-          loadOffers();
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-
-      card.append(
-        title,
-        details,
-        dates,
-        status,
-        toggleButton,
-        deleteButton
-      );
-
-      box.appendChild(card);
-    });
+    message("offerMsg", "Offer Save ചെയ്തു.");
+    await loadOffers();
 
   } catch (error) {
-    box.textContent = error.message;
+    message("offerMsg", error.message, true);
   }
 }
 
-// SHOW CUSTOMER ORDERS
-
-async function loadOrders() {
-  if (!isOwner(currentUser)) return;
-
-  const box = $("allOrders");
-  box.textContent = "Loading orders...";
-
+async function toggleOffer(id) {
   try {
-    const snapshot = await getDocs(collection(db, "orders"));
+    requireOwner();
 
-    box.innerHTML = "";
+    const offer = cachedOffers.find((o) => o.id === id);
+    if (!offer) return;
 
-    if (snapshot.empty) {
-      box.textContent = "ഇതുവരെ orders വന്നിട്ടില്ല.";
-      return;
-    }
-
-    snapshot.forEach((item) => {
-      const order = item.data();
-
-      const card = document.createElement("div");
-      card.className = "card";
-
-      const heading = document.createElement("h3");
-      heading.textContent = "Order: " + item.id;
-
-      const customer = document.createElement("p");
-      customer.textContent =
-        `Customer: ${order.name || order.customerName || ""}`
-        + ` | Phone: ${order.phone || ""}`;
-
-      const address = document.createElement("p");
-      address.textContent =
-        "Address: " + (order.address || "");
-
-      if (
-        typeof order.latitude === "number" &&
-        typeof order.longitude === "number"
-      ) {
-        const mapLink = document.createElement("a");
-
-        mapLink.href =
-          `https://www.google.com/maps?q=${order.latitude},${order.longitude}`;
-
-        mapLink.target = "_blank";
-        mapLink.rel = "noopener";
-        mapLink.textContent = "📍 View Customer Location on Google Maps";
-
-        const mapParagraph = document.createElement("p");
-        mapParagraph.appendChild(mapLink);
-        address.appendChild(mapParagraph);
-
-      } else {
-        const noLocation = document.createElement("p");
-        noLocation.textContent =
-          "📍 Customer GPS location not available.";
-        address.appendChild(noLocation);
-      }
-
-      const orderItems = Array.isArray(order.items)
-        ? order.items
-        : [];
-
-      const itemsText = document.createElement("p");
-      itemsText.textContent = "Items: " + orderItems.map((product) => {
-        return `${product.name || "Product"} x ${product.quantity || 1}`;
-      }).join(", ");
-
-      const total = document.createElement("p");
-      total.textContent =
-        "Total: ₹" + Number(order.total || 0).toFixed(2);
-
-      const status = document.createElement("p");
-      status.textContent = "Status: " + (order.status || "placed");
-
-      const statusSelect = document.createElement("select");
-
-      const statuses = [
-        ["placed", "Order Received"],
-        ["confirmed", "Confirmed"],
-        ["preparing", "Preparing"],
-        ["out_for_delivery", "Out for Delivery"],
-        ["delivered", "Delivered"],
-        ["cancelled", "Cancelled"]
-      ];
-
-      statuses.forEach(([value, label]) => {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label;
-
-        if ((order.status || "placed") === value) {
-          option.selected = true;
-        }
-
-        statusSelect.appendChild(option);
-      });
-
-      const updateButton = document.createElement("button");
-      updateButton.textContent = "Update Order Status";
-
-      updateButton.addEventListener("click", async () => {
-        try {
-          await updateDoc(doc(db, "orders", item.id), {
-            status: statusSelect.value,
-            updatedAt: serverTimestamp()
-          });
-
-          alert("Order status updated!");
-          loadOrders();
-
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-
-      const partnerInput = document.createElement("input");
-      partnerInput.placeholder = "Delivery Partner UID";
-      partnerInput.value = order.partnerUid || "";
-
-      const assignButton = document.createElement("button");
-      assignButton.textContent = "Assign Delivery Partner";
-
-      assignButton.addEventListener("click", async () => {
-        const partnerUid = partnerInput.value.trim();
-
-        if (!partnerUid) {
-          alert("Partner UID നൽകുക.");
-          return;
-        }
-
-        try {
-          await updateDoc(doc(db, "orders", item.id), {
-            partnerUid,
-            status: "confirmed",
-            updatedAt: serverTimestamp()
-          });
-
-          alert("Partner assigned!");
-          loadOrders();
-
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-
-      card.append(
-        heading,
-        customer,
-        address,
-        itemsText,
-        total,
-        status,
-        statusSelect,
-        updateButton,
-        partnerInput,
-        assignButton
-      );
-
-      box.appendChild(card);
+    await updateDoc(doc(db, "offers", id), {
+      active: !offer.active,
+      updatedAt: serverTimestamp()
     });
 
+    await loadOffers();
   } catch (error) {
-    box.textContent = error.message;
+    message("offerMsg", error.message, true);
   }
 }
 
-// APPROVE DELIVERY PARTNER
+async function deleteOffer(id) {
+  if (!confirm("ഈ Offer Delete ചെയ്യണോ?")) return;
 
-$("approvePartner").addEventListener("click", async () => {
-  if (!isOwner(currentUser)) return;
+  try {
+    requireOwner();
+    await deleteDoc(doc(db, "offers", id));
+    await loadOffers();
+    message("offerMsg", "Offer Delete ചെയ്തു.");
+  } catch (error) {
+    message("offerMsg", error.message, true);
+  }
+}
 
-  const name = $("partnerName").value.trim();
-  const email = $("partnerEmail").value.trim().toLowerCase();
+function orderDate(order) {
+  const date = order.createdAt?.toDate
+    ? order.createdAt.toDate()
+    : order.createdAt?.seconds
+      ? new Date(order.createdAt.seconds * 1000)
+      : null;
 
-  if (!name || !email) {
-    showMessage("partnerMsg", "Name, email എന്നിവ നൽകുക.");
+  return date ? date.toLocaleString("en-IN") : "Time unavailable";
+}
+
+function renderOrders() {
+  const container = $("allOrders");
+  if (!container) return;
+
+  if (!cachedOrders.length) {
+    container.innerHTML = "<p class='muted'>Orders ഒന്നും ലഭിച്ചിട്ടില്ല.</p>";
     return;
   }
 
+  const statuses = [
+    "placed",
+    "confirmed",
+    "preparing",
+    "out_for_delivery",
+    "delivered",
+    "cancelled"
+  ];
+
+  container.innerHTML = cachedOrders.map((order) => {
+    const items = Array.isArray(order.items) ? order.items : [];
+
+    return `
+      <div class="item-card">
+        <h3>Order ${escapeHTML(order.orderCode || order.id)}</h3>
+        <p><strong>Customer:</strong>
+          ${escapeHTML(order.customerName || order.name || "-")}</p>
+        <p><strong>Phone:</strong>
+          ${escapeHTML(order.phone || order.customerPhone || "-")}</p>
+        <p><strong>Date:</strong> ${escapeHTML(orderDate(order))}</p>
+        <p><strong>Address:</strong>
+          ${escapeHTML(order.address || order.deliveryAddress || "-")}</p>
+        <p><strong>Payment:</strong>
+          ${escapeHTML(order.paymentMethod || order.payment || "-")}</p>
+        <p><strong>Total:</strong> ${money(order.total)}</p>
+
+        <p><strong>Items:</strong></p>
+        ${items.map((item) => `
+          <p class="muted">
+            ${escapeHTML(item.name || item.productName || "Product")}
+            × ${escapeHTML(item.quantity ?? item.qty ?? 1)}
+          </p>
+        `).join("")}
+
+        <label>Status</label>
+        <select data-order-status="${escapeHTML(order.id)}">
+          ${statuses.map((status) => `
+            <option value="${status}"
+              ${order.status === status ? "selected" : ""}>
+              ${status.replaceAll("_", " ")}
+            </option>
+          `).join("")}
+        </select>
+
+        <button type="button" data-save-order="${escapeHTML(order.id)}">
+          Update Order Status
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+async function loadOrders() {
+  requireOwner();
+
+  const snapshot = await getDocs(collection(db, "orders"));
+
+  cachedOrders = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  cachedOrders.sort((a, b) => {
+    const ta = a.createdAt?.seconds || 0;
+    const tb = b.createdAt?.seconds || 0;
+    return tb - ta;
+  });
+
+  renderOrders();
+}
+
+async function updateOrderStatus(id) {
   try {
+    requireOwner();
+
+    const select = document.querySelector(
+      `[data-order-status="${CSS.escape(id)}"]`
+    );
+
+    if (!select) return;
+
+    const newStatus = select.value;
+    const order = cachedOrders.find((o) => o.id === id);
+
+    if (!order) return;
+
+    if (newStatus === "delivered" && order.status !== "delivered") {
+      alert(
+        "ശ്രദ്ധിക്കുക: Delivery OTP verification ഇതുവരെ ഈ Admin Panel-ൽ ബന്ധിപ്പിച്ചിട്ടില്ല. OTP പരിശോധിക്കാതെ Delivered ആക്കരുത്."
+      );
+      select.value = order.status || "placed";
+      return;
+    }
+
+    if (newStatus === "cancelled" &&
+        !confirm("ഈ Order Cancel ചെയ്യണോ?")) {
+      select.value = order.status || "placed";
+      return;
+    }
+
+    await updateDoc(doc(db, "orders", id), {
+      status: newStatus,
+      updatedAt: serverTimestamp()
+    });
+
+    await loadOrders();
+    message("authMsg", "Order Status Update ചെയ്തു.");
+
+  } catch (error) {
+    setLoginMessage(error.message || "Order Update പരാജയപ്പെട്ടു.", true);
+  }
+}
+
+async function approvePartner() {
+  try {
+    requireOwner();
+
+    const name = $("partnerName")?.value.trim();
+    const email = $("partnerEmail")?.value.trim().toLowerCase();
+
+    if (!name || !email || !email.includes("@")) {
+      throw new Error("Partner Name, Registered Email ശരിയായി നൽകുക.");
+    }
+
     await setDoc(doc(db, "partners", email), {
       name,
       email,
       approved: true,
+      updatedAt: serverTimestamp(),
       approvedAt: serverTimestamp()
-    });
-
-    showMessage("partnerMsg", "Delivery Partner approved!");
+    }, { merge: true });
 
     $("partnerName").value = "";
     $("partnerEmail").value = "";
 
+    message("partnerMsg", "Delivery Partner Approved.");
+
   } catch (error) {
-    showMessage("partnerMsg", error.message);
+    message("partnerMsg", error.message, true);
+  }
+}
+
+async function loadDashboard() {
+  await Promise.all([
+    loadProducts(),
+    loadCategories(),
+    loadOffers(),
+    loadOrders()
+  ]);
+}
+
+function bindEvents() {
+  $("signin")?.addEventListener("click", async () => {
+    try {
+      const email = $("email")?.value.trim();
+      const password = $("password")?.value;
+
+      if (!email || !password) {
+        throw new Error("Admin Email, Password നൽകുക.");
+      }
+
+      setLoginMessage("Login പരിശോധിക്കുന്നു...");
+
+      const result = await signInWithEmailAndPassword(auth, email, password);
+
+      if (result.user.uid !== OWNER_UID) {
+        await signOut(auth);
+        throw new Error("ഈ അക്കൗണ്ടിന് Owner Admin പ്രവേശനം ഇല്ല.");
+      }
+
+      setLoginMessage("Owner Login വിജയിച്ചു.");
+
+    } catch (error) {
+      setLoginMessage(error.message || "Login പരാജയപ്പെട്ടു.", true);
+    }
+  });
+
+  $("signout")?.addEventListener("click", async () => {
+    try {
+      await signOut(auth);
+      setLoginMessage("Signed out.");
+    } catch (error) {
+      setLoginMessage(error.message, true);
+    }
+  });
+
+  $("saveProduct")?.addEventListener("click", saveProduct);
+  $("addCategory")?.addEventListener("click", addCategory);
+  $("saveOffer")?.addEventListener("click", saveOffer);
+  $("approvePartner")?.addEventListener("click", approvePartner);
+
+  $("adminProducts")?.addEventListener("click", (event) => {
+    const edit = event.target.closest("[data-edit-product]");
+    const toggle = event.target.closest("[data-toggle-product]");
+    const remove = event.target.closest("[data-delete-product]");
+
+    if (edit) editProduct(edit.dataset.editProduct);
+    if (toggle) toggleProduct(toggle.dataset.toggleProduct);
+    if (remove) deleteProduct(remove.dataset.deleteProduct);
+  });
+
+  $("adminCategories")?.addEventListener("click", (event) => {
+    const toggle = event.target.closest("[data-toggle-category]");
+    const remove = event.target.closest("[data-delete-category]");
+
+    if (toggle) toggleCategory(toggle.dataset.toggleCategory);
+    if (remove) deleteCategory(remove.dataset.deleteCategory);
+  });
+
+  $("adminOffers")?.addEventListener("click", (event) => {
+    const toggle = event.target.closest("[data-toggle-offer]");
+    const remove = event.target.closest("[data-delete-offer]");
+
+    if (toggle) toggleOffer(toggle.dataset.toggleOffer);
+    if (remove) deleteOffer(remove.dataset.deleteOffer);
+  });
+
+  $("allOrders")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-save-order]");
+    if (button) updateOrderStatus(button.dataset.saveOrder);
+  });
+
+  $("signoutBottom")?.addEventListener("click", async () => {
+    await signOut(auth);
+  });
+
+  setupImagePreview();
+}
+
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+
+  const login = $("adminLogin");
+  const area = $("adminArea");
+
+  if (!user) {
+    if (login) login.hidden = false;
+    if (area) area.hidden = true;
+    setLoginMessage("Please sign in.");
+    return;
+  }
+
+  if (user.uid !== OWNER_UID) {
+    await signOut(auth);
+    if (login) login.hidden = false;
+    if (area) area.hidden = true;
+    setLoginMessage("Unauthorized account. Owner access only.", true);
+    return;
+  }
+
+  if (login) login.hidden = true;
+  if (area) area.hidden = false;
+
+  try {
+    await loadDashboard();
+    setLoginMessage("Welcome, ABI Express Owner.");
+  } catch (error) {
+    setLoginMessage(
+      "Admin data load ചെയ്യാനായില്ല: " + error.message,
+      true
+    );
   }
 });
+
+ensurePhoneLoginUI();
+bindEvents();
