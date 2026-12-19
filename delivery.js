@@ -32,19 +32,37 @@ let currentPartner = null;
 
 function showMessage(message, isError = false) {
   if (!authMsg) return;
+
   authMsg.textContent = message;
   authMsg.style.color = isError ? "#c62828" : "#16803c";
 }
 
 function showLogin() {
-  if (loginBox) loginBox.style.display = "block";
-  if (deliveryArea) deliveryArea.style.display = "none";
+  if (loginBox) {
+    loginBox.hidden = false;
+    loginBox.style.display = "block";
+  }
+
+  if (deliveryArea) {
+    deliveryArea.hidden = true;
+    deliveryArea.style.display = "none";
+  }
 }
 
 function showDashboard() {
-  if (loginBox) loginBox.style.display = "none";
-  if (deliveryArea) deliveryArea.style.display = "block";
+  if (loginBox) {
+    loginBox.hidden = true;
+    loginBox.style.display = "none";
+  }
+
+  if (deliveryArea) {
+    deliveryArea.hidden = false;
+    deliveryArea.style.display = "block";
+  }
 }
+
+// Show login screen when the app opens.
+showLogin();
 
 async function verifyPartner(user) {
   if (!user || !user.email) {
@@ -69,7 +87,6 @@ async function verifyPartner(user) {
     throw new Error("നിങ്ങളുടെ Delivery Partner അക്കൗണ്ട് Disable ചെയ്തിരിക്കുന്നു.");
   }
 
-  // Save the authenticated Firebase UID to this partner profile.
   if (partner.uid && partner.uid !== user.uid) {
     throw new Error("ഈ Email മറ്റൊരു Firebase അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. Admin-നെ ബന്ധപ്പെടുക.");
   }
@@ -93,7 +110,7 @@ async function verifyPartner(user) {
 async function loadAssignedOrders() {
   if (!currentPartner || !assignedOrders) return;
 
-  assignedOrders.innerHTML = "ഓർഡറുകൾ പരിശോധിക്കുന്നു...";
+  assignedOrders.textContent = "ഓർഡറുകൾ പരിശോധിക്കുന്നു...";
 
   try {
     const ordersQuery = query(
@@ -106,7 +123,8 @@ async function loadAssignedOrders() {
     assignedOrders.innerHTML = "";
 
     if (snapshot.empty) {
-      assignedOrders.textContent = "ഇപ്പോൾ നിങ്ങൾക്ക് Assign ചെയ്ത ഓർഡറുകളില്ല.";
+      assignedOrders.textContent =
+        "ഇപ്പോൾ നിങ്ങൾക്ക് Assign ചെയ്ത ഓർഡറുകളില്ല.";
       return;
     }
 
@@ -121,10 +139,12 @@ async function loadAssignedOrders() {
       heading.textContent = "Order: " + orderDoc.id;
 
       const customer = document.createElement("p");
-      customer.textContent = "Customer: " + (order.customerName || order.name || "ലഭ്യമല്ല");
+      customer.textContent =
+        "Customer: " + (order.customerName || order.name || "ലഭ്യമല്ല");
 
       const phone = document.createElement("p");
-      phone.textContent = "Phone: " + (order.phone || order.customerPhone || "ലഭ്യമല്ല");
+      phone.textContent =
+        "Phone: " + (order.phone || order.customerPhone || "ലഭ്യമല്ല");
 
       const address = document.createElement("p");
       address.textContent = "Address: " + (order.address || "ലഭ്യമല്ല");
@@ -137,16 +157,27 @@ async function loadAssignedOrders() {
       const currentStatus = order.status || "placed";
 
       if (currentStatus === "confirmed") {
-        addStatusButton(card, orderDoc.id, "preparing", "Start Preparing");
+        addStatusButton(
+          card,
+          orderDoc.id,
+          "preparing",
+          "Start Preparing"
+        );
       }
 
       if (currentStatus === "preparing") {
-        addStatusButton(card, orderDoc.id, "out_for_delivery", "Start Delivery");
+        addStatusButton(
+          card,
+          orderDoc.id,
+          "out_for_delivery",
+          "Start Delivery"
+        );
       }
 
       if (currentStatus === "out_for_delivery") {
         const note = document.createElement("p");
-        note.textContent = "Delivery നടക്കുന്നു. Customer Delivery OTP പരിശോധിച്ചശേഷം മാത്രമേ Delivered ആക്കാവൂ.";
+        note.textContent =
+          "Delivery നടക്കുന്നു. Customer Delivery OTP പരിശോധിച്ചശേഷം മാത്രമേ Delivered ആക്കാവൂ.";
         note.style.color = "#b45309";
         card.appendChild(note);
       }
@@ -163,6 +194,7 @@ async function loadAssignedOrders() {
 
 function addStatusButton(card, orderId, newStatus, buttonText) {
   const button = document.createElement("button");
+
   button.textContent = buttonText;
   button.style.cssText =
     "background:#16803c;color:white;border:0;padding:11px 16px;border-radius:8px;margin-top:8px;";
@@ -184,6 +216,7 @@ function addStatusButton(card, orderId, newStatus, buttonText) {
     } catch (error) {
       console.error(error);
       alert("Status മാറ്റാൻ കഴിഞ്ഞില്ല: " + error.message);
+
       button.disabled = false;
       button.textContent = buttonText;
     }
@@ -207,10 +240,11 @@ if (signinButton) {
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // onAuthStateChanged will verify approval and load the dashboard.
+
     } catch (error) {
       console.error(error);
       showMessage("Login പരാജയപ്പെട്ടു: " + error.message, true);
+
     } finally {
       signinButton.disabled = false;
     }
@@ -224,6 +258,7 @@ if (signoutButton) {
       currentPartner = null;
       showLogin();
       showMessage("Logout ചെയ്തു.");
+
     } catch (error) {
       showMessage("Logout ചെയ്യാൻ കഴിഞ്ഞില്ല: " + error.message, true);
     }
@@ -243,16 +278,21 @@ onAuthStateChanged(auth, async (user) => {
 
   try {
     showMessage("Delivery Partner അക്കൗണ്ട് പരിശോധിക്കുന്നു...");
+
     await verifyPartner(user);
+
     showDashboard();
     showMessage("Login വിജയിച്ചു. സ്വാഗതം!");
+
     await loadAssignedOrders();
 
   } catch (error) {
     console.error(error);
+
     currentPartner = null;
     showLogin();
     showMessage(error.message, true);
+
     await signOut(auth);
   }
 });
