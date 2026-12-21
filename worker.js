@@ -1,3 +1,4 @@
+
 const FIREBASE_WEB_API_KEY = "AIzaSyDrSE6CH7GAXRi8q_pGYC75m91v4mbAikg";
 
 const corsHeaders = {
@@ -28,7 +29,9 @@ function pemToBytes(pem) {
 }
 
 async function sha256(text) {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
+  );
 }
 
 async function hmacHex(secret, text) {
@@ -39,11 +42,11 @@ async function hmacHex(secret, text) {
     false,
     ["sign"]
   );
-  const sig = new Uint8Array(await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(text)
-  ));
+
+  const sig = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))
+  );
+
   return [...sig].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -55,32 +58,37 @@ async function encryptionKey(secret) {
 async function encryptCode(secret, code) {
   const key = await encryptionKey(secret);
   const iv = crypto.getRandomValues(new Uint8Array(12));
+
   const encrypted = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     key,
     new TextEncoder().encode(code)
   );
+
   return base64url(iv) + "." + base64url(encrypted);
 }
 
 function base64urlToBytes(value) {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/") +
     "=".repeat((4 - value.length % 4) % 4);
+
   return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
 }
 
 async function decryptCode(secret, value) {
   const [ivPart, dataPart] = value.split(".");
   const key = await encryptionKey(secret);
+
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: base64urlToBytes(ivPart) },
     key,
     base64urlToBytes(dataPart)
   );
+
   return new TextDecoder().decode(plain);
 }
 
-async function firebaseUser(idToken, env) {
+async function firebaseUser(idToken) {
   const response = await fetch(
     `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_WEB_API_KEY}`,
     {
@@ -104,8 +112,7 @@ async function firebaseUser(idToken, env) {
 
   return {
     uid: user.localId,
-    email: (user.email || "").toLowerCase(),
-    emailVerified: user.emailVerified === true
+    email: (user.email || "").toLowerCase()
   };
 }
 
@@ -177,29 +184,26 @@ async function firestoreRequest(env, path, options = {}) {
     }
   });
 
-  const text = await response.text();
+  const responseText = await response.text();
   let data = {};
 
   try {
-    data = text ? JSON.parse(text) : {};
+    data = responseText ? JSON.parse(responseText) : {};
   } catch (_) {}
 
   if (!response.ok) {
-    const message =
-      data.error && data.error.message
-        ? data.error.message
-        : "Firebase database request failed.";
-
-    throw new Error(message);
+    throw new Error(
+      data.error?.message || "Firebase database request failed."
+    );
   }
 
   return data;
 }
 
-function field(doc, name) {
-  if (!doc || !doc.fields || !doc.fields[name]) return null;
+function field(document, name) {
+  if (!document?.fields?.[name]) return null;
 
-  const value = doc.fields[name];
+  const value = document.fields[name];
 
   if ("stringValue" in value) return value.stringValue;
   if ("booleanValue" in value) return value.booleanValue;
@@ -236,17 +240,13 @@ async function checkPartner(env, user) {
 
   const savedUid = field(partnerDoc, "uid");
 
-  if (savedUid && savedUid !== user.uid) {
-    throw new Error("This partner account is linked to another login.");
-  }
-
-  if (!savedUid) {
-    throw new Error("Please sign out and sign in again after your partner account is approved.");
+  if (!savedUid || savedUid !== user.uid) {
+    throw new Error("Partner account is not correctly linked to this login.");
   }
 }
 
 async function ensureTable(env) {
-  await env.OTP_DB.prepare(`
+  await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS delivery_otps (
       order_id TEXT PRIMARY KEY,
       customer_uid TEXT NOT NULL,
@@ -262,14 +262,16 @@ async function ensureTable(env) {
 }
 
 async function createDeliveryCode(request, env) {
-  const auth = request.headers.get("Authorization") || "";
-  const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const authorization = request.headers.get("Authorization") || "";
+  const idToken = authorization.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : "";
 
   if (!idToken) {
     return json({ success: false, error: "Please sign in again." }, 401);
   }
 
-  const user = await firebaseUser(idToken, env);
+  const user = await firebaseUser(idToken);
   const body = await request.json().catch(() => ({}));
   const orderId = String(body.orderId || "").trim();
 
@@ -293,15 +295,24 @@ async function createDeliveryCode(request, env) {
     }, 409);
   }
 
+  const partnerUid = field(order, "partnerUid");
+
+  if (!partnerUid) {
+    return json({
+      success: false,
+      error: "No delivery partner is assigned to this order."
+    }, 409);
+  }
+
   await ensureTable(env);
 
   const now = Math.floor(Date.now() / 1000);
 
-  const existing = await env.OTP_DB.prepare(
+  const existing = await env.DB.prepare(
     "SELECT * FROM delivery_otps WHERE order_id = ?"
   ).bind(orderId).first();
 
-  if (existing && existing.used === 1) {
+  if (existing?.used === 1) {
     return json({
       success: false,
       error: "This delivery code has already been used."
@@ -343,14 +354,11 @@ async function createDeliveryCode(request, env) {
     code
   );
 
-  const partnerUid = field(order, "partnerUid") || null;
-  const attempts = existing ? existing.attempts : 0;
-
-  await env.OTP_DB.prepare(`
+  await env.DB.prepare(`
     INSERT INTO delivery_otps
       (order_id, customer_uid, partner_uid, code_hash, encrypted_code,
        created_at, expires_at, attempts, used)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)
     ON CONFLICT(order_id) DO UPDATE SET
       customer_uid = excluded.customer_uid,
       partner_uid = excluded.partner_uid,
@@ -358,7 +366,7 @@ async function createDeliveryCode(request, env) {
       encrypted_code = excluded.encrypted_code,
       created_at = excluded.created_at,
       expires_at = excluded.expires_at,
-      attempts = excluded.attempts,
+      attempts = 0,
       used = 0
   `).bind(
     orderId,
@@ -367,8 +375,7 @@ async function createDeliveryCode(request, env) {
     codeHash,
     encryptedCode,
     now,
-    now + 1800,
-    attempts
+    now + 1800
   ).run();
 
   return json({
@@ -380,14 +387,16 @@ async function createDeliveryCode(request, env) {
 }
 
 async function verifyDeliveryCode(request, env) {
-  const auth = request.headers.get("Authorization") || "";
-  const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const authorization = request.headers.get("Authorization") || "";
+  const idToken = authorization.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : "";
 
   if (!idToken) {
     return json({ success: false, error: "Please sign in again." }, 401);
   }
 
-  const user = await firebaseUser(idToken, env);
+  const user = await firebaseUser(idToken);
   await checkPartner(env, user);
 
   const body = await request.json().catch(() => ({}));
@@ -419,7 +428,7 @@ async function verifyDeliveryCode(request, env) {
 
   await ensureTable(env);
 
-  const record = await env.OTP_DB.prepare(
+  const record = await env.DB.prepare(
     "SELECT * FROM delivery_otps WHERE order_id = ?"
   ).bind(orderId).first();
 
@@ -430,6 +439,13 @@ async function verifyDeliveryCode(request, env) {
       success: false,
       error: "Customer delivery code has not been generated yet."
     }, 404);
+  }
+
+  if (record.partner_uid !== user.uid) {
+    return json({
+      success: false,
+      error: "This code belongs to a different delivery assignment."
+    }, 403);
   }
 
   if (record.used === 1) {
@@ -461,7 +477,7 @@ async function verifyDeliveryCode(request, env) {
   if (submittedHash !== record.code_hash) {
     const nextAttempts = record.attempts + 1;
 
-    await env.OTP_DB.prepare(
+    await env.DB.prepare(
       "UPDATE delivery_otps SET attempts = ? WHERE order_id = ? AND used = 0"
     ).bind(nextAttempts, orderId).run();
 
@@ -474,7 +490,7 @@ async function verifyDeliveryCode(request, env) {
     }, nextAttempts >= 5 ? 423 : 400);
   }
 
-  const claim = await env.OTP_DB.prepare(
+  const claim = await env.DB.prepare(
     "UPDATE delivery_otps SET used = 1 WHERE order_id = ? AND used = 0 AND attempts < 5"
   ).bind(orderId).run();
 
@@ -503,7 +519,7 @@ async function verifyDeliveryCode(request, env) {
       }
     );
   } catch (error) {
-    await env.OTP_DB.prepare(
+    await env.DB.prepare(
       "UPDATE delivery_otps SET used = 0 WHERE order_id = ?"
     ).bind(orderId).run();
 
@@ -530,7 +546,7 @@ export default {
         !env.FIREBASE_PROJECT_ID ||
         !env.FIREBASE_SERVICE_ACCOUNT_JSON ||
         !env.OTP_HMAC_SECRET ||
-        !env.OTP_DB
+        !env.DB
       ) {
         return json({
           success: false,
