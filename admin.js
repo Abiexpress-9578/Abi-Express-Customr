@@ -50,6 +50,117 @@ function setLoginMessage(text, error = false) {
   message("authMsg", text, error);
 }
 
+/* AUTOMATIC MULTILINGUAL PRODUCT SEARCH DICTIONARY */
+
+function normalizeProductName(value) {
+  return String(value || "")
+    .normalize("NFC")
+    .toLocaleLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+const PRODUCT_DICTIONARY = [
+  { en:"tomato", ml:"തക്കാളി", ta:"தக்காளி", aliases:["tomatoes"] },
+  { en:"onion", ml:"സവാള", ta:"வெங்காயம்", aliases:["ഉള്ളി","வெங்காயம்"] },
+  { en:"potato", ml:"ഉരുളക്കിഴങ്ങ്", ta:"உருளைக்கிழங்கு", aliases:["കിഴങ്ങ്"] },
+  { en:"carrot", ml:"കാരറ്റ്", ta:"கேரட்", aliases:[] },
+  { en:"cabbage", ml:"കാബേജ്", ta:"முட்டைக்கோஸ்", aliases:[] },
+  { en:"cauliflower", ml:"കോളിഫ്ലവർ", ta:"காலிஃபிளவர்", aliases:["காலிபிளவர்"] },
+  { en:"brinjal", ml:"വഴുതന", ta:"கத்தரிக்காய்", aliases:["eggplant","aubergine"] },
+  { en:"cucumber", ml:"വെള്ളരിക്ക", ta:"வெள்ளரிக்காய்", aliases:[] },
+  { en:"green chilli", ml:"പച്ചമുളക്", ta:"பச்சை மிளகாய்", aliases:["green chili","chilli"] },
+  { en:"beans", ml:"ബീൻസ്", ta:"பீன்ஸ்", aliases:["bean"] },
+  { en:"beetroot", ml:"ബീറ്റ്റൂട്ട്", ta:"பீட்ரூட்", aliases:["beet"] },
+  { en:"garlic", ml:"വെളുത്തുള്ളി", ta:"பூண்டு", aliases:[] },
+  { en:"ginger", ml:"ഇഞ്ചി", ta:"இஞ்சி", aliases:[] },
+  { en:"lemon", ml:"നാരങ്ങ", ta:"எலுமிச்சை", aliases:["lime"] },
+  { en:"coconut", ml:"തേങ്ങ", ta:"தேங்காய்", aliases:[] },
+  { en:"banana", ml:"വാഴപ്പഴം", ta:"வாழைப்பழம்", aliases:["plantain"] },
+  { en:"apple", ml:"ആപ്പിൾ", ta:"ஆப்பிள்", aliases:[] },
+  { en:"orange", ml:"ഓറഞ്ച്", ta:"ஆரஞ்சு", aliases:[] },
+  { en:"mango", ml:"മാങ്ങ", ta:"மாம்பழம்", aliases:[] },
+  { en:"grapes", ml:"മുന്തിരി", ta:"திராட்சை", aliases:["grape"] },
+  { en:"watermelon", ml:"തണ്ണിമത്തൻ", ta:"தர்பூசணி", aliases:[] },
+  { en:"papaya", ml:"പപ്പായ", ta:"பப்பாளி", aliases:[] },
+  { en:"pineapple", ml:"കൈതച്ചക്ക", ta:"அன்னாசி", aliases:[] },
+  { en:"spinach", ml:"ചീര", ta:"கீரை", aliases:["greens","keerai"] },
+  { en:"coriander", ml:"മല്ലിയില", ta:"கொத்தமல்லி", aliases:["coriander leaves"] },
+  { en:"curry leaves", ml:"കറിവേപ്പില", ta:"கறிவேப்பிலை", aliases:["curry leaf"] },
+  { en:"okra", ml:"വെണ്ടയ്ക്ക", ta:"வெண்டைக்காய்", aliases:["lady finger","ladies finger"] },
+  { en:"drumstick", ml:"മുരിങ്ങക്കായ", ta:"முருங்கைக்காய்", aliases:[] },
+  { en:"radish", ml:"മുള്ളങ്കി", ta:"முள்ளங்கி", aliases:[] },
+  { en:"pumpkin", ml:"മത്തങ്ങ", ta:"பூசணிக்காய்", aliases:[] },
+  { en:"capsicum", ml:"ക്യാപ്സിക്കം", ta:"குடைமிளகாய்", aliases:["bell pepper"] },
+  { en:"peas", ml:"പട്ടാണി", ta:"பட்டாணி", aliases:["green peas"] },
+  { en:"rice", ml:"അരി", ta:"அரிசி", aliases:["raw rice"] },
+  { en:"wheat flour", ml:"ഗോതമ്പ് പൊടി", ta:"கோதுமை மாவு", aliases:["atta"] },
+  { en:"sugar", ml:"പഞ്ചസാര", ta:"சர்க்கரை", aliases:[] },
+  { en:"salt", ml:"ഉപ്പ്", ta:"உப்பு", aliases:[] },
+  { en:"milk", ml:"പാൽ", ta:"பால்", aliases:[] },
+  { en:"curd", ml:"തൈര്", ta:"தயிர்", aliases:["yogurt","yoghurt"] },
+  { en:"butter", ml:"വെണ്ണ", ta:"வெண்ணெய்", aliases:[] },
+  { en:"bread", ml:"ബ്രെഡ്", ta:"ரொட்டி", aliases:[] },
+  { en:"egg", ml:"മുട്ട", ta:"முட்டை", aliases:["eggs"] },
+  { en:"fish", ml:"മീൻ", ta:"மீன்", aliases:[] },
+  { en:"chicken", ml:"കോഴിയിറച്ചി", ta:"கோழி இறைச்சி", aliases:["chicken meat"] },
+  { en:"coconut oil", ml:"വെളിച്ചെണ്ണ", ta:"தேங்காய் எண்ணெய்", aliases:[] },
+  { en:"tea", ml:"ചായ", ta:"தேநீர்", aliases:[] },
+  { en:"coffee", ml:"കാപ്പി", ta:"காபி", aliases:[] },
+  { en:"water", ml:"വെള്ളം", ta:"தண்ணீர்", aliases:[] },
+  { en:"soap", ml:"സോപ്പ്", ta:"சோப்பு", aliases:[] },
+  { en:"detergent", ml:"ഡിറ്റർജന്റ്", ta:"சலவைத் தூள்", aliases:["washing powder"] }
+];
+
+function findProductTranslation(name) {
+  const searchName = normalizeProductName(name);
+
+  return PRODUCT_DICTIONARY.find((item) => {
+    const terms = [
+      item.en, item.ml, item.ta,
+      ...(item.aliases || [])
+    ];
+
+    return terms.some((term) =>
+      normalizeProductName(term) === searchName
+    );
+  });
+}
+
+function buildProductSearchData(name, oldProduct = {}) {
+  const translated = findProductTranslation(name);
+
+  if (!translated) {
+    return {
+      nameEn: oldProduct.nameEn || "",
+      nameMl: oldProduct.nameMl || "",
+      nameTa: oldProduct.nameTa || "",
+      aliases: Array.isArray(oldProduct.aliases) ? oldProduct.aliases : [],
+      searchTerms: [...new Set([
+        name,
+        ...(oldProduct.searchTerms || [])
+      ])],
+      searchLanguageSupport: false
+    };
+  }
+
+  const terms = [
+    translated.en,
+    translated.ml,
+    translated.ta,
+    ...(translated.aliases || [])
+  ];
+
+  return {
+    nameEn: translated.en,
+    nameMl: translated.ml,
+    nameTa: translated.ta,
+    aliases: translated.aliases || [],
+    searchTerms: [...new Set(terms)],
+    searchLanguageSupport: true
+  };
+}
+
 /* OWNER PHONE OTP LOGIN */
 
 function ensurePhoneLoginUI() {
@@ -245,6 +356,7 @@ function renderProducts() {
       <h3>${escapeHTML(p.name)}</h3>
       <p>Category: ${escapeHTML(p.category || "-")}</p>
       <p>Price: ${money(p.price)} | Stock: ${escapeHTML(p.stock ?? 0)} ${escapeHTML(p.unit || "")}</p>
+      <p>Search languages: ${p.searchLanguageSupport ? "English • മലയാളം • தமிழ்" : "Entered name only"}</p>
       <p>${p.active === false ? "Unavailable" : "Available"}</p>
       <button data-edit-product="${escapeHTML(p.id)}">Edit</button>
       <button class="secondary" data-toggle-product="${escapeHTML(p.id)}">
@@ -283,19 +395,42 @@ async function saveProduct() {
     const file = $("pImageFile")?.files?.[0];
     if (file) image = await uploadProductPhoto(file);
 
+    const oldProduct = editingProductId
+      ? cachedProducts.find((item) => item.id === editingProductId) || {}
+      : {};
+
+    const multilingualSearch = buildProductSearchData(name, oldProduct);
+
     const product = {
-      name, category, price, stock, unit, image,
-      active: true, updatedAt: serverTimestamp()
+      name,
+      category,
+      price,
+      stock,
+      unit,
+      image,
+      ...multilingualSearch,
+      active: oldProduct.active === false ? false : true,
+      updatedAt: serverTimestamp()
     };
 
     if (editingProductId) {
       await updateDoc(doc(db, "products", editingProductId), product);
       editingProductId = null;
-      message("productMsg", "Product Update ചെയ്തു.");
+      message(
+        "productMsg",
+        multilingualSearch.searchLanguageSupport
+          ? "Product Update ചെയ്തു. മൂന്ന് ഭാഷകളിലും Search ലഭ്യമാണ്."
+          : "Product Update ചെയ്തു. ഈ പേര് Dictionary-യിൽ ഇല്ല; നൽകിയ പേര് മാത്രം Search ചെയ്യാം."
+      );
     } else {
       product.createdAt = serverTimestamp();
       await addDoc(collection(db, "products"), product);
-      message("productMsg", "പുതിയ Product ചേർത്തു.");
+      message(
+        "productMsg",
+        multilingualSearch.searchLanguageSupport
+          ? "പുതിയ Product ചേർത്തു. English, മലയാളം, தமிழ் Search തയ്യാറായി."
+          : "Product ചേർത്തു. ഈ പേര് Dictionary-യിൽ ഇല്ല; നൽകിയ പേര് മാത്രം Search ചെയ്യാം."
+      );
     }
 
     ["pName", "pCategory", "pPrice", "pStock", "pUnit", "pImage", "pImageFile"]
