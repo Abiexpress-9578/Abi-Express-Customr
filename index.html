@@ -2,501 +2,314 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#1769e8">
-  <title>ABI Express Fresh Delivery</title>
-
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="abi-theme.css">
-
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    :root {
-      --abi-blue: #1769e8;
-      --abi-dark: #12366d;
-      --abi-light: #edf4ff;
-      --abi-green: #159b59;
-      --abi-text: #172b4d;
-      --abi-muted: #718096;
-      --abi-border: #e5eaf2;
-      --abi-white: #ffffff;
-    }
-
-    body {
-      margin: 0;
-      background: #f7f9fc;
-      color: var(--abi-text);
-      font-family: Arial, sans-serif;
-    }
-
-    .abi-header {
-      background: linear-gradient(135deg, #1254bd, #287ff0);
-      color: white;
-      padding: 25px 15px 27px;
-      text-align: center;
-      border-radius: 0 0 25px 25px;
-      box-shadow: 0 5px 18px rgba(23,105,232,.18);
-    }
-
-    .abi-header h1 {
-      margin: 0;
-      font-size: 29px;
-      font-weight: 900;
-      letter-spacing: 1px;
-    }
-
-    .abi-header .brand-subtitle {
-      margin: 5px 0 0;
-      font-size: 13px;
-      font-weight: bold;
-      letter-spacing: 2px;
-    }
-
-    .abi-header .tagline {
-      margin: 13px 0 0;
-      font-size: 19px;
-      font-weight: 900;
-    }
-
-    .abi-header .tagline small {
-      display: block;
-      margin-top: 3px;
-      font-size: 12px;
-      font-weight: normal;
-      letter-spacing: .5px;
-    }
-
-    .container {
-      max-width: 900px;
-      margin: auto;
-      padding: 13px;
-    }
-
-    .section-card {
-      background: var(--abi-white);
-      padding: 18px;
-      margin: 14px 0;
-      border: 1px solid var(--abi-border);
-      border-radius: 18px;
-      box-shadow: 0 3px 15px rgba(24,54,95,.045);
-    }
-
-    .section-card h2 {
-      margin: 0 0 15px;
-      color: var(--abi-dark);
-      font-size: 19px;
-      font-weight: 800;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 14px;
-      margin: 7px 0;
-      border: 1px solid #dce4ef;
-      border-radius: 11px;
-      font-size: 15px;
-      background: #fff;
-      color: var(--abi-text);
-      outline: none;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--abi-blue);
-      box-shadow: 0 0 0 3px rgba(23,105,232,.09);
-    }
-
-    button {
-      cursor: pointer;
-    }
-
-    .abi-button {
-      border: 0;
-      background: var(--abi-blue);
-      color: white;
-      padding: 13px 18px;
-      border-radius: 11px;
-      font-weight: bold;
-      font-size: 15px;
-      margin: 5px 3px 5px 0;
-      box-shadow: 0 3px 8px rgba(23,105,232,.13);
-    }
-
-    .abi-button:hover {
-      background: #1057c7;
-    }
-
-    .abi-button.secondary {
-      background: #eaf1fc;
-      color: var(--abi-dark);
-      box-shadow: none;
-    }
-
-    .abi-button.yellow {
-      background: var(--abi-blue);
-      color: white;
-    }
-
-    .search-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .search-row input {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .voice-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .voice-row select {
-      flex: 1;
-      min-width: 130px;
-    }
-
-    #voiceSearch {
-      background: #eaf1fc;
-      color: var(--abi-blue);
-      box-shadow: none;
-    }
-
-    .message {
-      font-size: 14px;
-      margin-top: 10px;
-      overflow-wrap: anywhere;
-    }
-
-    .error {
-      color: #c62828;
-    }
-
-    .small-note {
-      color: var(--abi-muted);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .section-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .section-title h2 {
-      margin-bottom: 0;
-    }
-
-    #offers, #categories, #products, #myOrders {
-      margin-top: 13px;
-    }
-
-    #cart {
-      margin-top: 10px;
-      line-height: 1.7;
-    }
-
-    #cartTotal {
-      font-size: 21px;
-      font-weight: 900;
-      color: var(--abi-blue);
-      margin: 16px 0;
-    }
-
-    #recaptcha-container {
-      margin: 10px 0;
-    }
-
-    #otpSection {
-      margin-top: 12px;
-    }
-
-    details summary {
-      padding: 10px 0;
-    }
-
-    hr {
-      border: 0;
-      border-top: 1px solid var(--abi-border);
-      margin: 18px 0;
-    }
-
-    .footer {
-      text-align: center;
-      padding: 25px 10px;
-      color: var(--abi-muted);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .footer strong {
-      color: var(--abi-dark);
-      font-size: 15px;
-    }
-
-    @media (max-width: 420px) {
-      .abi-header h1 {
-        font-size: 25px;
-      }
-
-      .search-row {
-        flex-wrap: wrap;
-      }
-
-      .search-row input {
-        flex-basis: 100%;
-      }
-
-      .abi-button {
-        padding: 12px;
-      }
-
-      .section-card {
-        padding: 15px;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABI Express Fresh Delivery</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f3f8f1;color:#173522;
+ font-family:Arial,sans-serif;
+}
+button,input,select,textarea{font:inherit}
+button{
+ border:0;border-radius:12px;padding:12px 17px;
+ background:#12833c;color:white;font-weight:bold;cursor:pointer;
+}
+button:disabled{opacity:.45}
+input,textarea,select{
+ width:100%;padding:13px;border:1px solid #d8e5d8;
+ border-radius:12px;margin:6px 0 12px;background:white;
+}
+header{
+ background:linear-gradient(135deg,#075b2b,#19a34a);
+ color:white;padding:22px 15px 28px;text-align:center;
+ border-radius:0 0 25px 25px;
+}
+.brand{
+ font-size:clamp(34px,9vw,58px);font-weight:1000;
+ letter-spacing:2px;line-height:1.05;
+ text-shadow:3px 4px 0 #06451f,0 5px 12px #003b2580;
+}
+.brand span{color:#ffe45c}
+.subbrand{
+ font-size:19px;font-weight:900;letter-spacing:4px;
+ margin-top:8px;text-shadow:1px 2px 2px #06451f;
+}
+.tagline{
+ display:flex;justify-content:center;gap:22px;
+ flex-wrap:wrap;margin-top:18px;
+}
+.tagline strong{display:block;font-size:22px;letter-spacing:1px}
+.tagline small{display:block;font-size:14px;font-style:italic}
+.hero-art{
+ margin:20px auto 0;max-width:520px;
+ background:linear-gradient(135deg,#eaffd9,#fff5c9);
+ border:4px solid #b9e9a9;border-radius:22px;
+ padding:15px;color:#17652e;
+ box-shadow:0 7px 15px #003b2540;
+}
+.hero-art .characters{font-size:58px;line-height:1.4}
+.hero-art p{margin:4px;font-weight:bold}
+main{max-width:1050px;margin:auto;padding:14px}
+.features{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:8px;margin:12px 0 20px;
+}
+.feature{
+ background:white;border-radius:14px;padding:12px 5px;
+ text-align:center;box-shadow:0 2px 8px #183c2010;
+ font-size:12px;font-weight:bold;
+}
+.feature span{display:block;font-size:25px;margin-bottom:5px}
+.searchbox input{border-radius:30px;padding:16px}
+.search-button{
+ width:100%;margin:8px 0 12px;padding:14px;
+ background:#1266d6;color:white;font-size:16px;
+}
+h2{font-size:21px;margin:22px 0 12px;color:#145b2d}
+.categories{
+ display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.category{
+ background:white;border:1px solid #d9edcf;
+ border-radius:16px;padding:13px 4px;text-align:center;
+ font-weight:bold;font-size:13px;color:#173522;
+ min-width:0;
+}
+.category span{display:block;font-size:32px;margin-bottom:6px}
+.category.active{
+ background:#dff6df;border:2px solid #12833c;
+}
+.panel{
+ background:white;border-radius:18px;padding:16px;
+ margin:14px 0;box-shadow:0 3px 12px #153b1a12;
+}
+.products-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.product{
+ background:white;border:1px solid #e0eadc;
+ border-radius:16px;padding:12px;
+ box-shadow:0 3px 10px #163b1a10;
+}
+.product-photo{
+ height:105px;border-radius:13px;background:#f0f8e9;
+ display:flex;align-items:center;justify-content:center;
+ overflow:hidden;font-size:55px;margin-bottom:9px;
+}
+.product-photo img{width:100%;height:100%;object-fit:cover}
+.product h3{margin:5px 0;font-size:16px}
+.product p{margin:5px 0;color:#617265;font-size:13px}
+.product strong{display:block;margin:9px 0;color:#087a35}
+.product button{width:100%;padding:10px}
+.old-price{
+ color:#888;text-decoration:line-through;font-size:13px;
+ margin-right:6px;
+}
+.offer-price{color:#d62929;font-weight:bold}
+.offer-card{
+ background:linear-gradient(120deg,#fff0c7,#ffe2d7);
+ border:1px solid #ffd39b;border-radius:16px;
+ padding:14px;margin:8px 0;
+}
+.offer-card h3{margin:0 0 7px;color:#a33a13}
+.offer-card p{margin:5px 0;font-size:13px}
+.muted{color:#718074;font-size:13px}
+.cart-row{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:8px;padding:10px 0;border-bottom:1px solid #edf1eb;
+}
+.tiny{padding:5px 10px;margin-left:5px}
+.total{font-size:20px;font-weight:bold;color:#087a35}
+.order{
+ background:#f5faf2;border:1px solid #e0ebdb;
+ padding:13px;border-radius:13px;margin:10px 0;
+}
+.status{
+ display:inline-block;background:#dcf5df;color:#087a35;
+ padding:5px 10px;border-radius:20px;font-size:12px;
+ font-weight:bold;
+}
+.two-col{display:grid;grid-template-columns:1fr;gap:12px}
+.phone-login{
+ background:#f1faef;border:1px solid #d6ebd1;
+ border-radius:14px;padding:13px;margin:12px 0;
+}
+.phone-login h3{margin:2px 0 8px;color:#145b2d}
+.phone-login button{width:100%;margin:4px 0}
+#recaptcha-container{margin:10px 0;overflow:hidden}
+#otpSection[hidden]{display:none}
+.auth-divider{
+ display:flex;align-items:center;gap:10px;
+ color:#718074;font-size:13px;margin:18px 0;
+}
+.auth-divider:before,.auth-divider:after{
+ content:"";height:1px;background:#dce7d9;flex:1;
+}
+footer{
+ background:#087832;color:white;text-align:center;
+ padding:22px 12px;margin-top:25px;border-radius:22px 22px 0 0;
+}
+@media(min-width:700px){
+ .products-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .categories{grid-template-columns:repeat(7,1fr)}
+ .two-col{grid-template-columns:1fr 1fr}
+}
+</style>
 </head>
-
 <body>
+<header>
+ <div class="brand">ABI <span>EXPRESS</span></div>
+ <div class="subbrand">FRESH DELIVERY</div>
 
-  <header class="abi-header">
-    <h1>ABI EXPRESS</h1>
-    <p class="brand-subtitle">FRESH DELIVERY</p>
-    <p class="tagline">
-      Freshness
-      <small>Anytime,</small>
-      Quality
-      <small>Every Time</small>
-    </p>
-  </header>
+ <div class="tagline">
+  <div><strong>FRESHNESS</strong><small>Anytime</small></div>
+  <div><strong>QUALITY</strong><small>Every Time</small></div>
+ </div>
 
-  <main class="container">
+ <div class="hero-art">
+  <div class="characters">🥕 🥬 🧺 🛵</div>
+  <p>Fresh Products • Easy Ordering • Home Delivery</p>
+  <p>Welcome to ABI Express Fresh Delivery!</p>
+ </div>
+</header>
+<main>
+ <div class="features">
+  <div class="feature"><span>🥬</span>FRESH PRODUCTS</div>
+  <div class="feature"><span>🛵</span>FAST DELIVERY</div>
+  <div class="feature"><span>🛡️</span>BEST QUALITY</div>
+  <div class="feature"><span>🎧</span>CUSTOMER CARE</div>
+ </div>
 
-    <!-- Search -->
-    <section class="section-card">
-      <h2>🔎 Search Products</h2>
-
-      <div class="search-row">
-        <input
-          id="search"
-          type="search"
-          placeholder="Search vegetables, fruits, grocery..."
-        >
-      </div>
-
-      <div class="voice-row">
-        <select id="voiceLanguage" aria-label="Voice search language">
-          <option value="ml-IN">Malayalam</option>
-          <option value="ta-IN">Tamil</option>
-          <option value="en-IN">English</option>
-        </select>
-
-        <button type="button" id="voiceSearch" class="abi-button">
-          🎤 Voice Search
-        </button>
-      </div>
-
-      <p id="voiceMessage" class="message" aria-live="polite"></p>
-    </section>
-
-    <!-- Offers -->
-    <section class="section-card">
-      <h2>🎉 Today's Offers</h2>
-      <div id="offers">Loading offers...</div>
-    </section>
-
-    <!-- Categories -->
-    <section class="section-card">
-      <h2>🛍️ Shop by Category</h2>
-      <div id="categories">Loading categories...</div>
-    </section>
-
-    <!-- Products -->
-    <section class="section-card">
-      <h2>🥬 Fresh Products</h2>
-      <div id="products">Loading products...</div>
-    </section>
-
-    <!-- Cart -->
-    <section class="section-card">
-      <h2>🛒 My Cart</h2>
-
-      <div id="cart">Your cart is empty.</div>
-
-      <div id="cartTotal">Total: ₹0.00</div>
-    </section>
-
-    <!-- Customer Login -->
-    <section class="section-card">
-      <h2>📱 Customer Login</h2>
-
-      <p class="small-note">
-        Phone number ഉപയോഗിച്ച് OTP വഴി Login ചെയ്യാം.
-        Email നിർബന്ധമല്ല.
-      </p>
-
-      <label for="phoneLogin">Mobile Number</label>
-      <input
-        id="phoneLogin"
-        type="tel"
-        placeholder="+91 9876543210"
-        autocomplete="tel"
-      >
-
-      <div id="recaptcha-container"></div>
-
-      <button type="button" id="sendOtp" class="abi-button">
-        Send OTP
-      </button>
-
-      <div id="otpSection">
-        <label for="otpCode">Enter OTP</label>
-        <input
-          id="otpCode"
-          type="text"
-          inputmode="numeric"
-          maxlength="6"
-          placeholder="Enter 6-digit OTP"
-          autocomplete="one-time-code"
-        >
-
-        <button type="button" id="verifyOtp" class="abi-button">
-          Verify OTP
-        </button>
-      </div>
-
-      <p id="phoneAuthMsg" class="message" aria-live="polite"></p>
-
-      <hr>
-
-      <details>
-        <summary style="cursor:pointer;font-weight:bold;color:#1769e8;">
-          Optional Email Login
-        </summary>
-
-        <input
-          id="email"
-          type="email"
-          placeholder="Email address"
-          autocomplete="email"
-        >
-
-        <input
-          id="password"
-          type="password"
-          placeholder="Password"
-          autocomplete="current-password"
-        >
-
-        <button type="button" id="signup" class="abi-button">
-          Sign Up
-        </button>
-
-        <button type="button" id="signin" class="abi-button secondary">
-          Email Login
-        </button>
-
-        <p id="authMsg" class="message" aria-live="polite"></p>
-      </details>
-
-      <button type="button" id="signout" class="abi-button secondary">
-        Logout
-      </button>
-    </section>
-
-    <!-- Checkout -->
-    <section class="section-card">
-      <h2>📦 Delivery Details & Checkout</h2>
-
-      <label for="customerName">Customer Name</label>
-      <input
-        id="customerName"
-        type="text"
-        placeholder="Your full name"
-        autocomplete="name"
-      >
-
-      <label for="phone">Mobile Number</label>
-      <input
-        id="phone"
-        type="tel"
-        placeholder="Your mobile number"
-        autocomplete="tel"
-      >
-
-      <label for="address">Delivery Address</label>
-      <textarea
-        id="address"
-        rows="3"
-        placeholder="House name, street, area..."
-        autocomplete="street-address"
-      ></textarea>
-
-      <label for="pincode">PIN Code</label>
-      <input
-        id="pincode"
-        type="text"
-        inputmode="numeric"
-        maxlength="6"
-        placeholder="Enter delivery PIN code"
-        autocomplete="postal-code"
-      >
-
-      <label for="payment">Payment Method</label>
-      <select id="payment">
-        <option value="COD">Cash on Delivery</option>
-        <option value="UPI">UPI</option>
-      </select>
-
-      <button
-        type="button"
-        id="placeOrder"
-        class="abi-button"
-        style="width:100%;padding:15px;"
-      >
-        Place Order
-      </button>
-
-      <p id="orderMsg" class="message" aria-live="polite"></p>
-
-      <p class="small-note">
-        Order സ്ഥിരീകരണം ലഭിക്കുന്നതുവരെ നിങ്ങളുടെ ഓർഡർ status പരിശോധിക്കുക.
-      </p>
-    </section>
-
-    <!-- My Orders -->
-    <section class="section-card">
-      <h2>📋 My Orders</h2>
-      <div id="myOrders">Your orders will appear here.</div>
-    </section>
-
-    <footer class="footer">
-  <div class="abi-brand-logo">
-    <div class="abi-brand-name">ABI EXPRESS</div>
-    <div class="abi-brand-subtitle">FRESH DELIVERY</div>
+ <section class="searchbox">
+  <div style="display:flex;gap:8px;align-items:center">
+   <input id="search" type="search"
+    placeholder="🔍 Search products..."
+    style="flex:1;min-width:0;margin:6px 0">
+   <select id="voiceLanguage"
+    aria-label="Voice search language"
+    style="width:105px;margin:6px 0;padding:12px 5px">
+    <option value="ml-IN">മലയാളം</option>
+    <option value="ta-IN">தமிழ்</option>
+    <option value="en-IN">English</option>
+   </select>
+   <button id="voiceSearch" type="button"
+    aria-label="Voice search"
+    style="padding:13px;font-size:20px">🎤</button>
   </div>
 
-  <p class="abi-slogan">
-    Freshness Anytime, Quality Every Time
-  </p>
+  <button id="searchButton" type="button" class="search-button">
+   🔍 Search
+  </button>
 
-  <p>Thank you for shopping with ABI Express ❤️</p>
-    </footer>
+  <p id="voiceMessage" class="muted"></p>
+  <p id="searchMessage" class="muted" aria-live="polite"></p>
+ </section>
 
-  </main>
+ <h2>🛍️ Shop by Category</h2>
+ <section id="categories" class="categories">
+  <p class="muted">Loading categories...</p>
+ </section>
 
-  <script type="module" src="customer.js"></script>
+ <h2>🎉 Special Offers</h2>
+ <section id="offers">
+  <p class="muted">Loading offers...</p>
+ </section>
 
+ <h2>🌟 Fresh Products</h2>
+ <section id="products" class="products-grid">
+  <p>Loading products...</p>
+ </section>
+
+ <div class="two-col">
+  <section class="panel">
+   <h2>🛒 My Shopping Cart</h2>
+   <div id="cart"><p class="muted">Cart is empty.</p></div>
+   <hr>
+   <div class="cart-row">
+    <strong>Total</strong>
+    <span id="cartTotal" class="total">₹0</span>
+   </div>
+  </section>
+
+  <section class="panel">
+   <h2>👤 Customer Account</h2>
+   <p class="muted">Sign in or create your account to order.</p>
+   <div class="phone-login">
+    <h3>📱 Login with Mobile Number</h3>
+    <p class="muted">Enter your mobile number to receive a 6-digit OTP.</p>
+
+    <input id="phoneLogin" type="tel"
+     inputmode="tel"
+     autocomplete="tel"
+     placeholder="Mobile number (10 digits)">
+
+    <div id="recaptcha-container"></div>
+
+    <button id="sendOtp" type="button">Send OTP</button>
+    <div id="otpSection" hidden>
+     <input id="otpCode" type="text"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      maxlength="6"
+      placeholder="Enter 6-digit OTP">
+     <button id="verifyOtp" type="button">Verify OTP & Login</button>
+    </div>
+
+    <p id="phoneAuthMsg" class="muted" aria-live="polite"></p>
+   </div>
+
+   <div class="auth-divider">OR LOGIN WITH EMAIL</div>
+   <input id="email" type="email" placeholder="Email address (optional)">
+   <input id="password" type="password" placeholder="Password">
+   <button id="signup">Sign Up</button>
+   <button id="signin">Login</button>
+   <button id="signout" style="background:#68776c">Sign Out</button>
+   <p id="authMsg" class="muted">Please sign in.</p>
+  </section>
+ </div>
+
+ <section class="panel">
+  <h2>🚚 Delivery Details</h2>
+  <input id="customerName" placeholder="Your full name">
+  <input id="phone" type="tel" placeholder="Mobile number">
+  <textarea id="address" rows="3"
+   placeholder="Full delivery address"></textarea>
+  <input id="pincode" placeholder="PIN code">
+  <label for="payment"><strong>Payment Method</strong></label>
+  <select id="payment">
+   <option value="COD">Cash on Delivery</option>
+   <option value="UPI">UPI</option>
+  </select>
+  <button id="placeOrder" style="width:100%;padding:15px">
+   Place My Order
+  </button>
+  <p id="orderMsg"></p>
+ </section>
+
+ <section class="panel">
+  <h2>📦 My Orders</h2>
+  <div id="myOrders">
+   <p class="muted">Sign in to view your orders.</p>
+  </div>
+ </section>
+
+ <section class="panel" style="text-align:center">
+  <h2>💚 Thank You for Choosing ABI Express!</h2>
+  <p>Freshness Anytime. Quality Every Time.</p>
+  <p class="muted">Your trusted neighbourhood fresh delivery store.</p>
+ </section>
+</main>
+
+<footer>
+ <h2 style="color:white;margin:0">ABI EXPRESS</h2>
+ <strong>FRESH DELIVERY</strong>
+ <p>FRESHNESS Anytime • QUALITY Every Time</p>
+ <small>© ABI Express Fresh Delivery</small>
+</footer>
+
+<script type="module" src="customer.js"></script>
 </body>
 </html>
