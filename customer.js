@@ -1,3 +1,4 @@
+
 import {
   auth,
   db,
@@ -26,14 +27,21 @@ let cart = [];
 let confirmationResult = null;
 let recaptchaVerifier = null;
 let selectedCategory = "all";
+let ordersLoading = false;
 
-const UPI_MERCHANT_VPA = ""; // Payment setup വേണം
+const UPI_MERCHANT_VPA = "";
 const UPI_MERCHANT_NAME = "ABI Express Fresh Delivery";
+
+const DELIVERY_WORKER_URL =
+  "https://yellow-hat-1f0d.abiexpressfreshdelivery.workers.dev";
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[c]);
 }
 
@@ -74,8 +82,10 @@ function setLanguage(lang) {
 }
 
 function getTotal() {
-  return cart.reduce((sum, item) =>
-    sum + Number(item.price) * item.quantity, 0);
+  return cart.reduce(
+    (sum, item) => sum + Number(item.price) * item.quantity,
+    0
+  );
 }
 
 /* PRODUCTS */
@@ -86,6 +96,7 @@ async function loadProducts() {
 
   try {
     const snap = await getDocs(collection(db, "products"));
+
     productsList = snap.docs.map(d => ({
       id: d.id,
       ...d.data()
@@ -115,8 +126,10 @@ function renderProducts() {
     const searchable = [
       p.name, p.nameMl, p.nameTa, p.nameEn,
       p.category, p.categoryMl, p.categoryTa,
-      p.categoryEn, ...(p.aliases || []),
-      ...(p.searchTerms || []), ...(p.keywords || [])
+      p.categoryEn,
+      ...(p.aliases || []),
+      ...(p.searchTerms || []),
+      ...(p.keywords || [])
     ].join(" ").toLowerCase();
 
     return categoryMatch && searchable.includes(searchText);
@@ -129,7 +142,11 @@ function renderProducts() {
 
   area.innerHTML = filtered.map(p => `
     <div class="product-card">
-      ${p.image ? `<img src="${safe(p.image)}" alt="${safe(productName(p))}" style="width:100%;max-height:150px;object-fit:contain;">` : ""}
+      ${p.image ? `
+        <img src="${safe(p.image)}"
+          alt="${safe(productName(p))}"
+          style="width:100%;max-height:150px;object-fit:contain;">
+      ` : ""}
       <h3>${safe(productName(p))}</h3>
       <p>${money(p.price)} / ${safe(p.unit || "item")}</p>
       <p>${Number(p.stock || 0) > 0 ? "In Stock" : "Out of Stock"}</p>
@@ -195,25 +212,33 @@ function renderCart() {
       `).join("");
 
       area.querySelectorAll("[data-minus]").forEach(b =>
-        b.addEventListener("click", () => changeQuantity(b.dataset.minus, -1)));
+        b.addEventListener("click", () =>
+          changeQuantity(b.dataset.minus, -1)
+        )
+      );
 
       area.querySelectorAll("[data-plus]").forEach(b =>
-        b.addEventListener("click", () => changeQuantity(b.dataset.plus, 1)));
+        b.addEventListener("click", () =>
+          changeQuantity(b.dataset.plus, 1)
+        )
+      );
 
       area.querySelectorAll("[data-remove]").forEach(b =>
         b.addEventListener("click", () => {
           cart = cart.filter(i => i.id !== b.dataset.remove);
           renderCart();
-        }));
+        })
+      );
     }
   }
 
-  if (total) total.textContent = money(getTotal());
+  if (total) total.textContent = "Total: " + money(getTotal());
 }
 
 function changeQuantity(id, amount) {
   const item = cart.find(i => i.id === id);
   const product = productsList.find(p => p.id === id);
+
   if (!item) return;
 
   const next = item.quantity + amount;
@@ -234,10 +259,12 @@ function changeQuantity(id, amount) {
 async function loadCategories() {
   try {
     const snap = await getDocs(collection(db, "categories"));
+
     categoriesList = snap.docs.map(d => ({
       id: d.id,
       ...d.data()
     }));
+
     renderCategories();
   } catch (error) {
     console.error(error);
@@ -326,7 +353,9 @@ function startVoiceSearch(lang = "en-IN") {
     renderProducts();
   };
 
-  recognition.onerror = () => alert("Voice Search പ്രവർത്തിച്ചില്ല.");
+  recognition.onerror = () =>
+    alert("Voice Search പ്രവർത്തിച്ചില്ല.");
+
   recognition.start();
 }
 
@@ -364,10 +393,13 @@ $("sendOtp")?.addEventListener("click", async () => {
     );
 
     if ($("otpSection")) $("otpSection").hidden = false;
+
     message("phoneAuthMsg", "OTP അയച്ചു. OTP നൽകുക.");
+
   } catch (error) {
     console.error(error);
     message("phoneAuthMsg", "OTP അയക്കാൻ കഴിഞ്ഞില്ല: " + error.message, true);
+
     recaptchaVerifier?.clear();
     recaptchaVerifier = null;
   }
@@ -399,6 +431,7 @@ $("signup")?.addEventListener("click", async () => {
       $("email")?.value.trim(),
       $("password")?.value
     );
+
     message("authMsg", "Account സൃഷ്ടിച്ചു.");
   } catch (error) {
     message("authMsg", error.message, true);
@@ -412,6 +445,7 @@ $("signin")?.addEventListener("click", async () => {
       $("email")?.value.trim(),
       $("password")?.value
     );
+
     message("authMsg", "Login വിജയിച്ചു.");
   } catch (error) {
     message("authMsg", error.message, true);
@@ -423,6 +457,49 @@ $("signout")?.addEventListener("click", async () => {
   currentUser = null;
   message("authMsg", "Logout ചെയ്തു.");
 });
+
+/* DELIVERY OTP API */
+
+async function createCustomerDeliveryCode(orderId) {
+  if (!currentUser) {
+    throw new Error("ദയവായി വീണ്ടും Login ചെയ്യുക.");
+  }
+
+  const idToken = await currentUser.getIdToken();
+
+  const response = await fetch(
+    DELIVERY_WORKER_URL + "/create-delivery-code",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + idToken
+      },
+      body: JSON.stringify({ orderId })
+    }
+  );
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok || data.success !== true) {
+    throw new Error(data.error || "Delivery Code ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.");
+  }
+
+  return data;
+}
+
+function formatExpiry(expiresAt) {
+  if (!expiresAt) return "";
+
+  const date = new Date(Number(expiresAt) * 1000);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+}
 
 /* AUTH STATE */
 
@@ -436,6 +513,9 @@ onAuthStateChanged(auth, user => {
   if (user) {
     message("authMsg", "Login വിജയിച്ചു.");
     loadMyOrders();
+  } else {
+    const area = $("myOrders");
+    if (area) area.textContent = "Login ചെയ്താൽ നിങ്ങളുടെ Orders കാണാം.";
   }
 });
 
@@ -444,7 +524,10 @@ onAuthStateChanged(auth, user => {
 async function validateServicePin(pin) {
   try {
     const snap = await getDocs(
-      query(collection(db, "serviceAreas"), where("active", "==", true))
+      query(
+        collection(db, "serviceAreas"),
+        where("active", "==", true)
+      )
     );
 
     if (snap.empty) return true;
@@ -453,6 +536,7 @@ async function validateServicePin(pin) {
       const data = d.data();
       return String(data.pincode || data.pinCode || "") === String(pin);
     });
+
   } catch (error) {
     console.error(error);
     throw new Error("Service PIN പരിശോധിക്കാൻ കഴിഞ്ഞില്ല.");
@@ -492,7 +576,9 @@ $("placeOrder")?.addEventListener("click", async () => {
     }
 
     if (payment === "UPI" && !UPI_MERCHANT_VPA) {
-      throw new Error("UPI Merchant Payment ഇപ്പോഴും configure ചെയ്തിട്ടില്ല. COD തിരഞ്ഞെടുക്കുക.");
+      throw new Error(
+        "UPI Merchant Payment ഇപ്പോഴും configure ചെയ്തിട്ടില്ല. COD തിരഞ്ഞെടുക്കുക."
+      );
     }
 
     const orderItems = cart.map(item => ({
@@ -511,7 +597,9 @@ $("placeOrder")?.addEventListener("click", async () => {
       address,
       pincode,
       payment,
-      paymentStatus: payment === "COD" ? "pending_collection" : "pending",
+      paymentStatus: payment === "COD"
+        ? "pending_collection"
+        : "pending",
       items: orderItems,
       total: getTotal(),
       status: "placed",
@@ -526,22 +614,26 @@ $("placeOrder")?.addEventListener("click", async () => {
     renderCart();
 
     message("orderMsg", "Order വിജയകരമായി നൽകി. Order ID: " + orderRef.id);
+
     await loadMyOrders();
 
   } catch (error) {
     console.error(error);
     message("orderMsg", error.message, true);
+
   } finally {
     button.disabled = false;
   }
 });
 
-/* MY ORDERS */
+/* MY ORDERS + DELIVERY CODE */
 
 async function loadMyOrders() {
   const area = $("myOrders");
-  if (!area || !currentUser) return;
 
+  if (!area || !currentUser || ordersLoading) return;
+
+  ordersLoading = true;
   area.textContent = "Orders പരിശോധിക്കുന്നു...";
 
   try {
@@ -557,28 +649,130 @@ async function loadMyOrders() {
       return;
     }
 
-    area.innerHTML = snap.docs.map(d => {
+    const orderCards = [];
+
+    for (const d of snap.docs) {
       const order = d.data();
 
-      return `
-        <div class="order-card">
+      let deliveryCodeHtml = "";
+
+      if (order.status === "out_for_delivery") {
+        try {
+          const result = await createCustomerDeliveryCode(d.id);
+          const expiry = formatExpiry(result.expiresAt);
+
+          deliveryCodeHtml = `
+            <div style="
+              margin-top:14px;
+              padding:15px;
+              background:#eaf3ff;
+              border:2px solid #1769e8;
+              border-radius:12px;
+              text-align:center;
+            ">
+              <p style="margin:0;color:#12366d;font-weight:bold;">
+                🔐 Your Delivery Code
+              </p>
+              <div style="
+                font-size:34px;
+                font-weight:900;
+                letter-spacing:9px;
+                color:#1769e8;
+                margin:10px 0;
+              ">${safe(result.code)}</div>
+              <p style="margin:5px 0;color:#12366d;">
+                ഈ 4 അക്ക Code Delivery Partner-നോട് പറയുക.
+              </p>
+              <p style="margin:5px 0;font-size:12px;color:#52647d;">
+                Expires: ${safe(expiry)}
+              </p>
+              <p style="margin:5px 0;font-size:12px;color:#52647d;">
+                Code മറ്റാരുമായും പങ്കിടരുത്.
+              </p>
+            </div>
+          `;
+
+        } catch (error) {
+          console.error("Delivery code error:", error);
+
+          deliveryCodeHtml = `
+            <div style="
+              margin-top:12px;
+              padding:12px;
+              background:#fff4e5;
+              border-radius:10px;
+              color:#9a5700;
+            ">
+              <strong>Delivery Code ഇപ്പോൾ ലഭ്യമല്ല.</strong>
+              <p style="margin:5px 0;">
+                ${safe(error.message)}
+              </p>
+              <button type="button" data-refresh-orders>
+                Refresh Orders
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      orderCards.push(`
+        <div class="order-card"
+          style="
+            background:white;
+            border:1px solid #e5eaf2;
+            border-radius:14px;
+            padding:15px;
+            margin:12px 0;
+            overflow-wrap:anywhere;
+          ">
           <h3>Order: ${safe(d.id)}</h3>
-          <p>Status: ${safe(order.status || "placed")}</p>
+          <p>Status: <strong>${safe(order.status || "placed")}</strong></p>
           <p>Payment: ${safe(order.payment || "COD")}</p>
           <p>Total: ${money(order.total)}</p>
           <p>Address: ${safe(order.address || "")}</p>
           <p>Items: ${(order.items || []).map(i =>
             safe(i.name) + " × " + Number(i.quantity || 0)
           ).join(", ")}</p>
+          ${deliveryCodeHtml}
         </div>
-      `;
-    }).join("");
+      `);
+    }
+
+    area.innerHTML = orderCards.join("") + `
+      <button type="button" data-refresh-orders
+        style="
+          background:#1769e8;
+          color:white;
+          border:0;
+          border-radius:9px;
+          padding:12px 18px;
+          font-weight:bold;
+          margin:10px 0;
+        ">
+        Refresh My Orders
+      </button>
+    `;
+
+    area.querySelectorAll("[data-refresh-orders]").forEach(button => {
+      button.addEventListener("click", () => loadMyOrders());
+    });
 
   } catch (error) {
     console.error(error);
-    area.textContent = "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.";
+    area.textContent = "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + error.message;
+
+  } finally {
+    ordersLoading = false;
   }
 }
+
+/* AUTOMATIC ORDER REFRESH */
+
+setInterval(() => {
+  if (currentUser && !document.hidden) {
+    loadMyOrders();
+  }
+}, 30000);
 
 /* INITIAL LOAD */
 
