@@ -29,6 +29,9 @@ let recaptchaVerifier = null;
 let selectedCategory = "all";
 let ordersLoading = false;
 
+/* SEARCH STATE */
+let activeSearchQuery = "";
+
 const UPI_MERCHANT_VPA = "";
 const UPI_MERCHANT_NAME = "ABI Express Fresh Delivery";
 
@@ -58,6 +61,14 @@ function message(id, text, error = false) {
 
 function language() {
   return localStorage.getItem("abiLanguage") || "en";
+}
+
+function normalizeSearch(value) {
+  return String(value ?? "")
+    .normalize("NFC")
+    .toLocaleLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function productName(p) {
@@ -113,7 +124,7 @@ function renderProducts() {
   const area = $("products");
   if (!area) return;
 
-  const searchText = ($("search")?.value || "").trim().toLowerCase();
+  const searchText = normalizeSearch(activeSearchQuery);
 
   const filtered = productsList.filter(p => {
     const categoryMatch =
@@ -123,16 +134,26 @@ function renderProducts() {
       p.categoryTa === selectedCategory ||
       p.categoryEn === selectedCategory;
 
-    const searchable = [
-      p.name, p.nameMl, p.nameTa, p.nameEn,
-      p.category, p.categoryMl, p.categoryTa,
+    const searchFields = [
+      p.name,
+      p.nameMl,
+      p.nameTa,
+      p.nameEn,
+      p.category,
+      p.categoryMl,
+      p.categoryTa,
       p.categoryEn,
-      ...(p.aliases || []),
-      ...(p.searchTerms || []),
-      ...(p.keywords || [])
-    ].join(" ").toLowerCase();
+      ...(Array.isArray(p.aliases) ? p.aliases : []),
+      ...(Array.isArray(p.searchTerms) ? p.searchTerms : []),
+      ...(Array.isArray(p.keywords) ? p.keywords : [])
+    ];
 
-    return categoryMatch && searchable.includes(searchText);
+    const searchable = normalizeSearch(searchFields.join(" "));
+
+    const searchMatch =
+      !searchText || searchable.includes(searchText);
+
+    return categoryMatch && searchMatch;
   });
 
   if (!filtered.length) {
@@ -328,11 +349,26 @@ async function loadOffers() {
   }
 }
 
-/* SEARCH */
+/* MANUAL SEARCH */
 
-$("search")?.addEventListener("input", renderProducts);
+function performSearch() {
+  activeSearchQuery = $("search")?.value || "";
+  renderProducts();
+}
 
-/* VOICE SEARCH */
+$("searchButton")?.addEventListener("click", performSearch);
+
+$("search")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    performSearch();
+  }
+});
+
+/* VOICE SEARCH
+   Voice only fills the search box.
+   It does NOT automatically search.
+*/
 
 function startVoiceSearch(lang = "en-IN") {
   const SpeechRecognition =
@@ -346,15 +382,24 @@ function startVoiceSearch(lang = "en-IN") {
   const recognition = new SpeechRecognition();
   recognition.lang = lang;
   recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
 
   recognition.onresult = event => {
-    const text = event.results[0][0].transcript;
-    if ($("search")) $("search").value = text;
-    renderProducts();
+    const recognizedText = event.results[0][0].transcript;
+
+    if ($("search")) {
+      $("search").value = recognizedText;
+    }
+
+    message(
+      "voiceMessage",
+      "വാക്കുകൾ Search ബോക്സിൽ ലഭിച്ചു. പരിശോധിച്ച് Search അമർത്തുക."
+    );
   };
 
-  recognition.onerror = () =>
-    alert("Voice Search പ്രവർത്തിച്ചില്ല.");
+  recognition.onerror = () => {
+    message("voiceMessage", "Voice Search പ്രവർത്തിച്ചില്ല.", true);
+  };
 
   recognition.start();
 }
