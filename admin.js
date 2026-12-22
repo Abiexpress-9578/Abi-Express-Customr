@@ -13,6 +13,9 @@ import {
 const CLOUDINARY_CLOUD = "fpceyhyj";
 const CLOUDINARY_PRESET = "abi_express_products";
 
+const TRANSLATION_WORKER_URL =
+  "https://abi-express-translation.abiexpressfreshdelivery.workers.dev";
+
 const $ = (id) => document.getElementById(id);
 
 let currentUser = null;
@@ -50,7 +53,52 @@ function setLoginMessage(text, error = false) {
   message("authMsg", text, error);
 }
 
-/* AUTOMATIC MULTILINGUAL PRODUCT SEARCH DICTIONARY */
+/* AUTOMATIC MULTILINGUAL TRANSLATION */
+
+async function translateProductName(name) {
+  requireOwner();
+
+  if (!currentUser) {
+    throw new Error("Owner Login ആവശ്യമാണ്.");
+  }
+
+  const idToken = await currentUser.getIdToken();
+
+  const response = await fetch(TRANSLATION_WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + idToken
+    },
+    body: JSON.stringify({ name })
+  });
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Translation Worker-ൽ നിന്ന് ശരിയായ മറുപടി ലഭിച്ചില്ല.");
+  }
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "Product Translation പരാജയപ്പെട്ടു."
+    );
+  }
+
+  const nameMl = String(result.nameMl || "").trim();
+  const nameTa = String(result.nameTa || "").trim();
+  const nameEn = String(result.nameEn || "").trim();
+
+  if (!nameMl || !nameTa || !nameEn) {
+    throw new Error("മൂന്ന് ഭാഷകളിലെയും Translation ലഭിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക.");
+  }
+
+  return { nameMl, nameTa, nameEn };
+}
+
+/* PRODUCT SEARCH DICTIONARY - EXTRA ALIASES */
 
 function normalizeProductName(value) {
   return String(value || "")
@@ -62,7 +110,7 @@ function normalizeProductName(value) {
 
 const PRODUCT_DICTIONARY = [
   { en:"tomato", ml:"തക്കാളി", ta:"தக்காளி", aliases:["tomatoes"] },
-  { en:"onion", ml:"സവാള", ta:"வெங்காயம்", aliases:["ഉള്ളി","வெங்காயம்"] },
+  { en:"onion", ml:"സവാള", ta:"வெங்காயம்", aliases:["ഉള്ളി"] },
   { en:"potato", ml:"ഉരുളക്കിഴങ്ങ്", ta:"உருளைக்கிழங்கு", aliases:["കിഴങ്ങ്"] },
   { en:"carrot", ml:"കാരറ്റ്", ta:"கேரட்", aliases:[] },
   { en:"cabbage", ml:"കാബേജ്", ta:"முட்டைக்கோஸ்", aliases:[] },
@@ -127,36 +175,34 @@ function findProductTranslation(name) {
   });
 }
 
-function buildProductSearchData(name, oldProduct = {}) {
-  const translated = findProductTranslation(name);
+function buildProductSearchData(name, translatedNames, oldProduct = {}) {
+  const dictionaryItem = findProductTranslation(name);
 
-  if (!translated) {
-    return {
-      nameEn: oldProduct.nameEn || "",
-      nameMl: oldProduct.nameMl || "",
-      nameTa: oldProduct.nameTa || "",
-      aliases: Array.isArray(oldProduct.aliases) ? oldProduct.aliases : [],
-      searchTerms: [...new Set([
-        name,
-        ...(oldProduct.searchTerms || [])
-      ])],
-      searchLanguageSupport: false
-    };
-  }
+  const aliases = [
+    ...(dictionaryItem?.aliases || []),
+    ...(oldProduct.aliases || [])
+  ];
 
-  const terms = [
-    translated.en,
-    translated.ml,
-    translated.ta,
-    ...(translated.aliases || [])
+  const allTerms = [
+    name,
+    translatedNames.nameEn,
+    translatedNames.nameMl,
+    translatedNames.nameTa,
+    ...(dictionaryItem ? [
+      dictionaryItem.en,
+      dictionaryItem.ml,
+      dictionaryItem.ta
+    ] : []),
+    ...aliases,
+    ...(oldProduct.searchTerms || [])
   ];
 
   return {
-    nameEn: translated.en,
-    nameMl: translated.ml,
-    nameTa: translated.ta,
-    aliases: translated.aliases || [],
-    searchTerms: [...new Set(terms)],
+    nameEn: translatedNames.nameEn,
+    nameMl: translatedNames.nameMl,
+    nameTa: translatedNames.nameTa,
+    aliases: [...new Set(aliases)],
+    searchTerms: [...new Set(allTerms.filter(Boolean))],
     searchLanguageSupport: true
   };
 }
@@ -379,27 +425,43 @@ function updateCategoryOptions() {
 async function saveProduct() {
   try {
     requireOwner();
+
     const name = $("pName")?.value.trim();
     const category = $("pCategory")?.value.trim();
     const price = Number($("pPrice")?.value);
     const stock = Number($("pStock")?.value);
     const unit = $("pUnit")?.value.trim();
 
-    if (!name || !category || !unit) throw new Error("Product Name, Category, Unit നൽകുക.");
-    if (!Number.isFinite(price) || price < 0 || !Number.isFinite(stock) || stock < 0) {
+    if (!name || !category || !unit) {
+      throw new Error("Product Name, Category, Unit നൽകുക.");
+    }
+
+    if (!Number.isFinite(price) || price < 0 ||
+        !Number.isFinite(stock) || stock < 0) {
       throw new Error("ശരിയായ Price, Stock നൽകുക.");
     }
 
-    message("productMsg", "Product Save ചെയ്യുന്നു...");
+    message("productMsg", "Product പേരുകൾ മൂന്ന് ഭാഷകളിലേക്ക് വിവർത്തനം ചെയ്യുന്നു...");
+
+    const translatedNames = await translateProductName(name);
+
     let image = $("pImage")?.value.trim() || "";
     const file = $("pImageFile")?.files?.[0];
-    if (file) image = await uploadProductPhoto(file);
+
+    if (file) {
+      message("productMsg", "Product Photo Upload ചെയ്യുന്നു...");
+      image = await uploadProductPhoto(file);
+    }
 
     const oldProduct = editingProductId
       ? cachedProducts.find((item) => item.id === editingProductId) || {}
       : {};
 
-    const multilingualSearch = buildProductSearchData(name, oldProduct);
+    const multilingualSearch = buildProductSearchData(
+      name,
+      translatedNames,
+      oldProduct
+    );
 
     const product = {
       name,
@@ -418,25 +480,28 @@ async function saveProduct() {
       editingProductId = null;
       message(
         "productMsg",
-        multilingualSearch.searchLanguageSupport
-          ? "Product Update ചെയ്തു. മൂന്ന് ഭാഷകളിലും Search ലഭ്യമാണ്."
-          : "Product Update ചെയ്തു. ഈ പേര് Dictionary-യിൽ ഇല്ല; നൽകിയ പേര് മാത്രം Search ചെയ്യാം."
+        "Product Update ചെയ്തു. മലയാളം, தமிழ், English പേരുകൾ സേവ് ചെയ്തു."
       );
     } else {
       product.createdAt = serverTimestamp();
       await addDoc(collection(db, "products"), product);
       message(
         "productMsg",
-        multilingualSearch.searchLanguageSupport
-          ? "പുതിയ Product ചേർത്തു. English, മലയാളം, தமிழ் Search തയ്യാറായി."
-          : "Product ചേർത്തു. ഈ പേര് Dictionary-യിൽ ഇല്ല; നൽകിയ പേര് മാത്രം Search ചെയ്യാം."
+        "പുതിയ Product ചേർത്തു. മൂന്ന് ഭാഷകളിലെയും പേരുകൾ സേവ് ചെയ്തു."
       );
     }
 
-    ["pName", "pCategory", "pPrice", "pStock", "pUnit", "pImage", "pImageFile"]
-      .forEach((id) => { if ($(id)) $(id).value = ""; });
+    [
+      "pName", "pCategory", "pPrice", "pStock",
+      "pUnit", "pImage", "pImageFile"
+    ].forEach((id) => {
+      if ($(id)) $(id).value = "";
+    });
+
     if ($("imagePreview")) $("imagePreview").innerHTML = "";
+
     await loadProducts();
+
   } catch (error) {
     message("productMsg", error.message, true);
   }
@@ -452,12 +517,14 @@ function editProduct(id) {
   $("pStock").value = p.stock ?? "";
   $("pUnit").value = p.unit || "";
   $("pImage").value = p.image || "";
+
   if ($("imagePreview")) {
     $("imagePreview").innerHTML = p.image
       ? `<img src="${escapeHTML(p.image)}" alt="Product"
           style="width:100%;max-height:190px;object-fit:contain">`
       : "";
   }
+
   $("adminProductsSection")?.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -470,7 +537,9 @@ async function toggleProduct(id) {
       active: p.active === false, updatedAt: serverTimestamp()
     });
     await loadProducts();
-  } catch (error) { message("productMsg", error.message, true); }
+  } catch (error) {
+    message("productMsg", error.message, true);
+  }
 }
 
 async function deleteProduct(id) {
@@ -480,7 +549,9 @@ async function deleteProduct(id) {
     await deleteDoc(doc(db, "products", id));
     await loadProducts();
     message("productMsg", "Product Delete ചെയ്തു.");
-  } catch (error) { message("productMsg", error.message, true); }
+  } catch (error) {
+    message("productMsg", error.message, true);
+  }
 }
 
 /* CATEGORY MANAGEMENT */
@@ -500,6 +571,7 @@ function renderCategories() {
     container.innerHTML = "<p>Categories ഒന്നും ചേർത്തിട്ടില്ല.</p>";
     return;
   }
+
   container.innerHTML = cachedCategories.map((c) => `
     <div class="item-card">
       <strong>${escapeHTML(c.icon || "📦")} ${escapeHTML(c.name)}</strong>
@@ -518,17 +590,25 @@ async function addCategory() {
     const name = $("categoryName")?.value.trim();
     const icon = $("categoryIcon")?.value.trim() || "📦";
     if (!name) throw new Error("Category Name നൽകുക.");
-    if (cachedCategories.some((c) => c.name?.toLowerCase() === name.toLowerCase())) {
+
+    if (cachedCategories.some((c) =>
+      c.name?.toLowerCase() === name.toLowerCase()
+    )) {
       throw new Error("ഈ Category ഇതിനകം നിലവിലുണ്ട്.");
     }
+
     await addDoc(collection(db, "categories"), {
       name, icon, active: true, createdAt: serverTimestamp()
     });
+
     $("categoryName").value = "";
     $("categoryIcon").value = "";
     message("categoryMsg", "Category ചേർത്തു.");
     await loadCategories();
-  } catch (error) { message("categoryMsg", error.message, true); }
+
+  } catch (error) {
+    message("categoryMsg", error.message, true);
+  }
 }
 
 async function toggleCategory(id) {
@@ -540,7 +620,9 @@ async function toggleCategory(id) {
       active: c.active === false, updatedAt: serverTimestamp()
     });
     await loadCategories();
-  } catch (error) { message("categoryMsg", error.message, true); }
+  } catch (error) {
+    message("categoryMsg", error.message, true);
+  }
 }
 
 async function deleteCategory(id) {
@@ -550,7 +632,9 @@ async function deleteCategory(id) {
     await deleteDoc(doc(db, "categories", id));
     await loadCategories();
     message("categoryMsg", "Category Delete ചെയ്തു.");
-  } catch (error) { message("categoryMsg", error.message, true); }
+  } catch (error) {
+    message("categoryMsg", error.message, true);
+  }
 }
 
 /* OFFER MANAGEMENT */
@@ -569,6 +653,7 @@ function renderOffers() {
     container.innerHTML = "<p>Offers ഒന്നും നിലവിലില്ല.</p>";
     return;
   }
+
   container.innerHTML = cachedOffers.map((o) => `
     <div class="item-card">
       <h3>${escapeHTML(o.name)}</h3>
@@ -597,8 +682,12 @@ async function saveOffer() {
     const active = $("offerActive")?.checked === true;
 
     if (!name) throw new Error("Offer Name നൽകുക.");
-    if (!Number.isFinite(value) || value < 0) throw new Error("ശരിയായ Offer Value നൽകുക.");
-    if (scope !== "all" && !target) throw new Error("Target Category / Product നൽകുക.");
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error("ശരിയായ Offer Value നൽകുക.");
+    }
+    if (scope !== "all" && !target) {
+      throw new Error("Target Category / Product നൽകുക.");
+    }
     if (start && end && new Date(end) <= new Date(start)) {
       throw new Error("End Date, Start Date-ന് ശേഷമായിരിക്കണം.");
     }
@@ -611,12 +700,20 @@ async function saveOffer() {
       active, createdAt: serverTimestamp()
     });
 
-    ["offerName", "offerValue", "offerTarget", "offerStart", "offerEnd", "offerMaxQuantity"]
-      .forEach((id) => { if ($(id)) $(id).value = ""; });
+    [
+      "offerName", "offerValue", "offerTarget",
+      "offerStart", "offerEnd", "offerMaxQuantity"
+    ].forEach((id) => {
+      if ($(id)) $(id).value = "";
+    });
+
     if ($("offerActive")) $("offerActive").checked = true;
     message("offerMsg", "Offer Save ചെയ്തു.");
     await loadOffers();
-  } catch (error) { message("offerMsg", error.message, true); }
+
+  } catch (error) {
+    message("offerMsg", error.message, true);
+  }
 }
 
 async function toggleOffer(id) {
@@ -628,7 +725,9 @@ async function toggleOffer(id) {
       active: !o.active, updatedAt: serverTimestamp()
     });
     await loadOffers();
-  } catch (error) { message("offerMsg", error.message, true); }
+  } catch (error) {
+    message("offerMsg", error.message, true);
+  }
 }
 
 async function deleteOffer(id) {
@@ -638,7 +737,9 @@ async function deleteOffer(id) {
     await deleteDoc(doc(db, "offers", id));
     await loadOffers();
     message("offerMsg", "Offer Delete ചെയ്തു.");
-  } catch (error) { message("offerMsg", error.message, true); }
+  } catch (error) {
+    message("offerMsg", error.message, true);
+  }
 }
 
 /* ORDER MANAGEMENT + DELIVERY ASSIGNMENT */
@@ -785,6 +886,7 @@ async function assignOrder(id) {
 
     message("authMsg", "Delivery Partner Order-ലേക്ക് Assign ചെയ്തു.");
     await loadOrders();
+
   } catch (error) {
     setLoginMessage(error.message || "Order Assign ചെയ്യാനായില്ല.", true);
   }
@@ -806,6 +908,7 @@ async function unassignOrder(id) {
 
     message("authMsg", "Delivery Partner Assignment നീക്കി.");
     await loadOrders();
+
   } catch (error) {
     setLoginMessage(error.message || "Assignment നീക്കാനായില്ല.", true);
   }
@@ -835,8 +938,10 @@ async function updateOrderStatus(id) {
     await updateDoc(doc(db, "orders", id), {
       status: newStatus, updatedAt: serverTimestamp()
     });
+
     await loadOrders();
     message("authMsg", "Order Status Update ചെയ്തു.");
+
   } catch (error) {
     setLoginMessage(error.message, true);
   }
@@ -849,6 +954,7 @@ async function approvePartner() {
     requireOwner();
     const name = $("partnerName")?.value.trim();
     const email = $("partnerEmail")?.value.trim().toLowerCase();
+
     if (!name || !email || !email.includes("@")) {
       throw new Error("Partner Name, Registered Email ശരിയായി നൽകുക.");
     }
@@ -862,7 +968,10 @@ async function approvePartner() {
     $("partnerEmail").value = "";
     message("partnerMsg", "Delivery Partner Approved.");
     await loadDeliveryStaff();
-  } catch (error) { message("partnerMsg", error.message, true); }
+
+  } catch (error) {
+    message("partnerMsg", error.message, true);
+  }
 }
 
 /* DELIVERY STAFF MANAGEMENT */
@@ -943,6 +1052,7 @@ async function saveDeliveryStaff() {
 
     message("staffMessage", "Delivery Staff വിവരങ്ങൾ ചേർത്തു. ഇനി Approve ചെയ്യാം.");
     await loadDeliveryStaff();
+
   } catch (error) {
     message("staffMessage", error.message, true);
   }
@@ -975,6 +1085,7 @@ async function changeDeliveryStaffStatus(email, action) {
     message("staffMessage", "Delivery Staff Status Update ചെയ്തു.");
     await loadDeliveryStaff();
     await loadOrders();
+
   } catch (error) {
     message("staffMessage", error.message, true);
   }
@@ -1000,15 +1111,20 @@ function bindEvents() {
     try {
       const email = $("email")?.value.trim();
       const password = $("password")?.value;
-      if (!email || !password) throw new Error("Admin Email, Password നൽകുക.");
+      if (!email || !password) {
+        throw new Error("Admin Email, Password നൽകുക.");
+      }
 
       setLoginMessage("Login പരിശോധിക്കുന്നു...");
       const result = await signInWithEmailAndPassword(auth, email, password);
+
       if (result.user.uid !== OWNER_UID) {
         await signOut(auth);
         throw new Error("ഈ അക്കൗണ്ടിന് Owner Admin പ്രവേശനം ഇല്ല.");
       }
+
       setLoginMessage("Owner Login വിജയിച്ചു.");
+
     } catch (error) {
       setLoginMessage(error.message, true);
     }
@@ -1018,7 +1134,9 @@ function bindEvents() {
     try {
       await signOut(auth);
       setLoginMessage("Signed out.");
-    } catch (error) { setLoginMessage(error.message, true); }
+    } catch (error) {
+      setLoginMessage(error.message, true);
+    }
   });
 
   $("saveProduct")?.addEventListener("click", saveProduct);
@@ -1030,7 +1148,10 @@ function bindEvents() {
   $("deliveryStaffList")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-staff-action]");
     if (button) {
-      changeDeliveryStaffStatus(button.dataset.staffId, button.dataset.staffAction);
+      changeDeliveryStaffStatus(
+        button.dataset.staffId,
+        button.dataset.staffAction
+      );
     }
   });
 
@@ -1038,6 +1159,7 @@ function bindEvents() {
     const edit = event.target.closest("[data-edit-product]");
     const toggle = event.target.closest("[data-toggle-product]");
     const remove = event.target.closest("[data-delete-product]");
+
     if (edit) editProduct(edit.dataset.editProduct);
     if (toggle) toggleProduct(toggle.dataset.toggleProduct);
     if (remove) deleteProduct(remove.dataset.deleteProduct);
@@ -1046,6 +1168,7 @@ function bindEvents() {
   $("adminCategories")?.addEventListener("click", (event) => {
     const toggle = event.target.closest("[data-toggle-category]");
     const remove = event.target.closest("[data-delete-category]");
+
     if (toggle) toggleCategory(toggle.dataset.toggleCategory);
     if (remove) deleteCategory(remove.dataset.deleteCategory);
   });
@@ -1053,6 +1176,7 @@ function bindEvents() {
   $("adminOffers")?.addEventListener("click", (event) => {
     const toggle = event.target.closest("[data-toggle-offer]");
     const remove = event.target.closest("[data-delete-offer]");
+
     if (toggle) toggleOffer(toggle.dataset.toggleOffer);
     if (remove) deleteOffer(remove.dataset.deleteOffer);
   });
@@ -1061,12 +1185,14 @@ function bindEvents() {
     const assign = event.target.closest("[data-assign-order]");
     const unassign = event.target.closest("[data-unassign-order]");
     const update = event.target.closest("[data-save-order]");
+
     if (assign) assignOrder(assign.dataset.assignOrder);
     if (unassign) unassignOrder(unassign.dataset.unassignOrder);
     if (update) updateOrderStatus(update.dataset.saveOrder);
   });
 
   $("signoutBottom")?.addEventListener("click", () => signOut(auth));
+
   setupImagePreview();
 }
 
@@ -1074,6 +1200,7 @@ function bindEvents() {
 
 onAuthStateChanged(auth, async (user) => {
   currentUser = user;
+
   const login = $("adminLogin");
   const area = $("adminArea");
 
@@ -1099,7 +1226,10 @@ onAuthStateChanged(auth, async (user) => {
     await loadDashboard();
     setLoginMessage("Welcome, ABI Express Owner.");
   } catch (error) {
-    setLoginMessage("Admin data load ചെയ്യാനായില്ല: " + error.message, true);
+    setLoginMessage(
+      "Admin data load ചെയ്യാനായില്ല: " + error.message,
+      true
+    );
   }
 });
 
