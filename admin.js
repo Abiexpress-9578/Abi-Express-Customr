@@ -1,3 +1,4 @@
+
 import {
   auth, db, OWNER_UID,
   onAuthStateChanged,
@@ -741,20 +742,13 @@ async function deleteOffer(id) {
 function timestampDate(value) {
   if (!value) return null;
 
-  if (typeof value.toDate === "function") {
-    return value.toDate();
-  }
-
-  if (typeof value.seconds === "number") {
-    return new Date(value.seconds * 1000);
-  }
-
-  if (value instanceof Date) {
-    return value;
-  }
-
-  if (typeof value === "number") {
-    return new Date(value);
+  if (typeof value.toDate === "function") return value.toDate();
+  if (typeof value.seconds === "number") return new Date(value.seconds * 1000);
+  if (value instanceof Date) return value;
+  if (typeof value === "number") return new Date(value);
+  if (typeof value === "string") {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
   }
 
   return null;
@@ -765,15 +759,29 @@ function formatOrderDate(value) {
   return date ? date.toLocaleString("en-IN") : "Not recorded";
 }
 
-function orderDate(order) {
-  return formatOrderDate(order.createdAt);
-}
-
 function orderCategory(status) {
   if (status === "delivered") return "completed";
   if (status === "cancelled") return "cancelled";
   if (status === "returned") return "returned";
   return "pending";
+}
+
+function getOrderStatusDate(order) {
+  if (order.status === "delivered") return formatOrderDate(order.completedAt);
+  if (order.status === "cancelled") return formatOrderDate(order.cancelledAt);
+  if (order.status === "returned") return formatOrderDate(order.returnedAt);
+
+  if (order.status === "out_for_delivery") {
+    return formatOrderDate(order.outForDeliveryAt || order.updatedAt);
+  }
+  if (order.status === "preparing") {
+    return formatOrderDate(order.preparingAt || order.updatedAt);
+  }
+  if (order.status === "confirmed") {
+    return formatOrderDate(order.confirmedAt || order.updatedAt);
+  }
+
+  return formatOrderDate(order.updatedAt || order.createdAt);
 }
 
 function ensureOrderTabs() {
@@ -812,22 +820,6 @@ function getAssignableStaff() {
   );
 }
 
-function getOrderStatusDate(order) {
-  if (order.status === "delivered") {
-    return formatOrderDate(order.completedAt);
-  }
-
-  if (order.status === "cancelled") {
-    return formatOrderDate(order.cancelledAt);
-  }
-
-  if (order.status === "returned") {
-    return formatOrderDate(order.returnedAt);
-  }
-
-  return formatOrderDate(order.updatedAt);
-}
-
 function renderOrders() {
   const container = $("allOrders");
   if (!container) return;
@@ -835,10 +827,10 @@ function renderOrders() {
   ensureOrderTabs();
 
   const counts = {
-    pending: cachedOrders.filter((o) => orderCategory(o.status) === "pending").length,
-    completed: cachedOrders.filter((o) => orderCategory(o.status) === "completed").length,
-    cancelled: cachedOrders.filter((o) => orderCategory(o.status) === "cancelled").length,
-    returned: cachedOrders.filter((o) => orderCategory(o.status) === "returned").length
+    pending: cachedOrders.filter(o => orderCategory(o.status) === "pending").length,
+    completed: cachedOrders.filter(o => orderCategory(o.status) === "completed").length,
+    cancelled: cachedOrders.filter(o => orderCategory(o.status) === "cancelled").length,
+    returned: cachedOrders.filter(o => orderCategory(o.status) === "returned").length
   };
 
   document.querySelectorAll("[data-order-filter]").forEach((button) => {
@@ -857,7 +849,7 @@ function renderOrders() {
   });
 
   const filteredOrders = cachedOrders.filter(
-    (order) => orderCategory(order.status) === activeOrderFilter
+    order => orderCategory(order.status) === activeOrderFilter
   );
 
   if (!filteredOrders.length) {
@@ -865,33 +857,23 @@ function renderOrders() {
     return;
   }
 
-  const statuses = [
-    "placed",
-    "confirmed",
-    "preparing",
-    "out_for_delivery",
-    "delivered",
-    "cancelled",
-    "returned"
-  ];
-
+  const statuses = ["placed", "confirmed", "preparing", "out_for_delivery"];
   const staffList = getAssignableStaff();
 
   container.innerHTML = filteredOrders.map((order) => {
     const items = Array.isArray(order.items) ? order.items : [];
-    const assigned = staffList.find((s) => s.uid === order.partnerUid);
+    const assigned = staffList.find(s => s.uid === order.partnerUid);
     const status = order.status || "placed";
     const terminal = ["delivered", "cancelled", "returned"].includes(status);
 
     return `
       <div class="item-card">
         <h3>Order ${escapeHTML(order.orderCode || order.id)}</h3>
-
         <p><strong>Order ID:</strong> ${escapeHTML(order.id)}</p>
         <p><strong>Customer:</strong> ${escapeHTML(order.customerName || order.name || "-")}</p>
         <p><strong>Phone:</strong> ${escapeHTML(order.phone || order.customerPhone || "-")}</p>
 
-        <p><strong>Booking Date & Time:</strong> ${escapeHTML(orderDate(order))}</p>
+        <p><strong>Booking Date & Time:</strong> ${escapeHTML(formatOrderDate(order.createdAt))}</p>
         <p><strong>Current Status:</strong> ${escapeHTML(status.replaceAll("_", " "))}</p>
         <p><strong>Status Date & Time:</strong> ${escapeHTML(getOrderStatusDate(order))}</p>
 
@@ -913,7 +895,7 @@ function renderOrders() {
         <p><strong>Total:</strong> ${money(order.total)}</p>
 
         <p><strong>Items:</strong></p>
-        ${items.map((item) => `
+        ${items.map(item => `
           <p class="muted">
             ${escapeHTML(item.name || item.productName || "Product")}
             × ${escapeHTML(item.quantity ?? item.qty ?? 1)}
@@ -933,10 +915,11 @@ function renderOrders() {
           <select id="assign-${escapeHTML(order.id)}"
             data-assign-partner="${escapeHTML(order.id)}">
             <option value="">-- Select Approved Partner --</option>
-            ${staffList.map((staff) => `
+            ${staffList.map(staff => `
               <option value="${escapeHTML(staff.uid)}"
                 ${order.partnerUid === staff.uid ? "selected" : ""}>
-                ${escapeHTML(staff.name || "Delivery Partner")} - ${escapeHTML(staff.phone || staff.email || "")}
+                ${escapeHTML(staff.name || "Delivery Partner")} -
+                ${escapeHTML(staff.phone || staff.email || "")}
               </option>
             `).join("")}
           </select>
@@ -961,18 +944,25 @@ function renderOrders() {
         ${!terminal ? `
           <label>Status</label>
           <select data-order-status="${escapeHTML(order.id)}">
-            ${statuses.filter((s) => s !== "delivered" && s !== "returned").map((s) => `
+            ${statuses.map(s => `
               <option value="${s}" ${status === s ? "selected" : ""}>
                 ${s.replaceAll("_", " ")}
               </option>
             `).join("")}
+            <option value="cancelled" ${status === "cancelled" ? "selected" : ""}>cancelled</option>
           </select>
           <button type="button" data-save-order="${escapeHTML(order.id)}">
             Update Order Status
           </button>
-        ` : `
-          <p><strong>Order History:</strong> ${escapeHTML(activeOrderFilter)}</p>
-        `}
+        ` : ""}
+
+        ${status === "delivered" ? `
+          <hr>
+          <button type="button" class="danger"
+            data-return-order="${escapeHTML(order.id)}">
+            Mark as Returned Delivery
+          </button>
+        ` : ""}
       </div>
     `;
   }).join("");
@@ -981,7 +971,7 @@ function renderOrders() {
 async function loadOrders() {
   requireOwner();
   const snapshot = await getDocs(collection(db, "orders"));
-  cachedOrders = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  cachedOrders = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
 
   cachedOrders.sort((a, b) => {
     const dateA = timestampDate(a.createdAt)?.getTime() || 0;
@@ -999,10 +989,10 @@ async function assignOrder(id) {
     const uid = select?.value;
     if (!uid) throw new Error("ആദ്യം Delivery Partner തിരഞ്ഞെടുക്കുക.");
 
-    const staff = getAssignableStaff().find((item) => item.uid === uid);
+    const staff = getAssignableStaff().find(item => item.uid === uid);
     if (!staff) throw new Error("ഈ Delivery Partner ഇപ്പോൾ Assign ചെയ്യാൻ യോഗ്യനല്ല.");
 
-    const order = cachedOrders.find((item) => item.id === id);
+    const order = cachedOrders.find(item => item.id === id);
     if (!order) throw new Error("Order കണ്ടെത്താനായില്ല.");
 
     if (["delivered", "cancelled", "returned"].includes(order.status)) {
@@ -1031,6 +1021,11 @@ async function unassignOrder(id) {
     requireOwner();
     if (!confirm("ഈ Order-ൽ നിന്ന് Delivery Partner-നെ മാറ്റണോ?")) return;
 
+    const order = cachedOrders.find(item => item.id === id);
+    if (!order || ["delivered", "cancelled", "returned"].includes(order.status)) {
+      throw new Error("ഈ Order-ൽ നിന്ന് Assignment മാറ്റാനാവില്ല.");
+    }
+
     await updateDoc(doc(db, "orders", id), {
       partnerUid: null,
       partnerEmail: null,
@@ -1056,7 +1051,7 @@ async function updateOrderStatus(id) {
     if (!select) return;
 
     const newStatus = select.value;
-    const order = cachedOrders.find((item) => item.id === id);
+    const order = cachedOrders.find(item => item.id === id);
     if (!order) return;
 
     if (newStatus === "delivered") {
@@ -1066,13 +1061,14 @@ async function updateOrderStatus(id) {
     }
 
     if (newStatus === "returned") {
-      alert("Returned Status ഈ Admin Status പട്ടികയിൽ നിന്ന് മാറ്റാൻ കഴിയില്ല.");
+      alert("Returned Status മാറ്റാൻ Return നിയന്ത്രണം ഉപയോഗിക്കുക.");
       select.value = order.status || "placed";
       return;
     }
 
     if (["delivered", "cancelled", "returned"].includes(order.status)) {
       alert("Completed / Cancelled / Returned Order Status മാറ്റാൻ കഴിയില്ല.");
+      select.value = order.status || "placed";
       return;
     }
 
@@ -1081,21 +1077,68 @@ async function updateOrderStatus(id) {
       updatedAt: serverTimestamp()
     };
 
+    if (newStatus === "confirmed") {
+      updateData.confirmedAt = serverTimestamp();
+    } else if (newStatus === "preparing") {
+      updateData.preparingAt = serverTimestamp();
+    } else if (newStatus === "out_for_delivery") {
+      updateData.outForDeliveryAt = serverTimestamp();
+    }
+
     if (newStatus === "cancelled") {
       if (!confirm("ഈ Order Cancel ചെയ്യണോ?")) {
         select.value = order.status || "placed";
         return;
       }
 
-      const reason = prompt("Cancel ചെയ്യാനുള്ള കാരണം നൽകുക:") || "";
+      const reason = prompt("Cancel ചെയ്യാനുള്ള കാരണം നൽകുക:");
+      if (reason === null) {
+        select.value = order.status || "placed";
+        return;
+      }
+
       updateData.cancelledAt = serverTimestamp();
       updateData.cancelledReason = reason.trim();
     }
 
     await updateDoc(doc(db, "orders", id), updateData);
-
     await loadOrders();
     message("authMsg", "Order Status Update ചെയ്തു.");
+
+  } catch (error) {
+    setLoginMessage(error.message, true);
+  }
+}
+
+async function markOrderReturned(id) {
+  try {
+    requireOwner();
+
+    const order = cachedOrders.find(item => item.id === id);
+    if (!order || order.status !== "delivered") {
+      throw new Error("Delivered Order മാത്രമേ Returned ആക്കാനാകൂ.");
+    }
+
+    if (!confirm("ഈ Completed Order Returned Delivery ആക്കണോ?")) return;
+
+    const reason = prompt("Return ചെയ്യാനുള്ള കാരണം നൽകുക:");
+    if (reason === null) return;
+
+    if (!reason.trim()) {
+      throw new Error("Return കാരണം നൽകണം.");
+    }
+
+    await updateDoc(doc(db, "orders", id), {
+      status: "returned",
+      returnedAt: serverTimestamp(),
+      returnReason: reason.trim(),
+      returnedBy: currentUser.uid,
+      updatedAt: serverTimestamp()
+    });
+
+    activeOrderFilter = "returned";
+    await loadOrders();
+    message("authMsg", "Order Returned Delivery ആയി രേഖപ്പെടുത്തി.");
 
   } catch (error) {
     setLoginMessage(error.message, true);
@@ -1340,10 +1383,12 @@ function bindEvents() {
     const assign = event.target.closest("[data-assign-order]");
     const unassign = event.target.closest("[data-unassign-order]");
     const update = event.target.closest("[data-save-order]");
+    const returnButton = event.target.closest("[data-return-order]");
 
     if (assign) assignOrder(assign.dataset.assignOrder);
     if (unassign) unassignOrder(unassign.dataset.unassignOrder);
     if (update) updateOrderStatus(update.dataset.saveOrder);
+    if (returnButton) markOrderReturned(returnButton.dataset.returnOrder);
   });
 
   $("signoutBottom")?.addEventListener("click", () => signOut(auth));
