@@ -913,3 +913,280 @@ loadProducts();
 loadCategories();
 loadOffers();
 renderCart();
+
+/* =========================================
+   ABI EXPRESS - APP LANGUAGE TRANSLATION
+   English / Malayalam / Tamil
+========================================= */
+
+const ABI_TRANSLATIONS = {
+  ml: {
+    "Shop by Category": "വിഭാഗങ്ങൾ അനുസരിച്ച് വാങ്ങുക",
+    "Special Offers": "പ്രത്യേക ഓഫറുകൾ",
+    "Fresh Products": "പുതിയ ഉൽപ്പന്നങ്ങൾ",
+    "My Shopping Cart": "എന്റെ ഷോപ്പിംഗ് കാർട്ട്",
+    "Customer Account": "ഉപഭോക്തൃ അക്കൗണ്ട്",
+    "Sign in or create your account to order.": "ഓർഡർ ചെയ്യാൻ ലോഗിൻ ചെയ്യുക അല്ലെങ്കിൽ അക്കൗണ്ട് സൃഷ്ടിക്കുക.",
+    "Login with Mobile Number": "മൊബൈൽ നമ്പർ ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക",
+    "Enter your mobile number to receive a 6-digit OTP.": "6 അക്ക OTP ലഭിക്കാൻ മൊബൈൽ നമ്പർ നൽകുക.",
+    "Send OTP": "OTP അയയ്ക്കുക",
+    "Verify OTP & Login": "OTP പരിശോധിച്ച് ലോഗിൻ ചെയ്യുക",
+    "OR LOGIN WITH EMAIL": "അല്ലെങ്കിൽ ഇമെയിൽ ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക",
+    "Sign Up": "രജിസ്റ്റർ ചെയ്യുക",
+    "Login": "ലോഗിൻ",
+    "Sign Out": "ലോഗ്ഔട്ട്",
+    "Please sign in.": "ദയവായി ലോഗിൻ ചെയ്യുക.",
+    "Delivery Details": "ഡെലിവറി വിവരങ്ങൾ",
+    "Payment Method": "പണമടയ്ക്കുന്ന രീതി",
+    "Cash on Delivery": "സാധനം ലഭിക്കുമ്പോൾ പണം നൽകുക",
+    "Place My Order": "എന്റെ ഓർഡർ നൽകുക",
+    "My Orders": "എന്റെ ഓർഡറുകൾ",
+    "Thank You for Choosing ABI Express!": "ABI Express തിരഞ്ഞെടുക്കുന്നതിന് നന്ദി!",
+    "Fresh Products • Easy Ordering • Home Delivery": "പുതിയ ഉൽപ്പന്നങ്ങൾ • എളുപ്പത്തിലുള്ള ഓർഡർ • വീട്ടിലെത്തിച്ച് നൽകുന്നു",
+    "Welcome to ABI Express Fresh Delivery!": "ABI Express Fresh Delivery-യിലേക്ക് സ്വാഗതം!",
+    "FRESH PRODUCTS": "പുതിയ ഉൽപ്പന്നങ്ങൾ",
+    "FAST DELIVERY": "വേഗത്തിലുള്ള ഡെലിവറി",
+    "BEST QUALITY": "മികച്ച ഗുണമേന്മ",
+    "CUSTOMER CARE": "ഉപഭോക്തൃ സഹായം",
+    "Search products...": "ഉൽപ്പന്നങ്ങൾ തിരയുക...",
+    "Search": "തിരയുക",
+    "All": "എല്ലാം",
+    "Add to Cart": "കാർട്ടിൽ ചേർക്കുക",
+    "In Stock": "സ്റ്റോക്കുണ്ട്",
+    "Out of Stock": "സ്റ്റോക്കില്ല",
+    "Your cart is empty.": "നിങ്ങളുടെ കാർട്ട് ശൂന്യമാണ്.",
+    "Cart is empty.": "കാർട്ട് ശൂന്യമാണ്.",
+    "Total": "ആകെ",
+    "Remove": "നീക്കം ചെയ്യുക",
+    "Loading products...": "ഉൽപ്പന്നങ്ങൾ ലോഡ് ചെയ്യുന്നു...",
+    "Loading categories...": "വിഭാഗങ്ങൾ ലോഡ് ചെയ്യുന്നു...",
+    "Loading offers...": "ഓഫറുകൾ ലോഡ് ചെയ്യുന്നു...",
+    "Product Not Available": "ഉൽപ്പന്നം ലഭ്യമല്ല",
+    "Your full name": "നിങ്ങളുടെ മുഴുവൻ പേര്",
+    "Mobile number": "മൊബൈൽ നമ്പർ",
+    "Full delivery address": "പൂർണ്ണമായ ഡെലിവറി വിലാസം",
+    "PIN code": "പിൻകോഡ്",
+    "Email address (optional)": "ഇമെയിൽ വിലാസം (നിർബന്ധമില്ല)",
+    "Password": "പാസ്‌വേഡ്",
+    "Enter 6-digit OTP": "6 അക്ക OTP നൽകുക",
+    "Order": "ഓർഡർ",
+    "Status:": "നിലവാരം:",
+    "Payment:": "പണമടയ്ക്കൽ:",
+    "Total:": "ആകെ:",
+    "Address:": "വിലാസം:",
+    "Items:": "ഉൽപ്പന്നങ്ങൾ:",
+    "Refresh My Orders": "എന്റെ ഓർഡറുകൾ പുതുക്കുക",
+    "Refresh Orders": "ഓർഡറുകൾ പുതുക്കുക",
+    "Your Delivery Code": "നിങ്ങളുടെ ഡെലിവറി കോഡ്",
+    "Available stock മാത്രം ചേർക്കാം.": "ലഭ്യമായ സ്റ്റോക്ക് മാത്രമേ ചേർക്കാനാകൂ.",
+    "ഈ Browser-ൽ Voice Search ലഭ്യമല്ല.": "ഈ ബ്രൗസറിൽ ശബ്ദത്തിലൂടെ തിരയാൻ കഴിയില്ല.",
+    "വാക്കുകൾ Search ബോക്സിൽ ലഭിച്ചു. പരിശോധിച്ച് Search അമർത്തുക.": "തിരയാനുള്ള വാക്കുകൾ ലഭിച്ചു. പരിശോധിച്ച് തിരയുക അമർത്തുക.",
+    "Voice Search പ്രവർത്തിച്ചില്ല.": "ശബ്ദ തിരയൽ പ്രവർത്തിച്ചില്ല.",
+    "Phone number നൽകുക.": "മൊബൈൽ നമ്പർ നൽകുക.",
+    "OTP അയച്ചു. OTP നൽകുക.": "OTP അയച്ചിട്ടുണ്ട്. OTP നൽകുക.",
+    "Phone Login വിജയിച്ചു.": "മൊബൈൽ ലോഗിൻ വിജയിച്ചു.",
+    "OTP തെറ്റാണ്. വീണ്ടും പരിശോധിക്കുക.": "OTP തെറ്റാണ്. വീണ്ടും പരിശോധിക്കുക.",
+    "Account സൃഷ്ടിച്ചു.": "അക്കൗണ്ട് സൃഷ്ടിച്ചു.",
+    "Login വിജയിച്ചു.": "ലോഗിൻ വിജയിച്ചു.",
+    "Logout ചെയ്തു.": "ലോഗ്ഔട്ട് ചെയ്തു.",
+    "ആദ്യം Login ചെയ്യുക.": "ആദ്യം ലോഗിൻ ചെയ്യുക.",
+    "Cart ശൂന്യമാണ്.": "കാർട്ട് ശൂന്യമാണ്.",
+    "പേര്, ഫോൺ, വിലാസം, PIN Code എന്നിവ നൽകുക.": "പേര്, ഫോൺ നമ്പർ, വിലാസം, പിൻകോഡ് എന്നിവ നൽകുക.",
+    "ഈ PIN Code-ൽ ഇപ്പോൾ Delivery ലഭ്യമല്ല.": "ഈ പിൻകോഡിൽ ഇപ്പോൾ ഡെലിവറി ലഭ്യമല്ല.",
+    "UPI Merchant Payment ഇപ്പോഴും configure ചെയ്തിട്ടില്ല. COD തിരഞ്ഞെടുക്കുക.": "UPI പണമടയ്ക്കൽ ഇപ്പോഴും സജ്ജമാക്കിയിട്ടില്ല. പണം ലഭിക്കുമ്പോൾ നൽകുക എന്നത് തിരഞ്ഞെടുക്കുക.",
+    "Order വിജയകരമായി നൽകി. Order ID:": "ഓർഡർ വിജയകരമായി നൽകി. ഓർഡർ നമ്പർ:",
+    "ഇതുവരെ Orders ഒന്നുമില്ല.": "ഇതുവരെ ഓർഡറുകളൊന്നുമില്ല.",
+    "Orders പരിശോധിക്കുന്നു...": "ഓർഡറുകൾ പരിശോധിക്കുന്നു...",
+    "Login ചെയ്താൽ നിങ്ങളുടെ Orders കാണാം.": "ലോഗിൻ ചെയ്താൽ നിങ്ങളുടെ ഓർഡറുകൾ കാണാം.",
+    "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല:": "ഓർഡറുകൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല:",
+    "Delivery Code ഇപ്പോൾ ലഭ്യമല്ല.": "ഡെലിവറി കോഡ് ഇപ്പോൾ ലഭ്യമല്ല.",
+    "ഈ 4 അക്ക Code Delivery Partner-നോട് പറയുക.": "ഈ 4 അക്ക കോഡ് ഡെലിവറി പങ്കാളിയോട് പറയുക.",
+    "Code മറ്റാരുമായും പങ്കിടരുത്.": "ഈ കോഡ് മറ്റാരുമായും പങ്കിടരുത്."
+  },
+
+  ta: {
+    "Shop by Category": "வகைகளின்படி வாங்குங்கள்",
+    "Special Offers": "சிறப்பு சலுகைகள்",
+    "Fresh Products": "புதிய பொருட்கள்",
+    "My Shopping Cart": "எனது购物 வண்டி",
+    "Customer Account": "வாடிக்கையாளர் கணக்கு",
+    "Sign in or create your account to order.": "ஆர்டர் செய்ய உள்நுழையவும் அல்லது கணக்கை உருவாக்கவும்.",
+    "Login with Mobile Number": "மொபைல் எண்ணைப் பயன்படுத்தி உள்நுழையவும்",
+    "Enter your mobile number to receive a 6-digit OTP.": "6 இலக்க OTP பெற உங்கள் மொபைல் எண்ணை உள்ளிடவும்.",
+    "Send OTP": "OTP அனுப்பவும்",
+    "Verify OTP & Login": "OTP சரிபார்த்து உள்நுழையவும்",
+    "OR LOGIN WITH EMAIL": "அல்லது மின்னஞ்சல் மூலம் உள்நுழையவும்",
+    "Sign Up": "பதிவு செய்யவும்",
+    "Login": "உள்நுழைவு",
+    "Sign Out": "வெளியேறு",
+    "Please sign in.": "தயவுசெய்து உள்நுழையவும்.",
+    "Delivery Details": "விநியோக விவரங்கள்",
+    "Payment Method": "பணம் செலுத்தும் முறை",
+    "Cash on Delivery": "பொருள் கிடைக்கும்போது பணம் செலுத்தவும்",
+    "Place My Order": "எனது ஆர்டரை பதிவு செய்யவும்",
+    "My Orders": "எனது ஆர்டர்கள்",
+    "Thank You for Choosing ABI Express!": "ABI Express-ஐ தேர்ந்தெடுத்ததற்கு நன்றி!",
+    "Fresh Products • Easy Ordering • Home Delivery": "புதிய பொருட்கள் • எளிய ஆர்டர் • வீட்டு விநியோகம்",
+    "Welcome to ABI Express Fresh Delivery!": "ABI Express Fresh Delivery-க்கு வரவேற்கிறோம்!",
+    "FRESH PRODUCTS": "புதிய பொருட்கள்",
+    "FAST DELIVERY": "விரைவான விநியோகம்",
+    "BEST QUALITY": "சிறந்த தரம்",
+    "CUSTOMER CARE": "வாடிக்கையாளர் சேவை",
+    "Search products...": "பொருட்களைத் தேடுங்கள்...",
+    "Search": "தேடுங்கள்",
+    "All": "அனைத்தும்",
+    "Add to Cart": "வண்டியில் சேர்க்கவும்",
+    "In Stock": "கையிருப்பில் உள்ளது",
+    "Out of Stock": "கையிருப்பில் இல்லை",
+    "Your cart is empty.": "உங்கள் வண்டி காலியாக உள்ளது.",
+    "Cart is empty.": "வண்டி காலியாக உள்ளது.",
+    "Total": "மொத்தம்",
+    "Remove": "நீக்கவும்",
+    "Loading products...": "பொருட்கள் ஏற்றப்படுகின்றன...",
+    "Loading categories...": "வகைகள் ஏற்றப்படுகின்றன...",
+    "Loading offers...": "சலுகைகள் ஏற்றப்படுகின்றன...",
+    "Product Not Available": "பொருள் கிடைக்கவில்லை",
+    "Your full name": "உங்கள் முழுப் பெயர்",
+    "Mobile number": "மொபைல் எண்",
+    "Full delivery address": "முழு விநியோக முகவரி",
+    "PIN code": "அஞ்சல் குறியீடு",
+    "Email address (optional)": "மின்னஞ்சல் முகவரி (விருப்பமானது)",
+    "Password": "கடவுச்சொல்",
+    "Enter 6-digit OTP": "6 இலக்க OTP உள்ளிடவும்",
+    "Order": "ஆர்டர்",
+    "Status:": "நிலை:",
+    "Payment:": "பணம் செலுத்துதல்:",
+    "Total:": "மொத்தம்:",
+    "Address:": "முகவரி:",
+    "Items:": "பொருட்கள்:",
+    "Refresh My Orders": "எனது ஆர்டர்களைப் புதுப்பிக்கவும்",
+    "Refresh Orders": "ஆர்டர்களைப் புதுப்பிக்கவும்",
+    "Your Delivery Code": "உங்கள் விநியோகக் குறியீடு",
+    "Available stock മാത്രം ചേർക്കാം.": "இருக்கும் கையிருப்பை மட்டுமே சேர்க்கலாம்.",
+    "ഈ Browser-ൽ Voice Search ലഭ്യമല്ല.": "இந்த உலாவியில் குரல் தேடல் கிடைக்கவில்லை.",
+    "വാക്കുകൾ Search ബോക്സിൽ ലഭിച്ചു. പരിശോധിച്ച് Search അമർത്തുക.": "தேடல் சொற்கள் கிடைத்துள்ளன. சரிபார்த்து தேடவும்.",
+    "Voice Search പ്രവർത്തിച്ചില്ല.": "குரல் தேடல் செயல்படவில்லை.",
+    "Phone number നൽകുക.": "மொபைல் எண்ணை உள்ளிடவும்.",
+    "OTP അയച്ചു. OTP നൽകുക.": "OTP அனுப்பப்பட்டது. OTP உள்ளிடவும்.",
+    "Phone Login വിജയിച്ചു.": "மொபைல் உள்நுழைவு வெற்றியடைந்தது.",
+    "OTP തെറ്റാണ്. വീണ്ടും പരിശോധിക്കുക.": "OTP தவறானது. மீண்டும் சரிபார்க்கவும்.",
+    "Account സൃഷ്ടിച്ചു.": "கணக்கு உருவாக்கப்பட்டது.",
+    "Login വിജയിച്ചു.": "உள்நுழைவு வெற்றியடைந்தது.",
+    "Logout ചെയ്തു.": "வெளியேறிவிட்டீர்கள்.",
+    "ആദ്യം Login ചെയ്യുക.": "முதலில் உள்நுழையவும்.",
+    "Cart ശൂന്യമാണ്.": "வண்டி காலியாக உள்ளது.",
+    "പേര്, ഫോൺ, വിലാസം, PIN Code എന്നിവ നൽകുക.": "பெயர், மொபைல் எண், முகவரி, அஞ்சல் குறியீடு ஆகியவற்றை உள்ளிடவும்.",
+    "ഈ PIN Code-ൽ ഇപ്പോൾ Delivery ലഭ്യമല്ല.": "இந்த அஞ்சல் குறியீட்டில் தற்போது விநியோகம் இல்லை.",
+    "UPI Merchant Payment ഇപ്പോഴും configure ചെയ്തിട്ടില്ല. COD തിരഞ്ഞെടുക്കുക.": "UPI கட்டணம் இன்னும் அமைக்கப்படவில்லை. பொருள் கிடைக்கும்போது பணம் செலுத்துவதைத் தேர்ந்தெடுக்கவும்.",
+    "Order വിജയകരമായി നൽകി. Order ID:": "ஆர்டர் வெற்றிகரமாக பதிவு செய்யப்பட்டது. ஆர்டர் எண்:",
+    "ഇതുവരെ Orders ഒന്നുമില്ല.": "இதுவரை ஆர்டர்கள் எதுவும் இல்லை.",
+    "Orders പരിശോധിക്കുന്നു...": "ஆர்டர்கள் சரிபார்க்கப்படுகின்றன...",
+    "Login ചെയ്താൽ നിങ്ങളുടെ Orders കാണാം.": "உள்நுழைந்தால் உங்கள் ஆர்டர்களைக் காணலாம்.",
+    "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല:": "ஆர்டர்களைப் பெற முடியவில்லை:",
+    "Delivery Code ഇപ്പോൾ ലഭ്യമല്ല.": "விநியோகக் குறியீடு இப்போது கிடைக்கவில்லை.",
+    "ഈ 4 അക്ക Code Delivery Partner-നോട് പറയുക.": "இந்த 4 இலக்க குறியீட்டை விநியோகப் பணியாளரிடம் தெரிவிக்கவும்.",
+    "Code മറ്റാരുമായും പങ്കിടരുത്.": "இந்தக் குறியீட்டை வேறு யாருடனும் பகிர வேண்டாம்."
+  }
+};
+
+(function setupAbiAppTranslations() {
+  const originalText = new WeakMap();
+  const originalPlaceholders = new WeakMap();
+
+  function translateTextNode(node, lang) {
+    if (!originalText.has(node)) {
+      originalText.set(node, node.nodeValue);
+    }
+
+    const original = originalText.get(node);
+    const dictionary = ABI_TRANSLATIONS[lang];
+
+    if (!dictionary) {
+      node.nodeValue = original;
+      return;
+    }
+
+    const trimmed = original.trim();
+
+    if (dictionary[trimmed]) {
+      const translated = dictionary[trimmed];
+      node.nodeValue = original.replace(trimmed, translated);
+    }
+  }
+
+  function translateElement(element, lang) {
+    if (!element || element.nodeType !== 1) return;
+
+    const dictionary = ABI_TRANSLATIONS[lang] || {};
+
+    if (element.matches("input,textarea")) {
+      if (!originalPlaceholders.has(element)) {
+        originalPlaceholders.set(element, element.getAttribute("placeholder") || "");
+      }
+
+      const original = originalPlaceholders.get(element);
+      element.setAttribute(
+        "placeholder",
+        dictionary[original] || original
+      );
+    }
+
+    if (element.tagName === "OPTION") {
+      if (!originalText.has(element)) {
+        originalText.set(element, element.textContent);
+      }
+
+      const original = originalText.get(element);
+      element.textContent = dictionary[original] || original;
+    }
+
+    const walker = document.createTreeWalker(
+      element,
+      NodeFilter.SHOW_TEXT
+    );
+
+    let node;
+    while ((node = walker.nextNode())) {
+      translateTextNode(node, lang);
+    }
+
+    element.querySelectorAll("input,textarea,option").forEach(child => {
+      translateElement(child, lang);
+    });
+  }
+
+  window.applyAbiAppLanguage = function(lang) {
+    const selected = ["en", "ml", "ta"].includes(lang) ? lang : "en";
+
+    translateElement(document.body, selected);
+
+    const selector = document.getElementById("appLanguage");
+    if (selector) selector.value = selected;
+
+    document.documentElement.lang =
+      selected === "ml" ? "ml" :
+      selected === "ta" ? "ta" : "en";
+  };
+
+  const selector = document.getElementById("appLanguage");
+
+  if (selector) {
+    selector.addEventListener("change", () => {
+      window.applyAbiAppLanguage(selector.value);
+    });
+  }
+
+  const saved = localStorage.getItem("abiLanguage") || "en";
+  window.applyAbiAppLanguage(saved);
+
+  const observer = new MutationObserver(() => {
+    window.applyAbiAppLanguage(
+      localStorage.getItem("abiLanguage") || "en"
+    );
+  });
+
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
