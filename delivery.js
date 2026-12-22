@@ -32,6 +32,39 @@ const assignedOrders = document.getElementById("assignedOrders");
 const refreshButton = document.getElementById("refreshOrders");
 
 let currentPartner = null;
+let selectedCategory = null;
+let cachedOrders = [];
+
+const ORDER_GROUPS = [
+  {
+    id: "pending",
+    title: "📦 Pending Orders",
+    statuses: ["placed", "confirmed", "preparing", "out_for_delivery"],
+    color: "#e8f1ff",
+    textColor: "#174b91"
+  },
+  {
+    id: "completed",
+    title: "✅ Completed Orders",
+    statuses: ["delivered"],
+    color: "#e7f6eb",
+    textColor: "#176b32"
+  },
+  {
+    id: "cancelled",
+    title: "❌ Cancelled Orders",
+    statuses: ["cancelled"],
+    color: "#fff0f0",
+    textColor: "#a51d1d"
+  },
+  {
+    id: "returned",
+    title: "↩️ Returned Orders",
+    statuses: ["returned"],
+    color: "#f2ecff",
+    textColor: "#6034a0"
+  }
+];
 
 function showMessage(message, isError = false) {
   if (!authMsg) return;
@@ -78,6 +111,7 @@ function formatDate(value) {
 
 function addDetail(card, label, value) {
   const p = document.createElement("p");
+  p.style.cssText = "margin:8px 0;line-height:1.5;";
   p.textContent = label + ": " + (value || "ലഭ്യമല്ല");
   card.appendChild(p);
 }
@@ -125,11 +159,13 @@ async function verifyPartner(user) {
 
 function createOrderCard(orderDoc, order) {
   const card = document.createElement("div");
+
   card.style.cssText =
-    "background:#fff;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #ddd;";
+    "background:#fff;padding:16px;margin:12px 0;border-radius:12px;border:1px solid #ddd;box-shadow:0 2px 5px rgba(0,0,0,.04);";
 
   const heading = document.createElement("h3");
   heading.textContent = "Order: " + orderDoc.id;
+  heading.style.cssText = "font-size:16px;overflow-wrap:anywhere;";
   card.appendChild(heading);
 
   addDetail(card, "Customer", order.customerName || order.name);
@@ -137,7 +173,11 @@ function createOrderCard(orderDoc, order) {
   addDetail(card, "Address", order.address);
   addDetail(card, "PIN Code", order.pincode);
   addDetail(card, "Payment", order.payment);
-  addDetail(card, "Total", order.total != null ? "₹" + Number(order.total).toFixed(2) : null);
+  addDetail(
+    card,
+    "Total",
+    order.total != null ? "₹" + Number(order.total).toFixed(2) : null
+  );
   addDetail(card, "Booking Date", formatDate(order.createdAt));
   addDetail(card, "Status", order.status || "placed");
 
@@ -285,6 +325,105 @@ function addOtpVerification(card, orderId) {
   card.append(note, label, input, verifyButton, feedback);
 }
 
+function renderCategoryMenu() {
+  if (!assignedOrders) return;
+
+  assignedOrders.innerHTML = "";
+
+  const heading = document.createElement("h2");
+  heading.textContent = "My Assigned Orders";
+  heading.style.cssText = "margin:12px 0 18px;";
+  assignedOrders.appendChild(heading);
+
+  ORDER_GROUPS.forEach((group) => {
+    const count = cachedOrders.filter(({ order }) =>
+      group.statuses.includes(order.status || "placed")
+    ).length;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.cssText =
+      "display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:19px 16px;margin:12px 0;border:1px solid #ddd;border-radius:13px;background:" +
+      group.color +
+      ";color:" +
+      group.textColor +
+      ";font-size:17px;font-weight:bold;text-align:left;cursor:pointer;";
+
+    const title = document.createElement("span");
+    title.textContent = group.title;
+
+    const countBadge = document.createElement("span");
+    countBadge.textContent = String(count);
+    countBadge.style.cssText =
+      "min-width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:50%;font-size:16px;";
+
+    button.append(title, countBadge);
+
+    button.addEventListener("click", () => {
+      selectedCategory = group.id;
+      renderSelectedCategory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    assignedOrders.appendChild(button);
+  });
+}
+
+function renderSelectedCategory() {
+  if (!assignedOrders) return;
+
+  const group = ORDER_GROUPS.find(
+    (item) => item.id === selectedCategory
+  );
+
+  if (!group) {
+    renderCategoryMenu();
+    return;
+  }
+
+  assignedOrders.innerHTML = "";
+
+  const backButton = document.createElement("button");
+  backButton.type = "button";
+  backButton.textContent = "← Back to Orders";
+  backButton.style.cssText =
+    "background:#374151;color:white;border:0;padding:12px 17px;border-radius:8px;font-weight:bold;margin:8px 0 16px;";
+
+  backButton.addEventListener("click", () => {
+    selectedCategory = null;
+    renderCategoryMenu();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  assignedOrders.appendChild(backButton);
+
+  const matching = cachedOrders.filter(({ order }) =>
+    group.statuses.includes(order.status || "placed")
+  );
+
+  const heading = document.createElement("h2");
+  heading.textContent = group.title + " (" + matching.length + ")";
+  heading.style.cssText =
+    "padding:14px;background:" + group.color +
+    ";color:" + group.textColor +
+    ";border-radius:10px;margin:0 0 14px;";
+
+  assignedOrders.appendChild(heading);
+
+  if (matching.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "ഈ വിഭാഗത്തിൽ ഓർഡറുകളില്ല.";
+    empty.style.cssText =
+      "background:#f5f5f5;padding:20px;border-radius:10px;text-align:center;color:#666;";
+    assignedOrders.appendChild(empty);
+    return;
+  }
+
+  matching.forEach(({ orderDoc, order }) => {
+    assignedOrders.appendChild(createOrderCard(orderDoc, order));
+  });
+}
+
 async function loadAssignedOrders() {
   if (!currentPartner || !assignedOrders) return;
 
@@ -297,81 +436,27 @@ async function loadAssignedOrders() {
     );
 
     const snapshot = await getDocs(ordersQuery);
-    assignedOrders.innerHTML = "";
 
-    if (snapshot.empty) {
-      assignedOrders.textContent = "ഇപ്പോൾ നിങ്ങൾക്ക് Assign ചെയ്ത ഓർഡറുകളില്ല.";
-      return;
-    }
+    cachedOrders = [];
 
-    const groups = [
-      {
-        title: "📦 Pending Delivery",
-        statuses: ["placed", "confirmed", "preparing", "out_for_delivery"]
-      },
-      {
-        title: "✅ Completed Delivery",
-        statuses: ["delivered"]
-      },
-      {
-        title: "❌ Cancelled Delivery",
-        statuses: ["cancelled"]
-      },
-      {
-        title: "↩️ Returned Delivery",
-        statuses: ["returned"]
-      }
-    ];
-
-    const orders = [];
     snapshot.forEach((orderDoc) => {
-      orders.push({ orderDoc, order: orderDoc.data() });
+      cachedOrders.push({
+        orderDoc,
+        order: orderDoc.data()
+      });
     });
 
-    orders.sort((a, b) => {
+    cachedOrders.sort((a, b) => {
       const aTime = a.order.createdAt?.toMillis?.() || 0;
       const bTime = b.order.createdAt?.toMillis?.() || 0;
       return bTime - aTime;
     });
 
-    groups.forEach((group, index) => {
-      const matching = orders.filter(({ order }) =>
-        group.statuses.includes(order.status || "placed")
-      );
-
-      // ഓരോ വിഭാഗവും തുറക്കാനും അടയ്ക്കാനും <details> ഉപയോഗിക്കുന്നു.
-      const section = document.createElement("details");
-      section.style.cssText =
-        "background:#f4f8f4;margin:14px 0;border-radius:12px;border:1px solid #d5e2d5;overflow:hidden;";
-
-      // ആദ്യം എല്ലാ വിഭാഗങ്ങളും അടഞ്ഞ നിലയിൽ ആയിരിക്കും.
-      section.open = false;
-
-      const title = document.createElement("summary");
-      title.textContent = group.title + " (" + matching.length + ")";
-      title.style.cssText =
-        "padding:16px;font-size:17px;font-weight:bold;cursor:pointer;list-style-position:inside;background:#e8f2e8;color:#174b2a;";
-
-      section.appendChild(title);
-
-      const content = document.createElement("div");
-      content.style.cssText = "padding:4px 12px 12px;";
-
-      if (matching.length === 0) {
-        const empty = document.createElement("p");
-        empty.textContent = "ഈ വിഭാഗത്തിൽ ഓർഡറുകളില്ല.";
-        empty.style.cssText =
-          "background:#fff;padding:14px;border-radius:8px;text-align:center;color:#666;";
-        content.appendChild(empty);
-      } else {
-        matching.forEach(({ orderDoc, order }) => {
-          content.appendChild(createOrderCard(orderDoc, order));
-        });
-      }
-
-      section.appendChild(content);
-      assignedOrders.appendChild(section);
-    });
+    if (selectedCategory) {
+      renderSelectedCategory();
+    } else {
+      renderCategoryMenu();
+    }
   } catch (error) {
     console.error(error);
     assignedOrders.textContent =
@@ -383,7 +468,7 @@ function addStatusButton(card, orderId, expectedStatus, newStatus, buttonText) {
   const button = document.createElement("button");
   button.textContent = buttonText;
   button.style.cssText =
-    "background:#1769e0;color:white;border:0;padding:12px 18px;border-radius:8px;margin-top:8px;font-weight:bold;";
+    "background:#1769e0;color:white;border:0;padding:12px 18px;border-radius:8px;margin-top:8px;font-weight:bold;width:100%;";
 
   button.addEventListener("click", async () => {
     button.disabled = true;
@@ -462,6 +547,8 @@ if (signoutButton) {
     try {
       await signOut(auth);
       currentPartner = null;
+      selectedCategory = null;
+      cachedOrders = [];
       showLogin();
       showMessage("Logout ചെയ്തു.");
     } catch (error) {
@@ -477,6 +564,8 @@ if (refreshButton) {
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     currentPartner = null;
+    selectedCategory = null;
+    cachedOrders = [];
     showLogin();
     return;
   }
