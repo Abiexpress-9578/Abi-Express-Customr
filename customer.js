@@ -1,4 +1,3 @@
-
 import {
   auth,
   db,
@@ -29,7 +28,6 @@ let recaptchaVerifier = null;
 let selectedCategory = "all";
 let ordersLoading = false;
 
-/* SEARCH STATE */
 let activeSearchQuery = "";
 
 const UPI_MERCHANT_VPA = "";
@@ -71,26 +69,47 @@ function normalizeSearch(value) {
     .trim();
 }
 
+/* MULTILINGUAL PRODUCT NAMES */
+
 function productName(p) {
   const lang = language();
-  if (lang === "ml") return p.nameMl || p.name || "";
-  if (lang === "ta") return p.nameTa || p.name || "";
-  return p.nameEn || p.name || "";
+
+  if (lang === "ml") {
+    return p.nameMl || p.name || p.nameEn || p.nameTa || "";
+  }
+
+  if (lang === "ta") {
+    return p.nameTa || p.name || p.nameEn || p.nameMl || "";
+  }
+
+  return p.nameEn || p.name || p.nameMl || p.nameTa || "";
 }
 
 function categoryName(c) {
   const lang = language();
+
   if (lang === "ml") return c.nameMl || c.name || "";
   if (lang === "ta") return c.nameTa || c.name || "";
+
   return c.nameEn || c.name || "";
 }
 
 function setLanguage(lang) {
+  if (!["en", "ml", "ta"].includes(lang)) return;
+
   localStorage.setItem("abiLanguage", lang);
+
   renderCategories();
   renderProducts();
   renderCart();
+
+  if (currentUser) {
+    loadMyOrders();
+  }
 }
+
+/* Allow the language selector in the HTML to call this function. */
+window.setLanguage = setLanguage;
 
 function getTotal() {
   return cart.reduce(
@@ -168,9 +187,13 @@ function renderProducts() {
           alt="${safe(productName(p))}"
           style="width:100%;max-height:150px;object-fit:contain;">
       ` : ""}
+
       <h3>${safe(productName(p))}</h3>
+
       <p>${money(p.price)} / ${safe(p.unit || "item")}</p>
+
       <p>${Number(p.stock || 0) > 0 ? "In Stock" : "Out of Stock"}</p>
+
       <button data-add="${safe(p.id)}"
         ${Number(p.stock || 0) <= 0 ? "disabled" : ""}>
         Add to Cart
@@ -196,13 +219,18 @@ function addToCart(id) {
       alert("Available stock മാത്രം ചേർക്കാം.");
       return;
     }
+
     existing.quantity++;
   } else {
     cart.push({
       id: product.id,
-      name: product.name || product.nameEn || "Product",
+
+      // Keep all three translations in the cart.
+      name: product.name || product.nameEn || product.nameMl || product.nameTa || "Product",
       nameMl: product.nameMl || "",
       nameTa: product.nameTa || "",
+      nameEn: product.nameEn || "",
+
       price: Number(product.price || 0),
       unit: product.unit || "item",
       quantity: 1
@@ -224,8 +252,12 @@ function renderCart() {
     } else {
       area.innerHTML = cart.map(item => `
         <div class="cart-item">
-          <span>${safe(item.name)} × ${item.quantity}</span>
+          <span>
+            ${safe(productName(item))} × ${item.quantity}
+          </span>
+
           <strong>${money(item.price * item.quantity)}</strong>
+
           <button data-minus="${safe(item.id)}">−</button>
           <button data-plus="${safe(item.id)}">+</button>
           <button data-remove="${safe(item.id)}">Remove</button>
@@ -253,7 +285,9 @@ function renderCart() {
     }
   }
 
-  if (total) total.textContent = "Total: " + money(getTotal());
+  if (total) {
+    total.textContent = "Total: " + money(getTotal());
+  }
 }
 
 function changeQuantity(id, amount) {
@@ -298,6 +332,7 @@ function renderCategories() {
 
   area.innerHTML = `
     <button data-category="all">All</button>
+
     ${categoriesList.map(c => `
       <button data-category="${safe(c.name || c.id)}">
         ${safe(categoryName(c))}
@@ -336,6 +371,7 @@ async function loadOffers() {
     area.innerHTML = offersList.map(o => `
       <div class="offer-card">
         <h3>${safe(o.name || "Special Offer")}</h3>
+
         <p>${o.type === "percentage"
           ? safe(o.value) + "% OFF"
           : o.type === "free_delivery"
@@ -365,10 +401,7 @@ $("search")?.addEventListener("keydown", event => {
   }
 });
 
-/* VOICE SEARCH
-   Voice only fills the search box.
-   It does NOT automatically search.
-*/
+/* VOICE SEARCH */
 
 function startVoiceSearch(lang = "en-IN") {
   const SpeechRecognition =
@@ -380,6 +413,7 @@ function startVoiceSearch(lang = "en-IN") {
   }
 
   const recognition = new SpeechRecognition();
+
   recognition.lang = lang;
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
@@ -443,7 +477,12 @@ $("sendOtp")?.addEventListener("click", async () => {
 
   } catch (error) {
     console.error(error);
-    message("phoneAuthMsg", "OTP അയക്കാൻ കഴിഞ്ഞില്ല: " + error.message, true);
+
+    message(
+      "phoneAuthMsg",
+      "OTP അയക്കാൻ കഴിഞ്ഞില്ല: " + error.message,
+      true
+    );
 
     recaptchaVerifier?.clear();
     recaptchaVerifier = null;
@@ -463,7 +502,12 @@ $("verifyOtp")?.addEventListener("click", async () => {
     message("phoneAuthMsg", "Phone Login വിജയിച്ചു.");
   } catch (error) {
     console.error(error);
-    message("phoneAuthMsg", "OTP തെറ്റാണ്. വീണ്ടും പരിശോധിക്കുക.", true);
+
+    message(
+      "phoneAuthMsg",
+      "OTP തെറ്റാണ്. വീണ്ടും പരിശോധിക്കുക.",
+      true
+    );
   }
 });
 
@@ -527,7 +571,9 @@ async function createCustomerDeliveryCode(orderId) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok || data.success !== true) {
-    throw new Error(data.error || "Delivery Code ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.");
+    throw new Error(
+      data.error || "Delivery Code ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല."
+    );
   }
 
   return data;
@@ -560,7 +606,10 @@ onAuthStateChanged(auth, user => {
     loadMyOrders();
   } else {
     const area = $("myOrders");
-    if (area) area.textContent = "Login ചെയ്താൽ നിങ്ങളുടെ Orders കാണാം.";
+
+    if (area) {
+      area.textContent = "Login ചെയ്താൽ നിങ്ങളുടെ Orders കാണാം.";
+    }
   }
 });
 
@@ -579,6 +628,7 @@ async function validateServicePin(pin) {
 
     return snap.docs.some(d => {
       const data = d.data();
+
       return String(data.pincode || data.pinCode || "") === String(pin);
     });
 
@@ -606,7 +656,11 @@ $("placeOrder")?.addEventListener("click", async () => {
   const payment = $("payment")?.value || "COD";
 
   if (!customerName || !phone || !address || !pincode) {
-    message("orderMsg", "പേര്, ഫോൺ, വിലാസം, PIN Code എന്നിവ നൽകുക.", true);
+    message(
+      "orderMsg",
+      "പേര്, ഫോൺ, വിലാസം, PIN Code എന്നിവ നൽകുക.",
+      true
+    );
     return;
   }
 
@@ -626,9 +680,15 @@ $("placeOrder")?.addEventListener("click", async () => {
       );
     }
 
+    /* Save all three product names with every order item. */
     const orderItems = cart.map(item => ({
       productId: item.id,
-      name: item.name,
+
+      name: item.name || item.nameEn || item.nameMl || item.nameTa || "Product",
+      nameMl: item.nameMl || "",
+      nameTa: item.nameTa || "",
+      nameEn: item.nameEn || "",
+
       quantity: item.quantity,
       price: item.price,
       unit: item.unit
@@ -642,9 +702,11 @@ $("placeOrder")?.addEventListener("click", async () => {
       address,
       pincode,
       payment,
+
       paymentStatus: payment === "COD"
         ? "pending_collection"
         : "pending",
+
       items: orderItems,
       total: getTotal(),
       status: "placed",
@@ -653,12 +715,18 @@ $("placeOrder")?.addEventListener("click", async () => {
       updatedAt: serverTimestamp()
     };
 
-    const orderRef = await addDoc(collection(db, "orders"), order);
+    const orderRef = await addDoc(
+      collection(db, "orders"),
+      order
+    );
 
     cart = [];
     renderCart();
 
-    message("orderMsg", "Order വിജയകരമായി നൽകി. Order ID: " + orderRef.id);
+    message(
+      "orderMsg",
+      "Order വിജയകരമായി നൽകി. Order ID: " + orderRef.id
+    );
 
     await loadMyOrders();
 
@@ -718,6 +786,7 @@ async function loadMyOrders() {
               <p style="margin:0;color:#12366d;font-weight:bold;">
                 🔐 Your Delivery Code
               </p>
+
               <div style="
                 font-size:34px;
                 font-weight:900;
@@ -725,12 +794,15 @@ async function loadMyOrders() {
                 color:#1769e8;
                 margin:10px 0;
               ">${safe(result.code)}</div>
+
               <p style="margin:5px 0;color:#12366d;">
                 ഈ 4 അക്ക Code Delivery Partner-നോട് പറയുക.
               </p>
+
               <p style="margin:5px 0;font-size:12px;color:#52647d;">
                 Expires: ${safe(expiry)}
               </p>
+
               <p style="margin:5px 0;font-size:12px;color:#52647d;">
                 Code മറ്റാരുമായും പങ്കിടരുത്.
               </p>
@@ -749,9 +821,11 @@ async function loadMyOrders() {
               color:#9a5700;
             ">
               <strong>Delivery Code ഇപ്പോൾ ലഭ്യമല്ല.</strong>
+
               <p style="margin:5px 0;">
                 ${safe(error.message)}
               </p>
+
               <button type="button" data-refresh-orders>
                 Refresh Orders
               </button>
@@ -759,6 +833,11 @@ async function loadMyOrders() {
           `;
         }
       }
+
+      /* Display order item names in the currently selected language. */
+      const orderItemsHtml = (order.items || []).map(item => `
+        ${safe(productName(item))} × ${Number(item.quantity || 0)}
+      `).join(", ");
 
       orderCards.push(`
         <div class="order-card"
@@ -770,14 +849,21 @@ async function loadMyOrders() {
             margin:12px 0;
             overflow-wrap:anywhere;
           ">
+
           <h3>Order: ${safe(d.id)}</h3>
-          <p>Status: <strong>${safe(order.status || "placed")}</strong></p>
+
+          <p>Status:
+            <strong>${safe(order.status || "placed")}</strong>
+          </p>
+
           <p>Payment: ${safe(order.payment || "COD")}</p>
+
           <p>Total: ${money(order.total)}</p>
+
           <p>Address: ${safe(order.address || "")}</p>
-          <p>Items: ${(order.items || []).map(i =>
-            safe(i.name) + " × " + Number(i.quantity || 0)
-          ).join(", ")}</p>
+
+          <p>Items: ${orderItemsHtml}</p>
+
           ${deliveryCodeHtml}
         </div>
       `);
@@ -804,7 +890,9 @@ async function loadMyOrders() {
 
   } catch (error) {
     console.error(error);
-    area.textContent = "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + error.message;
+
+    area.textContent =
+      "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + error.message;
 
   } finally {
     ordersLoading = false;
