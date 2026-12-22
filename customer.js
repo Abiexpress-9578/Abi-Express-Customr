@@ -1,4 +1,3 @@
-
 import {
   auth,
   db,
@@ -11,7 +10,6 @@ import {
   collection,
   addDoc,
   getDocs,
-  doc,
   query,
   where,
   serverTimestamp
@@ -244,6 +242,10 @@ const ABI_TRANSLATIONS = {
   }
 };
 
+/* =========================================
+   LANGUAGE HELPERS
+========================================= */
+
 function language() {
   const selected = localStorage.getItem("abiLanguage") || "en";
   return ["en", "ml", "ta"].includes(selected) ? selected : "en";
@@ -251,11 +253,30 @@ function language() {
 
 function t(value) {
   const text = String(value ?? "");
+
   if (language() === "en") return text;
 
   const dictionary = ABI_TRANSLATIONS[language()];
   return dictionary[text] || text;
 }
+
+function setLanguage(lang) {
+  if (!["en", "ml", "ta"].includes(lang)) return;
+
+  localStorage.setItem("abiLanguage", lang);
+
+  renderCategories();
+  renderProducts();
+  renderCart();
+
+  window.applyAbiAppLanguage?.(lang);
+
+  if (currentUser) {
+    loadMyOrders();
+  }
+}
+
+window.setLanguage = setLanguage;
 
 /* =========================================
    SAFE HELPERS
@@ -318,24 +339,6 @@ function categoryName(c) {
   return c.nameEn || c.name || "";
 }
 
-function setLanguage(lang) {
-  if (!["en", "ml", "ta"].includes(lang)) return;
-
-  localStorage.setItem("abiLanguage", lang);
-
-  renderCategories();
-  renderProducts();
-  renderCart();
-
-  if (currentUser) {
-    loadMyOrders();
-  }
-
-  window.applyAbiAppLanguage?.(lang);
-}
-
-window.setLanguage = setLanguage;
-
 function getTotal() {
   return cart.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
@@ -362,7 +365,7 @@ async function loadProducts() {
     renderProducts();
   } catch (error) {
     console.error(error);
-    if (area) area.textContent = "ഉൽപ്പന്നങ്ങൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.";
+    if (area) area.textContent = t("ഉൽപ്പന്നങ്ങൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.");
   }
 }
 
@@ -421,7 +424,8 @@ function renderProducts() {
         ? safe(t("In Stock"))
         : safe(t("Out of Stock"))}</p>
 
-      <button data-add="${safe(p.id)}"
+      <button type="button"
+        data-add="${safe(p.id)}"
         ${Number(p.stock || 0) <= 0 ? "disabled" : ""}>
         ${safe(t("Add to Cart"))}
       </button>
@@ -433,8 +437,6 @@ function renderProducts() {
       addToCart(button.dataset.add);
     });
   });
-
-  window.applyAbiAppLanguage?.(language());
 }
 
 function addToCart(id) {
@@ -486,9 +488,9 @@ function renderCart() {
 
           <strong>${money(item.price * item.quantity)}</strong>
 
-          <button data-minus="${safe(item.id)}">−</button>
-          <button data-plus="${safe(item.id)}">+</button>
-          <button data-remove="${safe(item.id)}">${safe(t("Remove"))}</button>
+          <button type="button" data-minus="${safe(item.id)}">−</button>
+          <button type="button" data-plus="${safe(item.id)}">+</button>
+          <button type="button" data-remove="${safe(item.id)}">${safe(t("Remove"))}</button>
         </div>
       `).join("");
 
@@ -516,8 +518,6 @@ function renderCart() {
   if (total) {
     total.textContent = t("Total:") + " " + money(getTotal());
   }
-
-  window.applyAbiAppLanguage?.(language());
 }
 
 function changeQuantity(id, amount) {
@@ -538,12 +538,14 @@ function changeQuantity(id, amount) {
 
   renderCart();
 }
-
 /* =========================================
    CATEGORIES
 ========================================= */
 
 async function loadCategories() {
+  const area = $("categories");
+  if (area) area.textContent = t("Loading categories...");
+
   try {
     const snap = await getDocs(collection(db, "categories"));
 
@@ -555,6 +557,7 @@ async function loadCategories() {
     renderCategories();
   } catch (error) {
     console.error(error);
+    if (area) area.textContent = t("വിഭാഗങ്ങൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.");
   }
 }
 
@@ -563,10 +566,10 @@ function renderCategories() {
   if (!area) return;
 
   area.innerHTML = `
-    <button data-category="all">${safe(t("All"))}</button>
+    <button type="button" data-category="all">${safe(t("All"))}</button>
 
     ${categoriesList.map(c => `
-      <button data-category="${safe(c.name || c.id)}">
+      <button type="button" data-category="${safe(c.name || c.id)}">
         ${safe(categoryName(c))}
       </button>
     `).join("")}
@@ -575,11 +578,10 @@ function renderCategories() {
   area.querySelectorAll("[data-category]").forEach(button => {
     button.addEventListener("click", () => {
       selectedCategory = button.dataset.category;
+      renderCategories();
       renderProducts();
     });
   });
-
-  window.applyAbiAppLanguage?.(language());
 }
 
 /* =========================================
@@ -601,26 +603,27 @@ async function loadOffers() {
       return true;
     });
 
-    const area = $("offers");
-    if (!area) return;
-
-    area.innerHTML = offersList.map(o => `
-      <div class="offer-card">
-        <h3>${safe(o.name || t("Special Offers"))}</h3>
-
-        <p>${o.type === "percentage"
-          ? safe(o.value) + "% OFF"
-          : o.type === "free_delivery"
-            ? safe(t("Free Delivery"))
-            : money(o.value) + " OFF"}</p>
-      </div>
-    `).join("");
-
-    window.applyAbiAppLanguage?.(language());
-
+    renderOffers();
   } catch (error) {
     console.error(error);
   }
+}
+
+function renderOffers() {
+  const area = $("offers");
+  if (!area) return;
+
+  area.innerHTML = offersList.map(o => `
+    <div class="offer-card">
+      <h3>${safe(o.name || t("Special Offers"))}</h3>
+
+      <p>${o.type === "percentage"
+        ? safe(o.value) + "% OFF"
+        : o.type === "free_delivery"
+          ? safe(t("Free Delivery"))
+          : money(o.value) + " OFF"}</p>
+    </div>
+  `).join("");
 }
 
 /* =========================================
@@ -674,11 +677,17 @@ function startVoiceSearch(lang = "en-IN") {
     );
   };
 
-  recognition.onerror = () => {
+  recognition.onerror = error => {
+    console.error("Voice search error:", error);
     message("voiceMessage", "Voice Search പ്രവർത്തിച്ചില്ല.", true);
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch (error) {
+    console.error(error);
+    message("voiceMessage", "Voice Search പ്രവർത്തിച്ചില്ല.", true);
+  }
 }
 
 $("voiceSearch")?.addEventListener("click", () => {
@@ -697,9 +706,19 @@ $("sendOtp")?.addEventListener("click", async () => {
     return;
   }
 
+  const digits = phone.replace(/\D/g, "");
+
   const formattedPhone = phone.startsWith("+")
     ? phone
-    : "+91" + phone.replace(/\D/g, "");
+    : "+91" + digits;
+
+  if (digits.length < 10) {
+    message("phoneAuthMsg", "Phone number നൽകുക.", true);
+    return;
+  }
+
+  const sendButton = $("sendOtp");
+  if (sendButton) sendButton.disabled = true;
 
   try {
     if (!recaptchaVerifier) {
@@ -716,7 +735,9 @@ $("sendOtp")?.addEventListener("click", async () => {
       recaptchaVerifier
     );
 
-    if ($("otpSection")) $("otpSection").hidden = false;
+    if ($("otpSection")) {
+      $("otpSection").hidden = false;
+    }
 
     message("phoneAuthMsg", "OTP അയച്ചു. OTP നൽകുക.");
 
@@ -729,8 +750,16 @@ $("sendOtp")?.addEventListener("click", async () => {
       true
     );
 
-    recaptchaVerifier?.clear();
+    try {
+      recaptchaVerifier?.clear();
+    } catch (clearError) {
+      console.warn(clearError);
+    }
+
     recaptchaVerifier = null;
+
+  } finally {
+    if (sendButton) sendButton.disabled = false;
   }
 });
 
@@ -742,9 +771,15 @@ $("verifyOtp")?.addEventListener("click", async () => {
     return;
   }
 
+  const verifyButton = $("verifyOtp");
+  if (verifyButton) verifyButton.disabled = true;
+
   try {
     await confirmationResult.confirm(otp);
+    confirmationResult = null;
+
     message("phoneAuthMsg", "Phone Login വിജയിച്ചു.");
+
   } catch (error) {
     console.error(error);
 
@@ -753,6 +788,9 @@ $("verifyOtp")?.addEventListener("click", async () => {
       "OTP തെറ്റാണ്. വീണ്ടും പരിശോധിക്കുക.",
       true
     );
+
+  } finally {
+    if (verifyButton) verifyButton.disabled = false;
   }
 });
 
@@ -761,37 +799,62 @@ $("verifyOtp")?.addEventListener("click", async () => {
 ========================================= */
 
 $("signup")?.addEventListener("click", async () => {
+  const email = $("email")?.value.trim();
+  const password = $("password")?.value;
+
+  if (!email || !password) {
+    message("authMsg", "Email, Password നൽകുക.", true);
+    return;
+  }
+
   try {
     await createUserWithEmailAndPassword(
       auth,
-      $("email")?.value.trim(),
-      $("password")?.value
+      email,
+      password
     );
 
     message("authMsg", "Account സൃഷ്ടിച്ചു.");
+
   } catch (error) {
+    console.error(error);
     message("authMsg", error.message, true);
   }
 });
 
 $("signin")?.addEventListener("click", async () => {
+  const email = $("email")?.value.trim();
+  const password = $("password")?.value;
+
+  if (!email || !password) {
+    message("authMsg", "Email, Password നൽകുക.", true);
+    return;
+  }
+
   try {
     await signInWithEmailAndPassword(
       auth,
-      $("email")?.value.trim(),
-      $("password")?.value
+      email,
+      password
     );
 
     message("authMsg", "Login വിജയിച്ചു.");
+
   } catch (error) {
+    console.error(error);
     message("authMsg", error.message, true);
   }
 });
 
 $("signout")?.addEventListener("click", async () => {
-  await signOut(auth);
-  currentUser = null;
-  message("authMsg", "Logout ചെയ്തു.");
+  try {
+    await signOut(auth);
+    currentUser = null;
+    message("authMsg", "Logout ചെയ്തു.");
+  } catch (error) {
+    console.error(error);
+    message("authMsg", error.message, true);
+  }
 });
 
 /* =========================================
@@ -869,7 +932,7 @@ onAuthStateChanged(auth, user => {
 });
 
 /* =========================================
-   CHECKOUT
+   CHECKOUT - SERVICE PIN VALIDATION
 ========================================= */
 
 async function validateServicePin(pin) {
@@ -894,6 +957,10 @@ async function validateServicePin(pin) {
     throw new Error("Service PIN പരിശോധിക്കാൻ കഴിഞ്ഞില്ല.");
   }
 }
+
+/* =========================================
+   PLACE ORDER
+========================================= */
 
 $("placeOrder")?.addEventListener("click", async () => {
   if (!currentUser) {
@@ -922,7 +989,7 @@ $("placeOrder")?.addEventListener("click", async () => {
   }
 
   const button = $("placeOrder");
-  button.disabled = true;
+  if (button) button.disabled = true;
 
   try {
     const serviceable = await validateServicePin(pincode);
@@ -989,10 +1056,11 @@ $("placeOrder")?.addEventListener("click", async () => {
     message("orderMsg", error.message, true);
 
   } finally {
-    button.disabled = false;
+    if (button) {
+      button.disabled = !currentUser;
+    }
   }
 });
-
 /* =========================================
    MY ORDERS + DELIVERY CODE
 ========================================= */
@@ -1146,13 +1214,11 @@ async function loadMyOrders() {
       button.addEventListener("click", () => loadMyOrders());
     });
 
-    window.applyAbiAppLanguage?.(language());
-
   } catch (error) {
     console.error(error);
 
     area.textContent =
-      "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + error.message;
+      t("Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല:") + " " + error.message;
 
   } finally {
     ordersLoading = false;
@@ -1164,21 +1230,39 @@ async function loadMyOrders() {
 ========================================= */
 
 setInterval(() => {
-  if (currentUser && !document.hidden) {
+  if (currentUser && !document.hidden && !ordersLoading) {
     loadMyOrders();
   }
 }, 30000);
 
 /* =========================================
-   APP LANGUAGE DOM TRANSLATION
-   Static HTML + dynamic HTML
+   SAFE STATIC PAGE TRANSLATION
+   No MutationObserver
+   No repeated dynamic DOM translation
 ========================================= */
 
 (function setupAbiAppTranslations() {
   const originalText = new WeakMap();
   const originalAttributes = new WeakMap();
 
-  function translateNode(node, lang) {
+  /*
+    These areas create their own translated content.
+    Do not scan them in the static page translator.
+  */
+  const dynamicAreas = [
+    "#products",
+    "#categories",
+    "#cart",
+    "#cartTotal",
+    "#offers",
+    "#myOrders"
+  ].join(",");
+
+  function isInsideDynamicArea(element) {
+    return Boolean(element?.closest?.(dynamicAreas));
+  }
+
+  function translateTextNode(node, lang) {
     if (!originalText.has(node)) {
       originalText.set(node, node.nodeValue);
     }
@@ -1196,6 +1280,8 @@ setInterval(() => {
     if (!dictionary) return;
 
     const trimmed = original.trim();
+    if (!trimmed) return;
+
     const translated = dictionary[trimmed];
 
     if (translated) {
@@ -1204,10 +1290,14 @@ setInterval(() => {
       if (node.nodeValue !== next) {
         node.nodeValue = next;
       }
+    } else if (node.nodeValue !== original) {
+      node.nodeValue = original;
     }
   }
 
-  function translateAttributes(element, lang) {
+  function translateElementAttributes(element, lang) {
+    if (!element || isInsideDynamicArea(element)) return;
+
     if (!element.matches("input, textarea, button")) return;
 
     if (!originalAttributes.has(element)) {
@@ -1221,12 +1311,13 @@ setInterval(() => {
     const original = originalAttributes.get(element);
     const dictionary = ABI_TRANSLATIONS[lang] || {};
 
-    ["placeholder", "ariaLabel", "title"].forEach(key => {
-      const attributeName =
-        key === "ariaLabel" ? "aria-label" : key;
+    const attributes = [
+      ["placeholder", original.placeholder],
+      ["aria-label", original.ariaLabel],
+      ["title", original.title]
+    ];
 
-      const originalValue = original[key];
-
+    attributes.forEach(([attributeName, originalValue]) => {
       if (originalValue === null || originalValue === undefined) {
         return;
       }
@@ -1241,44 +1332,63 @@ setInterval(() => {
     });
   }
 
-  function translateTree(root, lang) {
+  function translateStaticPage(lang) {
+    const root = document.body;
     if (!root) return;
 
-    if (root.nodeType === Node.TEXT_NODE) {
-      translateNode(root, lang);
-      return;
-    }
-
-    if (root.nodeType !== Node.ELEMENT_NODE &&
-        root.nodeType !== Node.DOCUMENT_NODE) {
-      return;
-    }
-
-    if (root.nodeType === Node.ELEMENT_NODE) {
-      translateAttributes(root, lang);
-    }
-
+    /*
+      Scan only static text.
+      Dynamic product/cart/order areas are skipped.
+    */
     const walker = document.createTreeWalker(
       root,
-      NodeFilter.SHOW_TEXT
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          const parent = node.parentElement;
+
+          if (!parent) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
+          if (
+            parent.tagName === "SCRIPT" ||
+            parent.tagName === "STYLE" ||
+            parent.tagName === "NOSCRIPT"
+          ) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
+          if (isInsideDynamicArea(parent)) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
     );
 
     let node;
 
     while ((node = walker.nextNode())) {
-      if (node.parentElement?.tagName === "SCRIPT" ||
-          node.parentElement?.tagName === "STYLE") {
-        continue;
-      }
-
-      translateNode(node, lang);
+      translateTextNode(node, lang);
     }
 
-    if (root.nodeType === Node.ELEMENT_NODE) {
-      root.querySelectorAll("input, textarea, button").forEach(el => {
-        translateAttributes(el, lang);
-      });
+    /*
+      Translate static input placeholders and button attributes.
+      Dynamic areas are excluded.
+    */
+    root.querySelectorAll("input, textarea, button").forEach(element => {
+      translateElementAttributes(element, lang);
+    });
+
+    const selector = $("appLanguage");
+
+    if (selector && selector.value !== lang) {
+      selector.value = lang;
     }
+
+    document.documentElement.lang = lang;
   }
 
   window.applyAbiAppLanguage = function(lang) {
@@ -1286,50 +1396,15 @@ setInterval(() => {
       ? lang
       : "en";
 
-    translateTree(document.body, selected);
-
-    const selector = document.getElementById("appLanguage");
-
-    if (selector && selector.value !== selected) {
-      selector.value = selected;
-    }
-
-    document.documentElement.lang = selected;
+    translateStaticPage(selected);
   };
 
-  const selector = document.getElementById("appLanguage");
-
-  if (selector) {
-    selector.addEventListener("change", () => {
-      setLanguage(selector.value);
-    });
-  }
-
-  const savedLanguage = language();
-
-  window.applyAbiAppLanguage(savedLanguage);
-
   /*
-    Translate newly added dynamic HTML.
-    Voice Search language selector is not changed.
+    Do not add another language change listener here.
+    The HTML onchange can call window.setLanguage().
   */
-  const observer = new MutationObserver(records => {
-    const selected = language();
 
-    for (const record of records) {
-      record.addedNodes.forEach(node => {
-        if (node.nodeType === Node.ELEMENT_NODE ||
-            node.nodeType === Node.TEXT_NODE) {
-          translateTree(node, selected);
-        }
-      });
-    }
-  });
-
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true
-  });
+  window.applyAbiAppLanguage(language());
 })();
 
 /* =========================================
