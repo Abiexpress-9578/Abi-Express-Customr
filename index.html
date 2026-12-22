@@ -7,156 +7,65 @@
 <title>ABI Express Fresh Delivery</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#f3f8f1;color:#173522;
- font-family:Arial,sans-serif;
-}
+body{margin:0;background:#f3f8f1;color:#173522;font-family:Arial,sans-serif}
 button,input,select,textarea{font:inherit}
-button{
- border:0;border-radius:12px;padding:12px 17px;
- background:#12833c;color:white;font-weight:bold;cursor:pointer;
-}
+button{border:0;border-radius:12px;padding:12px 17px;background:#12833c;color:white;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.45}
-input,textarea,select{
- width:100%;padding:13px;border:1px solid #d8e5d8;
- border-radius:12px;margin:6px 0 12px;background:white;
-}
-header{
- background:linear-gradient(135deg,#075b2b,#19a34a);
- color:white;padding:22px 15px 28px;text-align:center;
- border-radius:0 0 25px 25px;
-}
-.brand{
- font-size:clamp(34px,9vw,58px);font-weight:1000;
- letter-spacing:2px;line-height:1.05;
- text-shadow:3px 4px 0 #06451f,0 5px 12px #003b2580;
-}
+input,textarea,select{width:100%;padding:13px;border:1px solid #d8e5d8;border-radius:12px;margin:6px 0 12px;background:white}
+header{background:linear-gradient(135deg,#075b2b,#19a34a);color:white;padding:22px 15px 28px;text-align:center;border-radius:0 0 25px 25px}
+.brand{font-size:clamp(34px,9vw,58px);font-weight:1000;letter-spacing:2px;line-height:1.05;text-shadow:3px 4px 0 #06451f,0 5px 12px #003b2580}
 .brand span{color:#ffe45c}
-.subbrand{
- font-size:19px;font-weight:900;letter-spacing:4px;
- margin-top:8px;text-shadow:1px 2px 2px #06451f;
-}
-.tagline{
- display:flex;justify-content:center;gap:22px;
- flex-wrap:wrap;margin-top:18px;
-}
+.subbrand{font-size:19px;font-weight:900;letter-spacing:4px;margin-top:8px;text-shadow:1px 2px 2px #06451f}
+.tagline{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-top:18px}
 .tagline strong{display:block;font-size:22px;letter-spacing:1px}
 .tagline small{display:block;font-size:14px;font-style:italic}
-.hero-art{
- margin:20px auto 0;max-width:520px;
- background:linear-gradient(135deg,#eaffd9,#fff5c9);
- border:4px solid #b9e9a9;border-radius:22px;
- padding:15px;color:#17652e;
- box-shadow:0 7px 15px #003b2540;
-}
+.app-language{max-width:360px;margin:18px auto 0;text-align:left;background:#ffffff20;padding:12px;border:1px solid #ffffff50;border-radius:14px}
+.app-language label{display:block;font-weight:bold;margin-bottom:5px}
+.app-language select{margin:4px 0 0;color:#173522}
+.hero-art{margin:20px auto 0;max-width:520px;background:linear-gradient(135deg,#eaffd9,#fff5c9);border:4px solid #b9e9a9;border-radius:22px;padding:15px;color:#17652e;box-shadow:0 7px 15px #003b2540}
 .hero-art .characters{font-size:58px;line-height:1.4}
 .hero-art p{margin:4px;font-weight:bold}
 main{max-width:1050px;margin:auto;padding:14px}
-.features{
- display:grid;grid-template-columns:repeat(4,1fr);
- gap:8px;margin:12px 0 20px;
-}
-.feature{
- background:white;border-radius:14px;padding:12px 5px;
- text-align:center;box-shadow:0 2px 8px #183c2010;
- font-size:12px;font-weight:bold;
-}
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 20px}
+.feature{background:white;border-radius:14px;padding:12px 5px;text-align:center;box-shadow:0 2px 8px #183c2010;font-size:12px;font-weight:bold}
 .feature span{display:block;font-size:25px;margin-bottom:5px}
 .searchbox input{border-radius:30px;padding:16px}
-.search-button{
- width:100%;margin:8px 0 12px;padding:14px;
- background:#1266d6;color:white;font-size:16px;
-}
+.search-button{width:100%;margin:8px 0 12px;padding:14px;background:#1266d6;color:white;font-size:16px}
 h2{font-size:21px;margin:22px 0 12px;color:#145b2d}
-.categories{
- display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
-}
-.category{
- background:white;border:1px solid #d9edcf;
- border-radius:16px;padding:13px 4px;text-align:center;
- font-weight:bold;font-size:13px;color:#173522;
- min-width:0;
-}
+.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.category{background:white;border:1px solid #d9edcf;border-radius:16px;padding:13px 4px;text-align:center;font-weight:bold;font-size:13px;color:#173522;min-width:0}
 .category span{display:block;font-size:32px;margin-bottom:6px}
-.category.active{
- background:#dff6df;border:2px solid #12833c;
-}
-.panel{
- background:white;border-radius:18px;padding:16px;
- margin:14px 0;box-shadow:0 3px 12px #153b1a12;
-}
-.products-grid{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- gap:12px;
-}
-.product{
- background:white;border:1px solid #e0eadc;
- border-radius:16px;padding:12px;
- box-shadow:0 3px 10px #163b1a10;
-}
-.product-photo{
- height:105px;border-radius:13px;background:#f0f8e9;
- display:flex;align-items:center;justify-content:center;
- overflow:hidden;font-size:55px;margin-bottom:9px;
-}
+.category.active{background:#dff6df;border:2px solid #12833c}
+.panel{background:white;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 3px 12px #153b1a12}
+.products-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product{background:white;border:1px solid #e0eadc;border-radius:16px;padding:12px;box-shadow:0 3px 10px #163b1a10}
+.product-photo{height:105px;border-radius:13px;background:#f0f8e9;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:55px;margin-bottom:9px}
 .product-photo img{width:100%;height:100%;object-fit:cover}
 .product h3{margin:5px 0;font-size:16px}
 .product p{margin:5px 0;color:#617265;font-size:13px}
 .product strong{display:block;margin:9px 0;color:#087a35}
 .product button{width:100%;padding:10px}
-.old-price{
- color:#888;text-decoration:line-through;font-size:13px;
- margin-right:6px;
-}
+.old-price{color:#888;text-decoration:line-through;font-size:13px;margin-right:6px}
 .offer-price{color:#d62929;font-weight:bold}
-.offer-card{
- background:linear-gradient(120deg,#fff0c7,#ffe2d7);
- border:1px solid #ffd39b;border-radius:16px;
- padding:14px;margin:8px 0;
-}
+.offer-card{background:linear-gradient(120deg,#fff0c7,#ffe2d7);border:1px solid #ffd39b;border-radius:16px;padding:14px;margin:8px 0}
 .offer-card h3{margin:0 0 7px;color:#a33a13}
 .offer-card p{margin:5px 0;font-size:13px}
 .muted{color:#718074;font-size:13px}
-.cart-row{
- display:flex;justify-content:space-between;align-items:center;
- gap:8px;padding:10px 0;border-bottom:1px solid #edf1eb;
-}
+.cart-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #edf1eb}
 .tiny{padding:5px 10px;margin-left:5px}
 .total{font-size:20px;font-weight:bold;color:#087a35}
-.order{
- background:#f5faf2;border:1px solid #e0ebdb;
- padding:13px;border-radius:13px;margin:10px 0;
-}
-.status{
- display:inline-block;background:#dcf5df;color:#087a35;
- padding:5px 10px;border-radius:20px;font-size:12px;
- font-weight:bold;
-}
+.order{background:#f5faf2;border:1px solid #e0ebdb;padding:13px;border-radius:13px;margin:10px 0}
+.status{display:inline-block;background:#dcf5df;color:#087a35;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}
 .two-col{display:grid;grid-template-columns:1fr;gap:12px}
-.phone-login{
- background:#f1faef;border:1px solid #d6ebd1;
- border-radius:14px;padding:13px;margin:12px 0;
-}
+.phone-login{background:#f1faef;border:1px solid #d6ebd1;border-radius:14px;padding:13px;margin:12px 0}
 .phone-login h3{margin:2px 0 8px;color:#145b2d}
 .phone-login button{width:100%;margin:4px 0}
 #recaptcha-container{margin:10px 0;overflow:hidden}
 #otpSection[hidden]{display:none}
-.auth-divider{
- display:flex;align-items:center;gap:10px;
- color:#718074;font-size:13px;margin:18px 0;
-}
-.auth-divider:before,.auth-divider:after{
- content:"";height:1px;background:#dce7d9;flex:1;
-}
-footer{
- background:#087832;color:white;text-align:center;
- padding:22px 12px;margin-top:25px;border-radius:22px 22px 0 0;
-}
-@media(min-width:700px){
- .products-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- .categories{grid-template-columns:repeat(7,1fr)}
- .two-col{grid-template-columns:1fr 1fr}
-}
+.auth-divider{display:flex;align-items:center;gap:10px;color:#718074;font-size:13px;margin:18px 0}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#dce7d9;flex:1}
+footer{background:#087832;color:white;text-align:center;padding:22px 12px;margin-top:25px;border-radius:22px 22px 0 0}
+@media(min-width:700px){.products-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.categories{grid-template-columns:repeat(7,1fr)}.two-col{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -169,12 +78,23 @@ footer{
   <div><strong>QUALITY</strong><small>Every Time</small></div>
  </div>
 
+ <div class="app-language">
+  <label for="appLanguage">🌐 App Language / ആപ്പ് ഭാഷ</label>
+  <select id="appLanguage" aria-label="Application language"
+   onchange="if(window.setLanguage) window.setLanguage(this.value)">
+   <option value="en">English</option>
+   <option value="ml">മലയാളം</option>
+   <option value="ta">தமிழ்</option>
+  </select>
+ </div>
+
  <div class="hero-art">
   <div class="characters">🥕 🥬 🧺 🛵</div>
   <p>Fresh Products • Easy Ordering • Home Delivery</p>
   <p>Welcome to ABI Express Fresh Delivery!</p>
  </div>
 </header>
+
 <main>
  <div class="features">
   <div class="feature"><span>🥬</span>FRESH PRODUCTS</div>
@@ -185,53 +105,34 @@ footer{
 
  <section class="searchbox">
   <div style="display:flex;gap:8px;align-items:center">
-   <input id="search" type="search"
-    placeholder="🔍 Search products..."
-    style="flex:1;min-width:0;margin:6px 0">
-   <select id="voiceLanguage"
-    aria-label="Voice search language"
-    style="width:105px;margin:6px 0;padding:12px 5px">
+   <input id="search" type="search" placeholder="🔍 Search products..." style="flex:1;min-width:0;margin:6px 0">
+   <select id="voiceLanguage" aria-label="Voice search language" style="width:105px;margin:6px 0;padding:12px 5px">
     <option value="ml-IN">മലയാളം</option>
     <option value="ta-IN">தமிழ்</option>
     <option value="en-IN">English</option>
    </select>
-   <button id="voiceSearch" type="button"
-    aria-label="Voice search"
-    style="padding:13px;font-size:20px">🎤</button>
+   <button id="voiceSearch" type="button" aria-label="Voice search" style="padding:13px;font-size:20px">🎤</button>
   </div>
-
-  <button id="searchButton" type="button" class="search-button">
-   🔍 Search
-  </button>
-
+  <button id="searchButton" type="button" class="search-button">🔍 Search</button>
   <p id="voiceMessage" class="muted"></p>
   <p id="searchMessage" class="muted" aria-live="polite"></p>
  </section>
 
  <h2>🛍️ Shop by Category</h2>
- <section id="categories" class="categories">
-  <p class="muted">Loading categories...</p>
- </section>
+ <section id="categories" class="categories"><p class="muted">Loading categories...</p></section>
 
  <h2>🎉 Special Offers</h2>
- <section id="offers">
-  <p class="muted">Loading offers...</p>
- </section>
+ <section id="offers"><p class="muted">Loading offers...</p></section>
 
  <h2>🌟 Fresh Products</h2>
- <section id="products" class="products-grid">
-  <p>Loading products...</p>
- </section>
+ <section id="products" class="products-grid"><p>Loading products...</p></section>
 
  <div class="two-col">
   <section class="panel">
    <h2>🛒 My Shopping Cart</h2>
    <div id="cart"><p class="muted">Cart is empty.</p></div>
    <hr>
-   <div class="cart-row">
-    <strong>Total</strong>
-    <span id="cartTotal" class="total">₹0</span>
-   </div>
+   <div class="cart-row"><strong>Total</strong><span id="cartTotal" class="total">₹0</span></div>
   </section>
 
   <section class="panel">
@@ -240,27 +141,15 @@ footer{
    <div class="phone-login">
     <h3>📱 Login with Mobile Number</h3>
     <p class="muted">Enter your mobile number to receive a 6-digit OTP.</p>
-
-    <input id="phoneLogin" type="tel"
-     inputmode="tel"
-     autocomplete="tel"
-     placeholder="Mobile number (10 digits)">
-
+    <input id="phoneLogin" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (10 digits)">
     <div id="recaptcha-container"></div>
-
     <button id="sendOtp" type="button">Send OTP</button>
     <div id="otpSection" hidden>
-     <input id="otpCode" type="text"
-      inputmode="numeric"
-      autocomplete="one-time-code"
-      maxlength="6"
-      placeholder="Enter 6-digit OTP">
+     <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit OTP">
      <button id="verifyOtp" type="button">Verify OTP & Login</button>
     </div>
-
     <p id="phoneAuthMsg" class="muted" aria-live="polite"></p>
    </div>
-
    <div class="auth-divider">OR LOGIN WITH EMAIL</div>
    <input id="email" type="email" placeholder="Email address (optional)">
    <input id="password" type="password" placeholder="Password">
@@ -275,25 +164,20 @@ footer{
   <h2>🚚 Delivery Details</h2>
   <input id="customerName" placeholder="Your full name">
   <input id="phone" type="tel" placeholder="Mobile number">
-  <textarea id="address" rows="3"
-   placeholder="Full delivery address"></textarea>
+  <textarea id="address" rows="3" placeholder="Full delivery address"></textarea>
   <input id="pincode" placeholder="PIN code">
   <label for="payment"><strong>Payment Method</strong></label>
   <select id="payment">
    <option value="COD">Cash on Delivery</option>
    <option value="UPI">UPI</option>
   </select>
-  <button id="placeOrder" style="width:100%;padding:15px">
-   Place My Order
-  </button>
+  <button id="placeOrder" style="width:100%;padding:15px">Place My Order</button>
   <p id="orderMsg"></p>
  </section>
 
  <section class="panel">
   <h2>📦 My Orders</h2>
-  <div id="myOrders">
-   <p class="muted">Sign in to view your orders.</p>
-  </div>
+  <div id="myOrders"><p class="muted">Sign in to view your orders.</p></div>
  </section>
 
  <section class="panel" style="text-align:center">
@@ -310,6 +194,17 @@ footer{
  <small>© ABI Express Fresh Delivery</small>
 </footer>
 
+<script>
+(function(){
+ const savedLanguage = localStorage.getItem("abiLanguage") || "en";
+ const selector = document.getElementById("appLanguage");
+ if(["en","ml","ta"].includes(savedLanguage)){
+   selector.value = savedLanguage;
+ } else {
+   selector.value = "en";
+ }
+})();
+</script>
 <script type="module" src="customer.js"></script>
 </body>
 </html>
