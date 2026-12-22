@@ -39,7 +39,6 @@ export {
   db,
   storage,
   OWNER_UID,
-
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -47,7 +46,6 @@ export {
   RecaptchaVerifier,
   signInWithPhoneNumber,
   linkWithPhoneNumber,
-
   collection,
   addDoc,
   getDocs,
@@ -60,7 +58,6 @@ export {
   deleteDoc,
   serverTimestamp,
   setDoc,
-
   ref,
   uploadBytes,
   getDownloadURL,
@@ -84,13 +81,14 @@ export const msg = (id, text, bad = false) => {
 
 export const statusLabel = (status) => {
   const labels = {
-    placed: "Order received",
+    placed: "Pending Delivery",
     confirmed: "Confirmed",
     preparing: "Preparing",
-    out_for_delivery: "Out for delivery",
-    delivered: "Delivered",
-    cancelled: "Cancelled"
+    out_for_delivery: "Out for Delivery",
+    delivered: "Completed Delivery",
+    cancelled: "Cancelled Delivery",
+    returned: "Returned Delivery"
   };
 
-  return labels[status] || status;
+  return labels[status] || status || "Unknown";
 };
