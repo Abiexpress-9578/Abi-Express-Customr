@@ -334,29 +334,42 @@ async function loadAssignedOrders() {
       return bTime - aTime;
     });
 
-    groups.forEach((group) => {
+    groups.forEach((group, index) => {
       const matching = orders.filter(({ order }) =>
         group.statuses.includes(order.status || "placed")
       );
 
-      const section = document.createElement("section");
+      // ഓരോ വിഭാഗവും തുറക്കാനും അടയ്ക്കാനും <details> ഉപയോഗിക്കുന്നു.
+      const section = document.createElement("details");
       section.style.cssText =
-        "background:#f4f8f4;padding:12px;margin:14px 0;border-radius:12px;";
+        "background:#f4f8f4;margin:14px 0;border-radius:12px;border:1px solid #d5e2d5;overflow:hidden;";
 
-      const title = document.createElement("h3");
+      // ആദ്യം എല്ലാ വിഭാഗങ്ങളും അടഞ്ഞ നിലയിൽ ആയിരിക്കും.
+      section.open = false;
+
+      const title = document.createElement("summary");
       title.textContent = group.title + " (" + matching.length + ")";
+      title.style.cssText =
+        "padding:16px;font-size:17px;font-weight:bold;cursor:pointer;list-style-position:inside;background:#e8f2e8;color:#174b2a;";
+
       section.appendChild(title);
+
+      const content = document.createElement("div");
+      content.style.cssText = "padding:4px 12px 12px;";
 
       if (matching.length === 0) {
         const empty = document.createElement("p");
         empty.textContent = "ഈ വിഭാഗത്തിൽ ഓർഡറുകളില്ല.";
-        section.appendChild(empty);
+        empty.style.cssText =
+          "background:#fff;padding:14px;border-radius:8px;text-align:center;color:#666;";
+        content.appendChild(empty);
       } else {
         matching.forEach(({ orderDoc, order }) => {
-          section.appendChild(createOrderCard(orderDoc, order));
+          content.appendChild(createOrderCard(orderDoc, order));
         });
       }
 
+      section.appendChild(content);
       assignedOrders.appendChild(section);
     });
   } catch (error) {
