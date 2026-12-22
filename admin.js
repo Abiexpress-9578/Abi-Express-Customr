@@ -1,4 +1,3 @@
-
 import {
   auth, db, OWNER_UID,
   onAuthStateChanged,
@@ -27,6 +26,7 @@ let cachedCategories = [];
 let cachedOffers = [];
 let cachedOrders = [];
 let cachedDeliveryStaff = [];
+let activeOrderFilter = "pending";
 
 const escapeHTML = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -98,7 +98,7 @@ async function translateProductName(name) {
   return { nameMl, nameTa, nameEn };
 }
 
-/* PRODUCT SEARCH DICTIONARY - EXTRA ALIASES */
+/* PRODUCT SEARCH DICTIONARY */
 
 function normalizeProductName(value) {
   return String(value || "")
@@ -478,17 +478,11 @@ async function saveProduct() {
     if (editingProductId) {
       await updateDoc(doc(db, "products", editingProductId), product);
       editingProductId = null;
-      message(
-        "productMsg",
-        "Product Update ചെയ്തു. മലയാളം, தமிழ், English പേരുകൾ സേവ് ചെയ്തു."
-      );
+      message("productMsg", "Product Update ചെയ്തു. മലയാളം, தமிழ், English പേരുകൾ സേവ് ചെയ്തു.");
     } else {
       product.createdAt = serverTimestamp();
       await addDoc(collection(db, "products"), product);
-      message(
-        "productMsg",
-        "പുതിയ Product ചേർത്തു. മൂന്ന് ഭാഷകളിലെയും പേരുകൾ സേവ് ചെയ്തു."
-      );
+      message("productMsg", "പുതിയ Product ചേർത്തു. മൂന്ന് ഭാഷകളിലെയും പേരുകൾ സേവ് ചെയ്തു.");
     }
 
     [
@@ -742,15 +736,71 @@ async function deleteOffer(id) {
   }
 }
 
-/* ORDER MANAGEMENT + DELIVERY ASSIGNMENT */
+/* ORDER MANAGEMENT */
+
+function timestampDate(value) {
+  if (!value) return null;
+
+  if (typeof value.toDate === "function") {
+    return value.toDate();
+  }
+
+  if (typeof value.seconds === "number") {
+    return new Date(value.seconds * 1000);
+  }
+
+  if (value instanceof Date) {
+    return value;
+  }
+
+  if (typeof value === "number") {
+    return new Date(value);
+  }
+
+  return null;
+}
+
+function formatOrderDate(value) {
+  const date = timestampDate(value);
+  return date ? date.toLocaleString("en-IN") : "Not recorded";
+}
 
 function orderDate(order) {
-  const date = order.createdAt?.toDate
-    ? order.createdAt.toDate()
-    : order.createdAt?.seconds
-      ? new Date(order.createdAt.seconds * 1000)
-      : null;
-  return date ? date.toLocaleString("en-IN") : "Time unavailable";
+  return formatOrderDate(order.createdAt);
+}
+
+function orderCategory(status) {
+  if (status === "delivered") return "completed";
+  if (status === "cancelled") return "cancelled";
+  if (status === "returned") return "returned";
+  return "pending";
+}
+
+function ensureOrderTabs() {
+  const container = $("allOrders");
+  if (!container || $("adminOrderTabs")) return;
+
+  const tabs = document.createElement("div");
+  tabs.id = "adminOrderTabs";
+  tabs.style.cssText =
+    "display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;";
+
+  tabs.innerHTML = `
+    <button type="button" data-order-filter="pending">Pending Delivery</button>
+    <button type="button" data-order-filter="completed">Completed Delivery</button>
+    <button type="button" data-order-filter="cancelled">Cancelled Delivery</button>
+    <button type="button" data-order-filter="returned">Returned Delivery</button>
+  `;
+
+  container.parentNode.insertBefore(tabs, container);
+
+  tabs.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-order-filter]");
+    if (!button) return;
+
+    activeOrderFilter = button.dataset.orderFilter;
+    renderOrders();
+  });
 }
 
 function getAssignableStaff() {
@@ -762,32 +812,101 @@ function getAssignableStaff() {
   );
 }
 
+function getOrderStatusDate(order) {
+  if (order.status === "delivered") {
+    return formatOrderDate(order.completedAt);
+  }
+
+  if (order.status === "cancelled") {
+    return formatOrderDate(order.cancelledAt);
+  }
+
+  if (order.status === "returned") {
+    return formatOrderDate(order.returnedAt);
+  }
+
+  return formatOrderDate(order.updatedAt);
+}
+
 function renderOrders() {
   const container = $("allOrders");
   if (!container) return;
 
-  if (!cachedOrders.length) {
-    container.innerHTML = "<p>Orders ഒന്നും ലഭിച്ചിട്ടില്ല.</p>";
+  ensureOrderTabs();
+
+  const counts = {
+    pending: cachedOrders.filter((o) => orderCategory(o.status) === "pending").length,
+    completed: cachedOrders.filter((o) => orderCategory(o.status) === "completed").length,
+    cancelled: cachedOrders.filter((o) => orderCategory(o.status) === "cancelled").length,
+    returned: cachedOrders.filter((o) => orderCategory(o.status) === "returned").length
+  };
+
+  document.querySelectorAll("[data-order-filter]").forEach((button) => {
+    const key = button.dataset.orderFilter;
+    const labels = {
+      pending: "Pending Delivery",
+      completed: "Completed Delivery",
+      cancelled: "Cancelled Delivery",
+      returned: "Returned Delivery"
+    };
+
+    button.textContent = `${labels[key]} (${counts[key] || 0})`;
+    button.style.fontWeight = activeOrderFilter === key ? "bold" : "normal";
+    button.style.background = activeOrderFilter === key ? "#1769aa" : "";
+    button.style.color = activeOrderFilter === key ? "#fff" : "";
+  });
+
+  const filteredOrders = cachedOrders.filter(
+    (order) => orderCategory(order.status) === activeOrderFilter
+  );
+
+  if (!filteredOrders.length) {
+    container.innerHTML = "<p>ഈ വിഭാഗത്തിൽ Orders ഒന്നും ലഭ്യമല്ല.</p>";
     return;
   }
 
   const statuses = [
-    "placed", "confirmed", "preparing",
-    "out_for_delivery", "delivered", "cancelled"
+    "placed",
+    "confirmed",
+    "preparing",
+    "out_for_delivery",
+    "delivered",
+    "cancelled",
+    "returned"
   ];
 
   const staffList = getAssignableStaff();
 
-  container.innerHTML = cachedOrders.map((order) => {
+  container.innerHTML = filteredOrders.map((order) => {
     const items = Array.isArray(order.items) ? order.items : [];
     const assigned = staffList.find((s) => s.uid === order.partnerUid);
+    const status = order.status || "placed";
+    const terminal = ["delivered", "cancelled", "returned"].includes(status);
 
     return `
       <div class="item-card">
         <h3>Order ${escapeHTML(order.orderCode || order.id)}</h3>
+
+        <p><strong>Order ID:</strong> ${escapeHTML(order.id)}</p>
         <p><strong>Customer:</strong> ${escapeHTML(order.customerName || order.name || "-")}</p>
         <p><strong>Phone:</strong> ${escapeHTML(order.phone || order.customerPhone || "-")}</p>
-        <p><strong>Date:</strong> ${escapeHTML(orderDate(order))}</p>
+
+        <p><strong>Booking Date & Time:</strong> ${escapeHTML(orderDate(order))}</p>
+        <p><strong>Current Status:</strong> ${escapeHTML(status.replaceAll("_", " "))}</p>
+        <p><strong>Status Date & Time:</strong> ${escapeHTML(getOrderStatusDate(order))}</p>
+
+        ${order.completedAt ? `
+          <p><strong>Completed:</strong> ${escapeHTML(formatOrderDate(order.completedAt))}</p>
+        ` : ""}
+        ${order.cancelledAt ? `
+          <p><strong>Cancelled:</strong> ${escapeHTML(formatOrderDate(order.cancelledAt))}</p>
+          <p><strong>Cancel Reason:</strong> ${escapeHTML(order.cancelledReason || "Not provided")}</p>
+        ` : ""}
+        ${order.returnedAt ? `
+          <p><strong>Returned:</strong> ${escapeHTML(formatOrderDate(order.returnedAt))}</p>
+          <p><strong>Return Reason:</strong> ${escapeHTML(order.returnReason || "Not provided")}</p>
+        ` : ""}
+
         <p><strong>Address:</strong> ${escapeHTML(order.address || order.deliveryAddress || "-")}</p>
         <p><strong>PIN Code:</strong> ${escapeHTML(order.pincode || order.pinCode || "-")}</p>
         <p><strong>Payment:</strong> ${escapeHTML(order.paymentMethod || order.payment || "-")}</p>
@@ -798,6 +917,7 @@ function renderOrders() {
           <p class="muted">
             ${escapeHTML(item.name || item.productName || "Product")}
             × ${escapeHTML(item.quantity ?? item.qty ?? 1)}
+            ${item.price != null ? " — " + money(item.price) : ""}
           </p>
         `).join("")}
 
@@ -808,42 +928,51 @@ function renderOrders() {
             order.partnerUid ? "Previously assigned partner (not in active staff list)" : "Not assigned"}
         </p>
 
-        <label for="assign-${escapeHTML(order.id)}">Select Delivery Partner</label>
-        <select id="assign-${escapeHTML(order.id)}"
-          data-assign-partner="${escapeHTML(order.id)}">
-          <option value="">-- Select Approved Partner --</option>
-          ${staffList.map((staff) => `
-            <option value="${escapeHTML(staff.uid)}"
-              ${order.partnerUid === staff.uid ? "selected" : ""}>
-              ${escapeHTML(staff.name || "Delivery Partner")} - ${escapeHTML(staff.phone || staff.email || "")}
-            </option>
-          `).join("")}
-        </select>
-        <button type="button" data-assign-order="${escapeHTML(order.id)}">
-          Assign Delivery Partner
-        </button>
-        ${order.partnerUid ? `
-          <button type="button" class="secondary"
-            data-unassign-order="${escapeHTML(order.id)}">
-            Remove Assignment
+        ${!terminal ? `
+          <label for="assign-${escapeHTML(order.id)}">Select Delivery Partner</label>
+          <select id="assign-${escapeHTML(order.id)}"
+            data-assign-partner="${escapeHTML(order.id)}">
+            <option value="">-- Select Approved Partner --</option>
+            ${staffList.map((staff) => `
+              <option value="${escapeHTML(staff.uid)}"
+                ${order.partnerUid === staff.uid ? "selected" : ""}>
+                ${escapeHTML(staff.name || "Delivery Partner")} - ${escapeHTML(staff.phone || staff.email || "")}
+              </option>
+            `).join("")}
+          </select>
+
+          <button type="button" data-assign-order="${escapeHTML(order.id)}">
+            Assign Delivery Partner
           </button>
+
+          ${order.partnerUid ? `
+            <button type="button" class="secondary"
+              data-unassign-order="${escapeHTML(order.id)}">
+              Remove Assignment
+            </button>
+          ` : ""}
         ` : ""}
-        ${staffList.length === 0 ? `
-          <p class="muted">UID ബന്ധിപ്പിച്ച Approved Delivery Partner ഇപ്പോൾ ലഭ്യമല്ല. Partner ഒരിക്കൽ Delivery App-ൽ Login ചെയ്യണം.</p>
+
+        ${staffList.length === 0 && !terminal ? `
+          <p class="muted">UID ബന്ധിപ്പിച്ച Approved Delivery Partner ഇപ്പോൾ ലഭ്യമല്ല.</p>
         ` : ""}
 
         <hr>
-        <label>Status</label>
-        <select data-order-status="${escapeHTML(order.id)}">
-          ${statuses.map((status) => `
-            <option value="${status}" ${order.status === status ? "selected" : ""}>
-              ${status.replaceAll("_", " ")}
-            </option>
-          `).join("")}
-        </select>
-        <button type="button" data-save-order="${escapeHTML(order.id)}">
-          Update Order Status
-        </button>
+        ${!terminal ? `
+          <label>Status</label>
+          <select data-order-status="${escapeHTML(order.id)}">
+            ${statuses.filter((s) => s !== "delivered" && s !== "returned").map((s) => `
+              <option value="${s}" ${status === s ? "selected" : ""}>
+                ${s.replaceAll("_", " ")}
+              </option>
+            `).join("")}
+          </select>
+          <button type="button" data-save-order="${escapeHTML(order.id)}">
+            Update Order Status
+          </button>
+        ` : `
+          <p><strong>Order History:</strong> ${escapeHTML(activeOrderFilter)}</p>
+        `}
       </div>
     `;
   }).join("");
@@ -853,9 +982,13 @@ async function loadOrders() {
   requireOwner();
   const snapshot = await getDocs(collection(db, "orders"));
   cachedOrders = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
-  cachedOrders.sort((a, b) =>
-    (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)
-  );
+
+  cachedOrders.sort((a, b) => {
+    const dateA = timestampDate(a.createdAt)?.getTime() || 0;
+    const dateB = timestampDate(b.createdAt)?.getTime() || 0;
+    return dateB - dateA;
+  });
+
   renderOrders();
 }
 
@@ -871,8 +1004,9 @@ async function assignOrder(id) {
 
     const order = cachedOrders.find((item) => item.id === id);
     if (!order) throw new Error("Order കണ്ടെത്താനായില്ല.");
-    if (["delivered", "cancelled"].includes(order.status)) {
-      throw new Error("Delivered അല്ലെങ്കിൽ Cancelled Order Assign ചെയ്യാനാവില്ല.");
+
+    if (["delivered", "cancelled", "returned"].includes(order.status)) {
+      throw new Error("Completed, Cancelled, Returned Order Assign ചെയ്യാനാവില്ല.");
     }
 
     await updateDoc(doc(db, "orders", id), {
@@ -917,6 +1051,7 @@ async function unassignOrder(id) {
 async function updateOrderStatus(id) {
   try {
     requireOwner();
+
     const select = document.querySelector(`[data-order-status="${CSS.escape(id)}"]`);
     if (!select) return;
 
@@ -924,20 +1059,40 @@ async function updateOrderStatus(id) {
     const order = cachedOrders.find((item) => item.id === id);
     if (!order) return;
 
-    if (newStatus === "delivered" && order.status !== "delivered") {
-      alert("Delivery OTP verification പൂർത്തിയാകുന്നതുവരെ Delivered ആക്കരുത്.");
+    if (newStatus === "delivered") {
+      alert("Delivery OTP verification ഇല്ലാതെ Admin-ന് Delivered ആക്കാൻ കഴിയില്ല.");
       select.value = order.status || "placed";
       return;
     }
 
-    if (newStatus === "cancelled" && !confirm("ഈ Order Cancel ചെയ്യണോ?")) {
+    if (newStatus === "returned") {
+      alert("Returned Status ഈ Admin Status പട്ടികയിൽ നിന്ന് മാറ്റാൻ കഴിയില്ല.");
       select.value = order.status || "placed";
       return;
     }
 
-    await updateDoc(doc(db, "orders", id), {
-      status: newStatus, updatedAt: serverTimestamp()
-    });
+    if (["delivered", "cancelled", "returned"].includes(order.status)) {
+      alert("Completed / Cancelled / Returned Order Status മാറ്റാൻ കഴിയില്ല.");
+      return;
+    }
+
+    const updateData = {
+      status: newStatus,
+      updatedAt: serverTimestamp()
+    };
+
+    if (newStatus === "cancelled") {
+      if (!confirm("ഈ Order Cancel ചെയ്യണോ?")) {
+        select.value = order.status || "placed";
+        return;
+      }
+
+      const reason = prompt("Cancel ചെയ്യാനുള്ള കാരണം നൽകുക:") || "";
+      updateData.cancelledAt = serverTimestamp();
+      updateData.cancelledReason = reason.trim();
+    }
+
+    await updateDoc(doc(db, "orders", id), updateData);
 
     await loadOrders();
     message("authMsg", "Order Status Update ചെയ്തു.");
