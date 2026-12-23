@@ -404,7 +404,7 @@ function renderProducts() {
   const groups=categories.map(c=>({id:c.id,name:c.name,image:c.image||"",icon:c.icon||"📦",items:cachedProducts.filter(p=>p.categoryId===c.id||(!p.categoryId&&p.category===c.name))}));
   const other=cachedProducts.filter(p=>!groups.some(g=>g.items.some(x=>x.id===p.id)));
   if(other.length)groups.push({id:"other",name:"Other / പഴയ Products",icon:"📦",items:other});
-  container.innerHTML=groups.filter(g=>g.items.length).map((g,i)=>`<section class="admin-category-group">
+  container.innerHTML=groups.map((g,i)=>`<section class="admin-category-group">
     <button type="button" class="admin-category-heading" data-cat-toggle="${escapeHTML(g.id)}">
       <span>${g.image?`<img src="${escapeHTML(g.image)}" alt="" class="admin-category-thumb">`:g.icon} ${escapeHTML(g.name)}</span>
       <span>${g.items.length} Products　⌄</span>
@@ -1430,7 +1430,7 @@ function bindEvents() {
     const toggle = event.target.closest("[data-toggle-product]");
     const remove = event.target.closest("[data-delete-product]");
 
-    if (edit) editProduct(edit.dataset.editProduct);
+    if (edit) { document.querySelectorAll(".admin-page").forEach(p=>p.classList.toggle("active",p.id==="adminPage-products")); document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="products")); editProduct(edit.dataset.editProduct); }
     if (toggle) toggleProduct(toggle.dataset.toggleProduct);
     if (remove) deleteProduct(remove.dataset.deleteProduct);
   });
