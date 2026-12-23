@@ -1457,13 +1457,14 @@ function setupAdminPages() {
   area.insertBefore(shell, dashboard);
   const move = (node,id) => { if (node) $("adminPage-" + id).append(node); };
   move(dashboard,"home");
+  $("signout")?.remove();
   move(orders,"orders");
   move(product,"addproduct");
   move(category,"categories");
   move(offers,"offers");
   move(approval,"account");
   move(staff,"staff");
-  if (footer) $("adminPage-account").append(footer);
+
 
   if (product) {
     const listTitle = product.querySelector("#adminProducts")?.previousElementSibling;
@@ -1559,8 +1560,13 @@ function setupAdminPages() {
   $("adminPage-privacy").innerHTML += '<section class="section-card"><h3>Privacy Policy</h3><p>ABI Express ഉപഭോക്താക്കളുടെയും സ്റ്റാഫിന്റെയും വിവരങ്ങൾ ഓർഡർ കൈകാര്യം ചെയ്യുന്നതിനും ഡെലിവറി പൂർത്തിയാക്കുന്നതിനും മാത്രം ഉപയോഗിക്കുന്നു.</p><p>അനുമതിയില്ലാതെ വ്യക്തിഗത വിവരങ്ങൾ പങ്കിടില്ല.</p></section>';
   const accountCard = document.createElement("section");
   accountCard.className = "section-card";
-  accountCard.innerHTML = '<h3>Account & Settings</h3><p>Owner account controls</p><button type="button" id="signoutSettings" class="danger">Logout</button>';
+  accountCard.innerHTML = '<h3>Account & Settings</h3><p>Owner account controls</p>';
   $("adminPage-account").append(accountCard);
+  if (footer) {
+    const logout = footer.querySelector("#signoutBottom");
+    if (logout) logout.textContent = "Logout";
+    $("adminPage-account").append(footer);
+  }
 
   const nav = document.createElement("nav");
   nav.className = "admin-bottom";
@@ -1582,7 +1588,6 @@ function setupAdminPages() {
     }
   });
   $("storeStatusToggle")?.addEventListener("click",toggleStoreStatus);
-  $("signoutSettings")?.addEventListener("click",() => signOut(auth));
   loadStoreStatus();
 }
 
