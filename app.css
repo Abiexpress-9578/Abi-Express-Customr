@@ -213,3 +213,50 @@ h1{font-size:18px}h2{font-size:15px}
  .hero-banner{min-height:158px}
  .hero-copy h1{font-size:18px}
 }
+
+
+/* Refined category cards and selected bottom navigation */
+#categoriesPage{padding:12px 13px 26px}
+#categoriesPage .bar{margin:0 -13px 14px;padding:12px 14px;background:#fff;border-bottom:1px solid #e8eee9}
+#categoriesPage .bar h1{font-size:17px;font-weight:800;letter-spacing:-.25px}
+#categories{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.category-tile{
+  min-height:116px;padding:10px 7px 11px;border:1px solid #e5ece6;
+  border-radius:17px;background:#fff;color:#203b29;
+  box-shadow:0 3px 12px #153a1b0a;transition:background .18s,border-color .18s,transform .18s;
+}
+.category-visual{
+  width:56px;height:56px;aspect-ratio:1;border-radius:50%;
+  background:#eaf5ec;border:1px solid #dcecdf;
+}
+.category-visual img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.category-emoji{font-size:27px}
+.category-label{font-size:11px;font-weight:750;line-height:1.2;color:inherit}
+.category-tile:nth-child(3n+2) .category-visual{background:#fff4e8;border-color:#f5e5d2}
+.category-tile:nth-child(3n+3) .category-visual{background:#edf3ff;border-color:#dfe8fa}
+.category-tile.active{
+  color:#fff;background:linear-gradient(145deg,#08743a,#075b2b);
+  border-color:#075b2b;box-shadow:0 6px 16px #075b2b30;
+}
+.category-tile.active .category-visual{background:#ffffff20;border-color:#ffffff40}
+.category-tile.active .category-label{color:#fff}
+#categories .category-all .category-visual{background:#e8f5eb}
+#categories .category-all.active .category-visual{background:#ffffff20}
+.nav{padding:7px 7px calc(7px + env(safe-area-inset-bottom));gap:4px}
+.nav button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:53px;margin:0 2px;border-radius:13px;color:#7a867d;
+  font-size:19px;transition:background .18s,color .18s;
+}
+.nav button small{font-size:9px;font-weight:650;line-height:1.15}
+.nav button.active{
+  color:#075b2b;background:#eaf5ec;font-weight:800;
+}
+.nav button.active small{color:#075b2b;font-weight:800}
+.nav button:active{transform:scale(.96)}
+@media(max-width:390px){
+ #categories{gap:9px}
+ .category-tile{min-height:108px;border-radius:15px}
+ .category-visual{width:51px;height:51px}
+ .nav button{min-height:50px}
+}
