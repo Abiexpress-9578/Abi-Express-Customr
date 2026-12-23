@@ -950,7 +950,7 @@ function renderOrders() {
             ? lat + "," + lng
             : (order.address || order.deliveryAddress || "") + " " + (order.pincode || order.pinCode || "");
           return target.trim()
-            ? '<p><strong>Customer Location:</strong><br><a class="admin-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(target) + '">📍 Open Customer Location in Map</a></p>'
+            ? '<div class="admin-order-map"><strong>📍 Customer Location</strong><iframe title="Customer delivery location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + encodeURIComponent(target) + '&output=embed"></iframe><a class="admin-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(target) + '">Open in Google Maps ↗</a></div>'
             : '<p class="muted">📍 Customer location ലഭ്യമല്ല.</p>';
         })()}
         <p><strong>PIN Code:</strong> ${escapeHTML(order.pincode || order.pinCode || "-")}</p>
