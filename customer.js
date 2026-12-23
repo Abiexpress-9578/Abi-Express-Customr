@@ -789,6 +789,23 @@ function profileStorageKey() {
   return currentUser ? "abiCustomerProfile_" + currentUser.uid : "";
 }
 
+function updateHomeAddress() {
+  const title = $("homeAddressTitle");
+  const detail = $("homeAddressText");
+  if (!title || !detail) return;
+
+  const address = $("address")?.value.trim() || "";
+  const pincode = $("pincode")?.value.trim() || "";
+
+  if (address) {
+    title.textContent = "Delivery Address";
+    detail.textContent = [address, pincode].filter(Boolean).join(" • ");
+  } else {
+    title.textContent = "Add Home";
+    detail.textContent = "Add your delivery address";
+  }
+}
+
 function loadProfile() {
   if (!currentUser) return;
 
@@ -806,6 +823,7 @@ function loadProfile() {
   } catch (error) {
     console.warn("Saved profile could not be read:", error);
   }
+  updateHomeAddress();
 }
 
 function saveProfile() {
@@ -824,6 +842,7 @@ function saveProfile() {
 
   try {
     localStorage.setItem(profileStorageKey(), JSON.stringify(profile));
+    updateHomeAddress();
     message("profileMsg", "Profile saved.");
   } catch (error) {
     console.error(error);
