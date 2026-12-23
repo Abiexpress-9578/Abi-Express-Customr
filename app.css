@@ -260,3 +260,22 @@ h1{font-size:18px}h2{font-size:15px}
  .category-visual{width:51px;height:51px}
  .nav button{min-height:50px}
 }
+
+
+/* Softer light-green selected states */
+.category-tile.active{
+  background:#e4f3e7;
+  color:#145b32;
+  border:1.5px solid #8fc8a0;
+  box-shadow:0 3px 10px #286b3d14;
+}
+.category-tile.active .category-visual{
+  background:#d4ebda;
+  border-color:#b8ddc2;
+}
+.category-tile.active .category-label{color:#145b32}
+.nav button.active{
+  color:#145b32;
+  background:#e8f5eb;
+}
+.nav button.active small{color:#145b32}
