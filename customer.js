@@ -22,6 +22,12 @@ let productsList = [];
 let categoriesList = [];
 let offersList = [];
 let cart = [];
+try {
+  const savedCart = JSON.parse(localStorage.getItem("abiCart"));
+  if (Array.isArray(savedCart)) cart = savedCart;
+} catch (error) {
+  console.warn("Saved cart could not be read:", error);
+}
 let confirmationResult = null;
 let recaptchaVerifier = null;
 let selectedCategory = "all";
@@ -276,11 +282,28 @@ async function loadProducts() {
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(product => product.active !== false);
 
+    syncCartWithProducts();
     renderProducts();
   } catch (error) {
     console.error("Products:", error);
     if ($("products")) $("products").textContent = "Products could not be loaded.";
   }
+}
+
+/* Saved cart-ലെ വിലയും stock-ഉം പുതുക്കുന്നു */
+function syncCartWithProducts() {
+  cart = cart.flatMap(item => {
+    const product = productsList.find(entry => entry.id === item.id);
+    const stock = Number(product?.stock || 0);
+    return stock > 0
+      ? [{
+          ...item,
+          price: Number(product.price || 0),
+          quantity: Math.min(item.quantity, stock)
+        }]
+      : [];
+  });
+  renderCart();
 }
 
 function getFilteredProducts(category = selectedCategory, search = activeSearchQuery) {
@@ -373,6 +396,8 @@ function addToCart(id) {
 /* CART */
 
 function renderCart() {
+  localStorage.setItem("abiCart", JSON.stringify(cart));
+
   const area = $("cart");
   const total = $("cartTotal");
 
@@ -384,7 +409,7 @@ function renderCart() {
         <div class="cart-row">
           <div>
             <strong>${safe(productName(item))}</strong>
-            <p class="muted">${money(item.price)} × ${item.quantity}</p>
+            <p class="muted">${money(item.price)} × ${Number(item.quantity)}</p>
           </div>
           <div>
             <button class="tiny" data-minus="${safe(item.id)}">−</button>
@@ -464,6 +489,7 @@ async function loadCategories() {
     });
 
     renderCategories();
+    renderProducts();
   } catch (error) {
     console.error("Categories:", error);
     if ($("categories")) $("categories").textContent = "Categories could not be loaded.";
@@ -479,7 +505,7 @@ function categoryCard(category) {
       ${image
         ? `<img src="${safe(image)}" alt="${safe(categoryName(category))}"
              style="width:100%;height:75px;object-fit:cover;border-radius:10px;">`
-        : `<span>🛍️</span>`}
+        : `<span>${safe(category.icon || "🛍️")}</span>`}
       <span>${safe(categoryName(category))}</span>
     </button>
   `;
