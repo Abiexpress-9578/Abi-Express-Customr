@@ -398,29 +398,27 @@ async function loadProducts() {
 }
 
 function renderProducts() {
-  const container = $("adminProducts");
-  if (!container) return;
-  if (!cachedProducts.length) {
-    container.innerHTML = "<p>Products ഒന്നും ചേർത്തിട്ടില്ല.</p>";
-    return;
-  }
-
-  container.innerHTML = cachedProducts.map((p) => `
-    <div class="item-card">
-      ${p.image ? `<img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}"
-        style="width:90px;height:75px;object-fit:contain">` : ""}
-      <h3>${escapeHTML(p.name)}</h3>
-      <p>Category: ${escapeHTML(p.category || "-")}</p>
-      <p>Price: ${money(p.price)} | Stock: ${escapeHTML(p.stock ?? 0)} ${escapeHTML(p.unit || "")}</p>
-      <p>Search languages: ${p.searchLanguageSupport ? "English • മലയാളം • தமிழ்" : "Entered name only"}</p>
-      <p>${p.active === false ? "Unavailable" : "Available"}</p>
-      <button data-edit-product="${escapeHTML(p.id)}">Edit</button>
-      <button class="secondary" data-toggle-product="${escapeHTML(p.id)}">
-        ${p.active === false ? "Enable" : "Disable"}
-      </button>
-      <button class="danger" data-delete-product="${escapeHTML(p.id)}">Delete</button>
-    </div>
-  `).join("");
+  const container=$("adminProducts"); if(!container)return;
+  if(!cachedProducts.length){container.innerHTML="<p>ഇതുവരെ Products ചേർത്തിട്ടില്ല.</p>";return;}
+  const categories=cachedCategories.filter(c=>c.active!==false);
+  const groups=categories.map(c=>({id:c.id,name:c.name,image:c.image||"",icon:c.icon||"📦",items:cachedProducts.filter(p=>p.categoryId===c.id||(!p.categoryId&&p.category===c.name))}));
+  const other=cachedProducts.filter(p=>!groups.some(g=>g.items.some(x=>x.id===p.id)));
+  if(other.length)groups.push({id:"other",name:"Other / പഴയ Products",icon:"📦",items:other});
+  container.innerHTML=groups.filter(g=>g.items.length).map((g,i)=>`<section class="admin-category-group">
+    <button type="button" class="admin-category-heading" data-cat-toggle="${escapeHTML(g.id)}">
+      <span>${g.image?`<img src="${escapeHTML(g.image)}" alt="" class="admin-category-thumb">`:g.icon} ${escapeHTML(g.name)}</span>
+      <span>${g.items.length} Products　⌄</span>
+    </button>
+    <div class="admin-category-products" data-cat-panel="${escapeHTML(g.id)}" hidden>
+      ${g.items.map(p=>`<article class="item-card admin-product-card">
+        ${p.image?`<img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" class="admin-product-thumb">`:""}
+        <h3>${escapeHTML(p.name)}</h3><p>₹${Number(p.price||0).toFixed(2)} / ${escapeHTML(p.unit||"")}</p>
+        <p>Admin Stock: ${escapeHTML(p.stock??0)} | <strong>${p.active===false?"Out of Stock":"In Stock"}</strong></p>
+        <button data-edit-product="${escapeHTML(p.id)}">Edit</button>
+        <button class="secondary" data-toggle-product="${escapeHTML(p.id)}">${p.active===false?"Set In Stock":"Set Out of Stock"}</button>
+        <button class="danger" data-delete-product="${escapeHTML(p.id)}">Delete</button>
+      </article>`).join("")}
+    </div></section>`).join("")||"<p>ഇതുവരെ ചേർത്ത കാറ്റഗറികളിൽ Products ഇല്ല.</p>";
 }
 
 function updateCategoryOptions() {
@@ -816,9 +814,10 @@ function formatOrderDate(value) {
 }
 
 function orderCategory(status) {
-  if (status === "delivered") return "completed";
-  if (status === "cancelled") return "cancelled";
-  if (status === "returned") return "returned";
+  if(status==="delivered")return "completed";
+  if(status==="cancelled")return "cancelled";
+  if(status==="returned")return "returned";
+  if(status==="preparing"||status==="out_for_delivery")return "live";
   return "pending";
 }
 
@@ -841,30 +840,15 @@ function getOrderStatusDate(order) {
 }
 
 function ensureOrderTabs() {
-  const container = $("allOrders");
-  if (!container || $("adminOrderTabs")) return;
-
-  const tabs = document.createElement("div");
-  tabs.id = "adminOrderTabs";
-  tabs.style.cssText =
-    "display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;";
-
-  tabs.innerHTML = `
-    <button type="button" data-order-filter="pending">Pending Delivery</button>
-    <button type="button" data-order-filter="completed">Completed Delivery</button>
-    <button type="button" data-order-filter="cancelled">Cancelled Delivery</button>
-    <button type="button" data-order-filter="returned">Returned Delivery</button>
-  `;
-
-  container.parentNode.insertBefore(tabs, container);
-
-  tabs.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-order-filter]");
-    if (!button) return;
-
-    activeOrderFilter = button.dataset.orderFilter;
-    renderOrders();
-  });
+ const container=$("allOrders");if(!container||$("adminOrderTabs"))return;
+ const tabs=document.createElement("div");tabs.id="adminOrderTabs";tabs.className="admin-order-tabs";
+ tabs.innerHTML='<button type="button" data-order-filter="live">Live Orders</button><button type="button" data-order-filter="pending">Pending Orders</button><button type="button" data-order-filter="completed">Completed Orders</button><button type="button" data-order-filter="cancelled">Cancelled Orders</button><button type="button" data-order-filter="returned">Returned Orders</button>';
+ container.parentNode.insertBefore(tabs,container);
+ tabs.addEventListener("click",e=>{const b=e.target.closest("[data-order-filter]");if(!b)return;activeOrderFilter=b.dataset.orderFilter;renderOrders();});
+ const report=document.createElement("section");report.id="adminOrderReport";report.className="admin-order-report";
+ report.innerHTML='<h3>Completed Delivery Report</h3><div class="admin-period-tabs"><button data-period="today">Today</button><button data-period="week">Weekly</button><button data-period="month">Monthly</button><button data-period="year">Yearly</button></div><div id="adminPeriodResult"></div>';
+ tabs.parentNode.insertBefore(report,tabs);
+ report.addEventListener("click",e=>{const b=e.target.closest("[data-period]");if(!b)return;renderOrderPeriod(b.dataset.period);});
 }
 
 function getAssignableStaff() {
@@ -876,6 +860,19 @@ function getAssignableStaff() {
   );
 }
 
+function renderOrderPeriod(period="today") {
+ const now=new Date();const start=new Date(now);
+ if(period==="today")start.setHours(0,0,0,0);
+ if(period==="week"){const day=(start.getDay()+6)%7;start.setDate(start.getDate()-day);start.setHours(0,0,0,0);}
+ if(period==="month"){start.setDate(1);start.setHours(0,0,0,0);}
+ if(period==="year"){start.setMonth(0,1);start.setHours(0,0,0,0);}
+ const end=period==="today"?new Date(start.getTime()+86400000):period==="week"?new Date(start.getTime()+7*86400000):period==="month"?new Date(start.getFullYear(),start.getMonth()+1,1):new Date(start.getFullYear()+1,0,1);
+ const rows=cachedOrders.filter(o=>o.status==="delivered").filter(o=>{const d=timestampDate(o.completedAt||o.updatedAt);return d&&d>=start&&d<end;});
+ const total=rows.reduce((sum,o)=>sum+Number(o.total||0),0);
+ const labels={today:"Today",week:"This Week",month:"This Month",year:"This Year"};
+ const box=$("adminPeriodResult");if(box)box.innerHTML=`<div class="admin-period-total"><div><small>${labels[period]} Completed Orders</small><strong>${rows.length}</strong></div><div><small>Delivered Order Value</small><strong>${money(total)}</strong></div></div><p class="muted">Delivered സമയത്തെ രേഖപ്പെടുത്തിയ തീയതി അടിസ്ഥാനമാക്കിയുള്ള കണക്ക്.</p>`;
+ document.querySelectorAll("[data-period]").forEach(b=>b.classList.toggle("active",b.dataset.period===period));
+}
 function renderOrders() {
   const container = $("allOrders");
   if (!container) return;
@@ -1363,77 +1360,20 @@ async function loadDashboard() {
 
 /* ADMIN MULTI-PAGE NAVIGATION */
 function setupAdminPages() {
-  const area = $("adminArea");
-  if (!area || $("adminPagesShell")) return;
-  const cards = [...area.querySelectorAll(":scope > .section-card")];
-  const dashboard = cards[0];
-  const productSection = $("adminProductsSection");
-  const categorySection = cards.find(card => card.querySelector("#addCategory"));
-  const offerSection = cards.find(card => card.querySelector("#saveOffer"));
-  const ordersSection = cards.find(card => card.querySelector("#allOrders"));
-  const approvalSection = cards.find(card => card.querySelector("#approvePartner"));
-  const staffSection = $("deliveryStaffManagement");
-  const footer = area.querySelector(".admin-footer");
-
-  const shell = document.createElement("div");
-  shell.id = "adminPagesShell";
-  const nav = document.createElement("nav");
-  nav.className = "admin-nav";
-  nav.innerHTML = '<button data-page="home" class="active">🏠 Home</button><button data-page="products">📦 Products</button><button data-page="myproducts">🛍️ My Products</button><button data-page="offers">🎁 Offers</button><button data-page="orders">📋 Orders</button><button data-page="profile">👤 Profile</button>';
-  const pages = document.createElement("div");
-  pages.id = "adminPageViews";
-  const pageDefs = [
-    ["home","Home"],["products","Product Management"],["myproducts","My Products"],
-    ["offers","Offers & Promotions"],["orders","Orders & Delivery"],["profile","My Profile"]
-  ];
-  pageDefs.forEach(([id,title])=>{
-    const page=document.createElement("section");
-    page.className="admin-page"+(id==="home"?" active":"");
-    page.id="adminPage-"+id;
-    const heading=document.createElement("h2");
-    heading.className="admin-page-title";heading.textContent=title;
-    page.appendChild(heading);pages.appendChild(page);
-  });
-  shell.append(nav,pages);
-  area.insertBefore(shell,dashboard);
-  const move=(node,id)=>{if(node) $("adminPage-"+id).appendChild(node);};
-  move(dashboard,"home");
-  move(productSection,"products");
-  move(categorySection,"products");
-  move(offerSection,"offers");
-  move(ordersSection,"orders");
-  move(approvalSection,"orders");
-  move(staffSection,"orders");
-  if(footer) $("adminPage-profile").appendChild(footer);
-
-  if(productSection){
-    const heading=productSection.querySelector("h3");
-    const list=$("adminProducts");
-    if(heading && list){
-      const listCard=document.createElement("section");
-      listCard.className="section-card";
-      listCard.append(heading,list);
-      $("adminPage-myproducts").appendChild(listCard);
-    }
-  }
-  const homeShortcuts=document.createElement("div");
-  homeShortcuts.className="admin-shortcuts";
-  homeShortcuts.innerHTML='<button data-go="offers"><b>🎁 Add Offer</b><span>Create a discount or delivery offer</span></button><button data-go="products"><b>➕ Add Product</b><span>Add categories and products</span></button><button data-go="myproducts"><b>🛍️ My Products</b><span>View products you have added</span></button><button data-go="orders"><b>📋 Manage Orders</b><span>View orders and delivery staff</span></button>';
-  $("adminPage-home").appendChild(homeShortcuts);
-  const bottom=document.createElement("nav");
-  bottom.className="admin-bottom";
-  bottom.innerHTML='<button data-page="home" class="active"><span>⌂</span>Home</button><button data-page="products"><span>＋</span>Products</button><button data-page="myproducts"><span>▦</span>My Products</button><button data-page="orders"><span>▤</span>Orders</button><button data-page="profile"><span>♙</span>Profile</button>';
-  area.appendChild(bottom);
-  const show=(id)=>{
-    pages.querySelectorAll(".admin-page").forEach(p=>p.classList.toggle("active",p.id==="adminPage-"+id));
-    area.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-    area.querySelectorAll("[data-go]").forEach(b=>b.classList.remove("active"));
-    window.scrollTo({top:0,behavior:"instant"});
-  };
-  area.addEventListener("click",e=>{
-    const target=e.target.closest("[data-page],[data-go]");
-    if(target) show(target.dataset.page||target.dataset.go);
-  });
+ const area=$("adminArea");if(!area||$("adminPagesShell"))return;
+ const cards=[...area.querySelectorAll(":scope > .section-card")],dashboard=cards[0],product=$("adminProductsSection");
+ const category=cards.find(x=>x.querySelector("#addCategory")),offers=cards.find(x=>x.querySelector("#saveOffer")),orders=cards.find(x=>x.querySelector("#allOrders")),approval=cards.find(x=>x.querySelector("#approvePartner")),staff=$("deliveryStaffManagement"),footer=area.querySelector(".admin-footer");
+ const shell=document.createElement("div");shell.id="adminPagesShell";const nav=document.createElement("nav");nav.className="admin-nav";nav.innerHTML='<button data-page="home" class="active">🏠 Home</button><button data-page="products">📦 Products</button><button data-page="myproducts">🛍️ My Products</button><button data-page="offers">🎁 Offers</button><button data-page="orders">📋 Orders</button><button data-page="settings">⚙️ Settings</button>';
+ const pages=document.createElement("div");pages.id="adminPageViews";
+ [["home","Home"],["products","Add Product"],["myproducts","My Products"],["offers","Offers & Promotions"],["orders","Order Management"],["settings","Settings"]].forEach(([id,title])=>{const p=document.createElement("section");p.className="admin-page"+(id==="home"?" active":"");p.id="adminPage-"+id;const h=document.createElement("h2");h.className="admin-page-title";h.textContent=title;p.append(h);pages.append(p);});
+ shell.append(nav,pages);area.insertBefore(shell,dashboard);
+ const move=(n,id)=>{if(n)$("adminPage-"+id).append(n);};move(dashboard,"home");move(product,"products");move(category,"products");move(offers,"offers");move(orders,"orders");move(approval,"settings");move(staff,"settings");if(footer)$("adminPage-settings").append(footer);
+ if(product){const form=product.querySelector("h2");const listTitle=product.querySelector("#adminProducts")?.previousElementSibling;if(listTitle&&listTitle.tagName==="H3"){const card=document.createElement("section");card.className="section-card admin-myproducts-list";card.append(listTitle,$("adminProducts"));$("adminPage-myproducts").append(card);}}
+ const welcome=document.createElement("section");welcome.className="admin-welcome";welcome.innerHTML="<small>ABI EXPRESS • OWNER DASHBOARD</small><h2>Business Overview</h2><p>നിങ്ങളുടെ കടയുടെ പ്രവർത്തനങ്ങൾ ഒരിടത്ത് നിയന്ത്രിക്കാം.</p>";$("adminPage-home").append(welcome);
+ const stats=document.createElement("div");stats.id="adminStats";stats.className="admin-stats";$("adminPage-home").append(stats);
+ const shortcuts=document.createElement("div");shortcuts.className="admin-shortcuts";shortcuts.innerHTML='<button data-go="offers"><b>🎁 Add Offer</b><span>ഓഫറുകൾ സൃഷ്ടിക്കുക</span></button><button data-go="products"><b>➕ Add Product</b><span>Category തിരഞ്ഞെടുത്ത് ചേർക്കുക</span></button><button data-go="myproducts"><b>🛍️ My Products</b><span>Category തിരിച്ച് കാണുക</span></button><button data-go="orders"><b>📋 My Orders</b><span>ഓർഡറുകൾ നിയന്ത്രിക്കുക</span></button><button data-go="settings"><b>👥 Staff & Settings</b><span>നിലവിലുള്ള ജീവനക്കാരുടെ വിവരങ്ങൾ</span></button>';$("adminPage-home").append(shortcuts);
+ const show=id=>{pages.querySelectorAll(".admin-page").forEach(p=>p.classList.toggle("active",p.id==="adminPage-"+id));area.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));window.scrollTo({top:0,behavior:"instant"});};
+ area.addEventListener("click",e=>{const t=e.target.closest("[data-page],[data-go]");if(t)show(t.dataset.page||t.dataset.go);const c=e.target.closest("[data-cat-toggle]");if(c){const panel=[...area.querySelectorAll("[data-cat-panel]")].find(x=>x.dataset.catPanel===c.dataset.catToggle);if(panel)panel.hidden=!panel.hidden;}});
 }
 
 function bindEvents() {
