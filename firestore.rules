@@ -64,6 +64,11 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    match /appSettings/{settingId} {
+      allow read: if true;
+      allow create, update, delete: if isOwner();
+    }
+
     match /partners/{email} {
       allow read: if isOwner() ||
         (signedIn() &&
