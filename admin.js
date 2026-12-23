@@ -953,13 +953,6 @@ function renderOrders() {
             ? '<p><strong>Customer Location:</strong><br><a class="admin-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(target) + '">📍 Open Customer Location in Map</a></p>'
             : '<p class="muted">📍 Customer location ലഭ്യമല്ല.</p>';
         })()}
-        ${(() => {
-          const lat = order.latitude ?? order.lat ?? order.location?.latitude ?? order.location?.lat ?? order.customerLocation?.latitude ?? order.customerLocation?.lat;
-          const lng = order.longitude ?? order.lng ?? order.location?.longitude ?? order.location?.lng ?? order.customerLocation?.longitude ?? order.customerLocation?.lng;
-          return lat != null && lng != null && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
-            ? '<p><strong>Customer Location:</strong> <a class="admin-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(lat + "," + lng) + '">📍 Open Customer Location in Map</a></p>'
-            : '<p class="muted">📍 ഈ ഓർഡറിൽ GPS ലൊക്കേഷൻ ലഭ്യമല്ല.</p>';
-        })()}
         <p><strong>PIN Code:</strong> ${escapeHTML(order.pincode || order.pinCode || "-")}</p>
         <p><strong>Payment:</strong> ${escapeHTML(order.paymentMethod || order.payment || "-")}</p>
         <p><strong>Total:</strong> ${money(order.total)}</p>
