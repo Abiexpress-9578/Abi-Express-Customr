@@ -342,7 +342,7 @@ async function verifyOwnerOtp() {
 
 /* PRODUCT IMAGE UPLOAD */
 
-async function uploadProductPhoto(file) {
+async function uploadProductPhoto(file, folder = "products") {
   if (!file) return "";
   if (!file.type.startsWith("image/")) throw new Error("Image file മാത്രം തിരഞ്ഞെടുക്കുക.");
   if (file.size > 5 * 1024 * 1024) throw new Error("Photo 5 MB-ൽ താഴെയായിരിക്കണം.");
@@ -350,7 +350,7 @@ async function uploadProductPhoto(file) {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("upload_preset", CLOUDINARY_PRESET);
-  formData.append("folder", "abi-express/products");
+  formData.append("folder", "abi-express/" + folder);
 
   const response = await fetch(
     `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`,
@@ -363,7 +363,7 @@ async function uploadProductPhoto(file) {
   return data.secure_url;
 }
 
-function setupImagePreview() {
+function setupImagePreview() {\n  $("categoryImageFile")?.addEventListener("change", (event) => {\n    const file = event.target.files?.[0];\n    const preview = $("categoryImagePreview");\n    if (!file || !preview) return;\n    if (!file.type.startsWith("image/")) { message("categoryMsg", "Image file മാത്രം തിരഞ്ഞെടുക്കുക.", true); return; }\n    const url = URL.createObjectURL(file);\n    preview.innerHTML = `<img src="${url}" alt="Category preview" style="width:110px;height:90px;object-fit:cover;border-radius:12px">`;\n  });
   $("pImageFile")?.addEventListener("change", (event) => {
     const file = event.target.files?.[0];
     const preview = $("imagePreview");
@@ -415,12 +415,13 @@ function renderProducts() {
 }
 
 function updateCategoryOptions() {
-  const datalist = $("categoryOptions");
-  if (!datalist) return;
-  datalist.innerHTML = cachedCategories
-    .filter((c) => c.active !== false)
-    .map((c) => `<option value="${escapeHTML(c.name)}"></option>`)
-    .join("");
+  const select = $("pCategory");
+  if (!select) return;
+  const previous = select.value;
+  const active = cachedCategories.filter(c => c.active !== false);
+  select.innerHTML = '<option value="">Choose a category</option>' +
+    active.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("");
+  if (active.some(c => c.id === previous)) select.value = previous;
 }
 
 async function saveProduct() {
@@ -428,7 +429,7 @@ async function saveProduct() {
     requireOwner();
 
     const name = $("pName")?.value.trim();
-    const category = $("pCategory")?.value.trim();
+    const categoryId = $("pCategory")?.value || "";\n    const selectedCategory = cachedCategories.find(c => c.id === categoryId);\n    const category = selectedCategory?.name || "";
     const price = Number($("pPrice")?.value);
     const stock = Number($("pStock")?.value);
     const unit = $("pUnit")?.value.trim();
@@ -507,7 +508,7 @@ function editProduct(id) {
   if (!p) return;
   editingProductId = id;
   $("pName").value = p.name || "";
-  $("pCategory").value = p.category || "";
+  $("pCategory").value = p.categoryId || cachedCategories.find(c => c.name === p.category)?.id || "";
   $("pPrice").value = p.price ?? "";
   $("pStock").value = p.stock ?? "";
   $("pUnit").value = p.unit || "";
@@ -569,6 +570,7 @@ function renderCategories() {
 
   container.innerHTML = cachedCategories.map((c) => `
     <div class="item-card">
+      ${c.image ? `<img src="${escapeHTML(c.image)}" alt="${escapeHTML(c.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:12px">` : ""}
       <strong>${escapeHTML(c.icon || "📦")} ${escapeHTML(c.name)}</strong>
       <p>${c.active === false ? "Inactive" : "Active"}</p>
       <button data-toggle-category="${escapeHTML(c.id)}">
@@ -584,23 +586,32 @@ async function addCategory() {
     requireOwner();
     const name = $("categoryName")?.value.trim();
     const icon = $("categoryIcon")?.value.trim() || "📦";
+    const imageUrl = $("categoryImageUrl")?.value.trim() || "";
+    const file = $("categoryImageFile")?.files?.[0];
     if (!name) throw new Error("Category Name നൽകുക.");
 
-    if (cachedCategories.some((c) =>
-      c.name?.toLowerCase() === name.toLowerCase()
-    )) {
+    if (cachedCategories.some((c) => c.name?.toLowerCase() === name.toLowerCase())) {
       throw new Error("ഈ Category ഇതിനകം നിലവിലുണ്ട്.");
     }
 
+    let image = imageUrl;
+    if (file) {
+      message("categoryMsg", "Category Photo Upload ചെയ്യുന്നു...");
+      image = await uploadProductPhoto(file, "categories");
+    }
+    if (!image) throw new Error("ഈ Category-യ്ക്ക് ഒരു Photo തിരഞ്ഞെടുക്കുക.");
+
     await addDoc(collection(db, "categories"), {
-      name, icon, active: true, createdAt: serverTimestamp()
+      name, icon, image, active: true, createdAt: serverTimestamp()
     });
 
     $("categoryName").value = "";
     $("categoryIcon").value = "";
-    message("categoryMsg", "Category ചേർത്തു.");
+    if ($("categoryImageUrl")) $("categoryImageUrl").value = "";
+    if ($("categoryImageFile")) $("categoryImageFile").value = "";
+    if ($("categoryImagePreview")) $("categoryImagePreview").innerHTML = "";
+    message("categoryMsg", "Category ചിത്രത്തോടുകൂടി ചേർത്തു.");
     await loadCategories();
-
   } catch (error) {
     message("categoryMsg", error.message, true);
   }
