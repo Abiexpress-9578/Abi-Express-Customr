@@ -211,7 +211,8 @@ function categoryMatches(product, category) {
     ].filter(Boolean).some(name => names.includes(normalizeSearch(name)));
   }
 
-  return names.includes(normalizeSearch(category));
+  const fallbackName = String(category).replace(/^fallback-/, "").replace(/-/g, " ");
+  return names.includes(normalizeSearch(category)) || names.includes(normalizeSearch(fallbackName));
 }
 
 /* LANGUAGE */
@@ -284,6 +285,7 @@ async function loadProducts() {
 
     syncCartWithProducts();
     renderProducts();
+    if (!categoriesList.length) renderCategories();
   } catch (error) {
     console.error("Products:", error);
     if ($("products")) $("products").textContent = "Products could not be loaded.";
@@ -517,7 +519,7 @@ function selectCategory(id) {
 
   if ($("search")) $("search").value = "";
 
-  const category = categoriesList.find(item => item.id === id);
+  const category = categoriesList.find(item => item.id === id) || { id, name: id.replace(/^fallback-/, "").replace(/-/g, " ") };
   const title = $("selectedCategoryTitle");
   if (title) title.textContent = category ? categoryName(category) : t("All");
 
@@ -533,6 +535,28 @@ function selectCategory(id) {
 }
 
 function renderCategories() {
+  const fallbackCategories = categoriesList.length ? categoriesList : (() => {
+    const seen = new Set();
+    return productsList.map(product => {
+      const name = product.category || product.categoryEn || product.categoryMl || product.categoryTa;
+      const key = normalizeSearch(name);
+      if (!key || seen.has(key)) return null;
+      seen.add(key);
+      const iconMap = {
+        vegetables: "🥬", vegetable: "🥬", fruits: "🍎", fruit: "🍎",
+        grocery: "🛒", dairy: "🥛", milk: "🥛", bakery: "🍞",
+        drinks: "🥤", fish: "🐟", water: "💧"
+      };
+      return {
+        id: "fallback-" + key.replace(/[^a-z0-9]+/g, "-"),
+        name, nameEn: product.categoryEn || name,
+        nameMl: product.categoryMl || "", nameTa: product.categoryTa || "",
+        icon: iconMap[key] || "🛍️",
+        _fallbackName: name
+      };
+    }).filter(Boolean);
+  })();
+
   const allCategories = `
     <button type="button" class="category ${selectedCategory === "all" ? "active" : ""}"
       data-category="all">
@@ -541,7 +565,7 @@ function renderCategories() {
     </button>
   `;
 
-  const cards = categoriesList.map(categoryCard).join("");
+  const cards = fallbackCategories.map(categoryCard).join("");
 
   ["categories", "homeCategories"].forEach(id => {
     const area = $(id);
