@@ -1002,6 +1002,29 @@ async function validateServicePin(pin) {
   }
 }
 
+/* STORE AVAILABILITY + OPTIONAL CUSTOMER GPS */
+async function ensureStoreIsOnline() {
+  const snapshot = await getDocs(collection(db, "appSettings"));
+  const record = snapshot.docs.find(item => item.id === "storeStatus");
+  if (record?.data()?.online !== true) {
+    throw new Error("Owner is offline. ഇപ്പോൾ ഓർഡർ സ്വീകരിക്കുന്നില്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കുക.");
+  }
+}
+
+function getOptionalCustomerLocation() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      position => resolve({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude
+      }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  });
+}
+
 /* PLACE ORDER */
 
 $("placeOrder")?.addEventListener("click", async () => {
@@ -1039,6 +1062,8 @@ $("placeOrder")?.addEventListener("click", async () => {
   if (button) button.disabled = true;
 
   try {
+    await ensureStoreIsOnline();
+    const customerLocation = await getOptionalCustomerLocation();
     const serviceable = await validateServicePin(pincode);
 
     if (!serviceable) {
@@ -1069,6 +1094,7 @@ $("placeOrder")?.addEventListener("click", async () => {
       phone,
       address,
       pincode,
+      ...(customerLocation || {}),
       payment,
       paymentStatus: payment === "COD" ? "pending_collection" : "pending",
       items: orderItems,
