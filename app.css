@@ -130,3 +130,11 @@ input:focus,select:focus,textarea:focus{border-color:#4b9862;box-shadow:0 0 0 3p
 #splash{background:#f5f8f5}
 @media(min-width:480px){.products-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.product{min-height:230px}}
 @media(max-width:360px){#homeCategories,#categories{grid-template-columns:repeat(3,minmax(0,1fr))}.brand{font-size:18px}.top{gap:5px}.page{padding:11px}}
+
+
+/* Header menu and ABI brand line */
+.menu-toggle{flex:0 0 34px;min-width:34px;padding:5px;background:#ffffff18;border-radius:10px}
+.brand em{display:block;margin-top:4px;font-size:8px;font-style:normal;font-weight:500;letter-spacing:.15px;color:#d9eddd}
+.quick-menu{position:sticky;top:68px;z-index:40;margin:0;padding:9px 12px 12px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 8px 18px #102d1718;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quick-menu[hidden]{display:none!important}
+.quick-menu button{background:#f1f7f2;color:var(--g);border:1px solid #e0ebe1;border-radius:10px;text-align:left;padding:11px 12px;font-size:12px;font-weight:800}
