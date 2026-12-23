@@ -434,7 +434,7 @@ async function saveProduct() {
     const stock = Number($("pStock")?.value);
     const unit = $("pUnit")?.value.trim();
 
-    if (!name || !category || !unit) {
+    if (!name || !categoryId || !category || !unit) {
       throw new Error("Product Name, Category, Unit നൽകുക.");
     }
 
