@@ -497,15 +497,12 @@ function selectCategory(id) {
 
   renderCategories();
   renderProducts();
+  openPage("categoriesPage");
 
-  if ($("categoryProductsSection")) {
-    $("categoryProductsSection").hidden = false;
-  }
-
-  if (typeof window.abiShowCategories === "function") {
-    window.abiShowCategories();
-  } else {
-    openPage("categoriesPage");
+  const section = $("categoryProductsSection");
+  if (section) {
+    section.hidden = false;
+    section.scrollIntoView({ behavior: "smooth" });
   }
 }
 
