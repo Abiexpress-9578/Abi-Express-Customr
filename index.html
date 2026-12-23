@@ -11,7 +11,8 @@
 <div id="splash"><img src="splash.jpg" alt="" onerror="this.hidden=true"></div>
 
 <header class="top" id="homeTop">
-  <div class="brand">ABI <i>EXPRESS</i><small>FRESH DELIVERY</small></div>
+  <button class="icon menu-toggle" type="button" aria-label="Open menu" onclick="document.getElementById('quickMenu').hidden=!document.getElementById('quickMenu').hidden">☰</button>
+  <div class="brand">ABI <i>EXPRESS</i><small>FRESH DELIVERY</small><em>Freshness Anytime, Quality Every Time</em></div>
   <select id="appLanguage" aria-label="Language" onchange="window.setLanguage&&setLanguage(this.value)">
     <option value="en">EN</option><option value="ml">മലയാളം</option><option value="ta">தமிழ்</option>
   </select>
@@ -19,6 +20,13 @@
   <button class="icon" onclick="abiOpenPage('cartPage')" aria-label="Cart">🛒<span id="cartCount">0</span></button>
 </header>
 
+<div id="quickMenu" class="quick-menu" hidden>
+  <button type="button" onclick="abiOpenPage('homePage');document.getElementById('quickMenu').hidden=true">Home</button>
+  <button type="button" onclick="abiOpenPage('categoriesPage');document.getElementById('quickMenu').hidden=true">Shop by Category</button>
+  <button type="button" onclick="abiOpenPage('ordersPage');document.getElementById('quickMenu').hidden=true">My Orders</button>
+  <button type="button" onclick="abiOpenPage('accountPage');document.getElementById('quickMenu').hidden=true">My Account</button>
+  <button type="button" onclick="document.getElementById('quickMenu').hidden=true">Close ×</button>
+</div>
 <main>
 <section id="loginPage" class="page">
   <img class="login-img" src="splash.jpg" alt="" onerror="this.hidden=true">
