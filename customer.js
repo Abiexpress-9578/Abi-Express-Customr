@@ -10,6 +10,8 @@ import {
   collection,
   addDoc,
   getDocs,
+  getDoc,
+  doc,
   query,
   where,
   serverTimestamp
@@ -1004,9 +1006,8 @@ async function validateServicePin(pin) {
 
 /* STORE AVAILABILITY + OPTIONAL CUSTOMER GPS */
 async function ensureStoreIsOnline() {
-  const snapshot = await getDocs(collection(db, "appSettings"));
-  const record = snapshot.docs.find(item => item.id === "storeStatus");
-  if (record?.data()?.online !== true) {
+  const snapshot = await getDoc(doc(db, "appSettings", "storeStatus"));
+  if (!snapshot.exists() || snapshot.data().online !== true) {
     throw new Error("Owner is offline. ഇപ്പോൾ ഓർഡർ സ്വീകരിക്കുന്നില്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കുക.");
   }
 }
