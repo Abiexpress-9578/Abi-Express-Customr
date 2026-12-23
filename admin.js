@@ -946,6 +946,16 @@ function renderOrders() {
         ${(() => {
           const lat = order.latitude ?? order.lat ?? order.location?.latitude ?? order.location?.lat ?? order.customerLocation?.latitude ?? order.customerLocation?.lat;
           const lng = order.longitude ?? order.lng ?? order.location?.longitude ?? order.location?.lng ?? order.customerLocation?.longitude ?? order.customerLocation?.lng;
+          const target = lat != null && lng != null
+            ? lat + "," + lng
+            : (order.address || order.deliveryAddress || "") + " " + (order.pincode || order.pinCode || "");
+          return target.trim()
+            ? '<p><strong>Customer Location:</strong><br><a class="admin-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(target) + '">📍 Open Customer Location in Map</a></p>'
+            : '<p class="muted">📍 Customer location ലഭ്യമല്ല.</p>';
+        })()}
+        ${(() => {
+          const lat = order.latitude ?? order.lat ?? order.location?.latitude ?? order.location?.lat ?? order.customerLocation?.latitude ?? order.customerLocation?.lat;
+          const lng = order.longitude ?? order.lng ?? order.location?.longitude ?? order.location?.lng ?? order.customerLocation?.longitude ?? order.customerLocation?.lng;
           return lat != null && lng != null && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
             ? '<p><strong>Customer Location:</strong> <a class="admin-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(lat + "," + lng) + '">📍 Open Customer Location in Map</a></p>'
             : '<p class="muted">📍 ഈ ഓർഡറിൽ GPS ലൊക്കേഷൻ ലഭ്യമല്ല.</p>';
@@ -1040,6 +1050,7 @@ async function loadOrders() {
   });
 
   renderOrders();
+  renderDeliveryStaff();
 }
 
 async function assignOrder(id) {
