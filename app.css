@@ -138,3 +138,42 @@ input:focus,select:focus,textarea:focus{border-color:#4b9862;box-shadow:0 0 0 3p
 .quick-menu{position:sticky;top:68px;z-index:40;margin:0;padding:9px 12px 12px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 8px 18px #102d1718;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .quick-menu[hidden]{display:none!important}
 .quick-menu button{background:#f1f7f2;color:var(--g);border:1px solid #e0ebe1;border-radius:10px;text-align:left;padding:11px 12px;font-size:12px;font-weight:800}
+
+
+/* ABI EXPRESS — refreshed customer home experience */
+.hero-banner{
+  position:relative;display:flex;align-items:center;min-height:190px;margin:13px 0 8px;
+  padding:19px 16px;border-radius:19px;overflow:hidden;color:#fff;
+  background:linear-gradient(115deg,#064b25 0%,#08743a 58%,#49a65b 100%);
+  box-shadow:0 8px 22px #075b2b24;
+}
+.hero-copy{position:relative;z-index:2;width:70%;max-width:330px}
+.hero-kicker{display:inline-block;font-size:9px;font-weight:900;letter-spacing:1.5px;color:#d5f3dc;margin-bottom:9px}
+.hero-copy h1{font-size:23px;line-height:1.12;letter-spacing:-.6px;margin:0 0 8px;color:#fff}
+.hero-copy p{font-size:12px;line-height:1.45;margin:0 0 13px;color:#effaf0;max-width:235px}
+.hero-copy button{background:#fff;color:#075b2b;border-radius:10px;padding:9px 13px;font-size:12px;box-shadow:0 3px 8px #003a1b30}
+.hero-copy button span{font-size:16px;margin-left:7px}
+.hero-art{position:absolute;right:-3px;top:0;bottom:0;width:43%;display:flex;align-items:center;justify-content:center}
+.hero-art span{position:absolute;display:flex;align-items:center;justify-content:center;width:66px;height:66px;border-radius:22px;background:#ffffffdf;box-shadow:0 7px 18px #003b1d35;font-size:35px}
+.hero-art span:nth-child(1){right:47px;top:22px;transform:rotate(-10deg)}
+.hero-art span:nth-child(2){right:5px;top:76px;transform:rotate(9deg)}
+.hero-art span:nth-child(3){right:76px;bottom:9px;transform:rotate(8deg)}
+.hero-art i{position:absolute;right:15px;top:15px;color:#f8d86b;font-size:22px;font-style:normal}
+#homeCategories:empty:after{content:"Categories will appear here";display:block;grid-column:1/-1;padding:16px;color:var(--m);font-size:12px}
+#offers:empty:after{content:"Fresh deals will appear here";display:block;padding:12px 4px;color:var(--m);font-size:12px}
+.service-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:20px 0 6px;padding:12px 8px;background:#fff;border:1px solid #e5ece6;border-radius:15px}
+.service-strip>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0}
+.service-strip span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#edf7ee;color:#087238;font-weight:900}
+.service-strip b{font-size:10px;color:#174d2a}
+.service-strip small{font-size:9px;color:#758178}
+#homePage>.head:first-of-type{margin-top:17px}
+.quick-menu{display:none}
+.quick-menu:not([hidden]){display:grid}
+@media(max-width:390px){
+ .hero-banner{min-height:178px;padding:16px 13px}
+ .hero-copy h1{font-size:20px}
+ .hero-art{width:42%;transform:scale(.88);transform-origin:right center}
+ .service-strip{gap:3px;padding:10px 4px}
+ .service-strip b{font-size:9px}
+ .service-strip small{font-size:8px}
+}
