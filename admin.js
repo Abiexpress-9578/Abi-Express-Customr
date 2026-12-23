@@ -1360,6 +1360,82 @@ async function loadDashboard() {
 
 /* EVENT HANDLERS */
 
+
+/* ADMIN MULTI-PAGE NAVIGATION */
+function setupAdminPages() {
+  const area = $("adminArea");
+  if (!area || $("adminPagesShell")) return;
+  const cards = [...area.querySelectorAll(":scope > .section-card")];
+  const dashboard = cards[0];
+  const productSection = $("adminProductsSection");
+  const categorySection = cards.find(card => card.querySelector("#addCategory"));
+  const offerSection = cards.find(card => card.querySelector("#saveOffer"));
+  const ordersSection = cards.find(card => card.querySelector("#allOrders"));
+  const approvalSection = cards.find(card => card.querySelector("#approvePartner"));
+  const staffSection = $("deliveryStaffManagement");
+  const footer = area.querySelector(".admin-footer");
+
+  const shell = document.createElement("div");
+  shell.id = "adminPagesShell";
+  const nav = document.createElement("nav");
+  nav.className = "admin-nav";
+  nav.innerHTML = '<button data-page="home" class="active">🏠 Home</button><button data-page="products">📦 Products</button><button data-page="myproducts">🛍️ My Products</button><button data-page="offers">🎁 Offers</button><button data-page="orders">📋 Orders</button><button data-page="profile">👤 Profile</button>';
+  const pages = document.createElement("div");
+  pages.id = "adminPageViews";
+  const pageDefs = [
+    ["home","Home"],["products","Product Management"],["myproducts","My Products"],
+    ["offers","Offers & Promotions"],["orders","Orders & Delivery"],["profile","My Profile"]
+  ];
+  pageDefs.forEach(([id,title])=>{
+    const page=document.createElement("section");
+    page.className="admin-page"+(id==="home"?" active":"");
+    page.id="adminPage-"+id;
+    const heading=document.createElement("h2");
+    heading.className="admin-page-title";heading.textContent=title;
+    page.appendChild(heading);pages.appendChild(page);
+  });
+  shell.append(nav,pages);
+  area.insertBefore(shell,dashboard);
+  const move=(node,id)=>{if(node) $("adminPage-"+id).appendChild(node);};
+  move(dashboard,"home");
+  move(productSection,"products");
+  move(categorySection,"products");
+  move(offerSection,"offers");
+  move(ordersSection,"orders");
+  move(approvalSection,"orders");
+  move(staffSection,"orders");
+  if(footer) $("adminPage-profile").appendChild(footer);
+
+  if(productSection){
+    const heading=productSection.querySelector("h3");
+    const list=$("adminProducts");
+    if(heading && list){
+      const listCard=document.createElement("section");
+      listCard.className="section-card";
+      listCard.append(heading,list);
+      $("adminPage-myproducts").appendChild(listCard);
+    }
+  }
+  const homeShortcuts=document.createElement("div");
+  homeShortcuts.className="admin-shortcuts";
+  homeShortcuts.innerHTML='<button data-go="offers"><b>🎁 Add Offer</b><span>Create a discount or delivery offer</span></button><button data-go="products"><b>➕ Add Product</b><span>Add categories and products</span></button><button data-go="myproducts"><b>🛍️ My Products</b><span>View products you have added</span></button><button data-go="orders"><b>📋 Manage Orders</b><span>View orders and delivery staff</span></button>';
+  $("adminPage-home").appendChild(homeShortcuts);
+  const bottom=document.createElement("nav");
+  bottom.className="admin-bottom";
+  bottom.innerHTML='<button data-page="home" class="active"><span>⌂</span>Home</button><button data-page="products"><span>＋</span>Products</button><button data-page="myproducts"><span>▦</span>My Products</button><button data-page="orders"><span>▤</span>Orders</button><button data-page="profile"><span>♙</span>Profile</button>';
+  area.appendChild(bottom);
+  const show=(id)=>{
+    pages.querySelectorAll(".admin-page").forEach(p=>p.classList.toggle("active",p.id==="adminPage-"+id));
+    area.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+    area.querySelectorAll("[data-go]").forEach(b=>b.classList.remove("active"));
+    window.scrollTo({top:0,behavior:"instant"});
+  };
+  area.addEventListener("click",e=>{
+    const target=e.target.closest("[data-page],[data-go]");
+    if(target) show(target.dataset.page||target.dataset.go);
+  });
+}
+
 function bindEvents() {
   $("signin")?.addEventListener("click", async () => {
     try {
@@ -1481,6 +1557,7 @@ onAuthStateChanged(auth, async (user) => {
   if (area) area.hidden = false;
 
   try {
+    setupAdminPages();
     await loadDashboard();
     setLoginMessage("Welcome, ABI Express Owner.");
   } catch (error) {
