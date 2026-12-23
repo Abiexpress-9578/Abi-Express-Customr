@@ -190,29 +190,25 @@ function openPage(pageId) {
 function categoryMatches(product, category) {
   if (category === "all") return true;
 
-  const selected = categoriesList.find(c =>
-    c.id === category || c.name === category
-  );
+  const selected = getCustomerCategories().find(c => c.id === category);
+  const productValues = [
+    product.category, product.categoryName, product.categoryMl,
+    product.categoryTa, product.categoryEn, product.categoryId,
+    product.categoryRef
+  ];
+  const productKeys = productValues.map(categoryKey).filter(Boolean);
 
-  const names = [
-    product.category,
-    product.categoryMl,
-    product.categoryTa,
-    product.categoryEn
-  ].map(normalizeSearch);
-
-  if (selected) {
-    return [
-      selected.name,
-      selected.nameMl,
-      selected.nameTa,
-      selected.nameEn,
-      selected.id
-    ].filter(Boolean).some(name => names.includes(normalizeSearch(name)));
+  if (!selected) {
+    const key = categoryKey(String(category).replace(/^(derived|fallback)-/, "").replace(/-/g, " "));
+    return productKeys.includes(key);
   }
 
-  const fallbackName = String(category).replace(/^fallback-/, "").replace(/-/g, " ");
-  return names.includes(normalizeSearch(category)) || names.includes(normalizeSearch(fallbackName));
+  const selectedKeys = [
+    selected.id, selected.name, selected.nameMl, selected.nameTa,
+    selected.nameEn, selected.categoryId
+  ].map(categoryKey).filter(Boolean);
+
+  return productKeys.some(key => selectedKeys.includes(key));
 }
 
 /* LANGUAGE */
@@ -470,45 +466,89 @@ function changeQuantity(id, amount) {
 /* CATEGORIES */
 
 async function loadCategories() {
-  if ($("categories")) $("categories").textContent = t("Loading categories...");
+  const area = $("categories");
+  if (area) area.innerHTML = '<p class="loading-state">Loading categories…</p>';
 
   try {
     const snap = await getDocs(collection(db, "categories"));
-
     categoriesList = snap.docs.map((d, index) => ({
       id: d.id,
       ...d.data(),
       _position: index
-    }));
-
-    categoriesList.sort((a, b) => {
-      const aTime = a.createdAt?.toMillis?.() || a.createdAt?.seconds * 1000 || 0;
-      const bTime = b.createdAt?.toMillis?.() || b.createdAt?.seconds * 1000 || 0;
-
-      if (a.order != null && b.order != null) return a.order - b.order;
-      if (aTime && bTime) return aTime - bTime;
-      return a._position - b._position;
-    });
+    })).filter(category => category.active !== false);
 
     renderCategories();
     renderProducts();
   } catch (error) {
     console.error("Categories:", error);
-    if ($("categories")) $("categories").textContent = "Categories could not be loaded.";
+    // Keep category tiles derived from the product catalogue if category reads fail.
+    categoriesList = [];
+    renderCategories();
+    if (area && !area.children.length) {
+      area.innerHTML = '<p class="empty-state">Categories are temporarily unavailable.</p>';
+    }
   }
+}
+
+function categoryName(category) {
+  if (language() === "ml") return category.nameMl || category.name || category.nameEn || "";
+  if (language() === "ta") return category.nameTa || category.name || category.nameEn || "";
+  return category.nameEn || category.name || category.nameMl || category.nameTa || "";
+}
+
+function categoryKey(value) {
+  return normalizeSearch(typeof value === "object" && value
+    ? value.name || value.label || value.id || ""
+    : value).replace(/[^\\p{L}\\p{N}]+/gu, "");
+}
+
+function getCustomerCategories() {
+  const byKey = new Map();
+
+  categoriesList.filter(c => c.active !== false).forEach((category, index) => {
+    const key = categoryKey(category.name || category.nameEn || category.id);
+    if (!key) return;
+    byKey.set(key, { ...category, _sort: Number(category.order ?? index) });
+  });
+
+  // If a category document is missing or its name was not linked to a product,
+  // derive a visible tile from the category saved on that product.
+  productsList.forEach(product => {
+    const raw = product.category || product.categoryName ||
+      product.categoryEn || product.categoryMl || product.categoryTa ||
+      product.categoryId || product.categoryRef;
+    const name = typeof raw === "object" ? (raw.name || raw.label || raw.id) : raw;
+    const key = categoryKey(name);
+    if (!key || byKey.has(key)) return;
+    const iconMap = {
+      vegetables: "🥬", vegetable: "🥬", fruits: "🍎", fruit: "🍎",
+      rice: "🌾", grocery: "🛒", dairy: "🥛", milk: "🥛",
+      bakery: "🍞", drinks: "🥤", fish: "🐟", water: "💧"
+    };
+    byKey.set(key, {
+      id: "derived-" + key,
+      name: String(name),
+      icon: iconMap[key] || "🛍️",
+      _sort: 1000 + byKey.size,
+      _derived: true
+    });
+  });
+
+  return [...byKey.values()].sort((a,b) => a._sort - b._sort);
 }
 
 function categoryCard(category) {
   const image = category.image || category.photo || category.imageUrl || "";
-
+  const icon = category.icon || "🛍️";
   return `
-    <button type="button" class="category"
-      data-category="${safe(category.id)}">
-      ${image
-        ? `<img src="${safe(image)}" alt="${safe(categoryName(category))}"
-             style="width:100%;height:75px;object-fit:cover;border-radius:10px;">`
-        : `<span>${safe(category.icon || "🛍️")}</span>`}
-      <span>${safe(categoryName(category))}</span>
+    <button type="button" class="category-tile"
+      data-category="${safe(category.id)}" aria-label="${safe(categoryName(category))}">
+      <span class="category-visual">
+        ${image
+          ? `<img src="${safe(image)}" alt="" loading="lazy">`
+          : `<span class="category-emoji">${safe(icon)}</span>`}
+      </span>
+      <span class="category-label">${safe(categoryName(category))}</span>
     </button>
   `;
 }
@@ -516,69 +556,40 @@ function categoryCard(category) {
 function selectCategory(id) {
   selectedCategory = id;
   activeSearchQuery = "";
-
   if ($("search")) $("search").value = "";
 
-  const category = categoriesList.find(item => item.id === id) || { id, name: id.replace(/^fallback-/, "").replace(/-/g, " ") };
+  const category = getCustomerCategories().find(item => item.id === id);
   const title = $("selectedCategoryTitle");
   if (title) title.textContent = category ? categoryName(category) : t("All");
 
   renderCategories();
   renderProducts();
-  openPage("categoriesPage");
+  openPage("categoryPage");
 
   const section = $("categoryProductsSection");
   if (section) {
     section.hidden = false;
-    section.scrollIntoView({ behavior: "smooth" });
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
 function renderCategories() {
-  const fallbackCategories = categoriesList.length ? categoriesList : (() => {
-    const seen = new Set();
-    return productsList.map(product => {
-      const name = product.category || product.categoryEn || product.categoryMl || product.categoryTa;
-      const key = normalizeSearch(name);
-      if (!key || seen.has(key)) return null;
-      seen.add(key);
-      const iconMap = {
-        vegetables: "🥬", vegetable: "🥬", fruits: "🍎", fruit: "🍎",
-        grocery: "🛒", dairy: "🥛", milk: "🥛", bakery: "🍞",
-        drinks: "🥤", fish: "🐟", water: "💧"
-      };
-      return {
-        id: "fallback-" + key.replace(/[^a-z0-9]+/g, "-"),
-        name, nameEn: product.categoryEn || name,
-        nameMl: product.categoryMl || "", nameTa: product.categoryTa || "",
-        icon: iconMap[key] || "🛍️",
-        _fallbackName: name
-      };
-    }).filter(Boolean);
-  })();
-
-  const allCategories = `
-    <button type="button" class="category ${selectedCategory === "all" ? "active" : ""}"
+  const visibleCategories = getCustomerCategories();
+  const allTile = `
+    <button type="button" class="category-tile category-all ${selectedCategory === "all" ? "active" : ""}"
       data-category="all">
-      <span>🛍️</span>
-      <span>${safe(t("All"))}</span>
+      <span class="category-visual"><span class="category-emoji">🛍️</span></span>
+      <span class="category-label">${safe(t("All"))}</span>
     </button>
   `;
-
-  const cards = fallbackCategories.map(categoryCard).join("");
+  const cards = visibleCategories.map(categoryCard).join("");
 
   ["categories", "homeCategories"].forEach(id => {
     const area = $(id);
     if (!area) return;
-
-    area.innerHTML = id === "categories"
-      ? allCategories + cards
-      : cards;
-
+    area.innerHTML = id === "categories" ? allTile + cards : cards;
     area.querySelectorAll("[data-category]").forEach(button => {
-      button.addEventListener("click", () => {
-        selectCategory(button.dataset.category);
-      });
+      button.addEventListener("click", () => selectCategory(button.dataset.category));
     });
   });
 }
