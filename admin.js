@@ -6,7 +6,7 @@ import {
   signInWithPhoneNumber,
   linkWithPhoneNumber,
   signOut,
-  collection, addDoc, getDocs, doc, updateDoc,
+  collection, addDoc, getDocs, getDoc, doc, updateDoc,
   deleteDoc, setDoc, serverTimestamp
 } from "./common.js";
 
@@ -1373,9 +1373,8 @@ async function loadDashboard() {
 /* ADMIN MULTI-PAGE NAVIGATION */
 async function loadStoreStatus() {
   try {
-    const snapshot = await getDocs(collection(db, "appSettings"));
-    const record = snapshot.docs.find(item => item.id === "storeStatus");
-    updateStoreStatusUI(record?.data()?.online === true);
+    const snapshot = await getDoc(doc(db, "appSettings", "storeStatus"));
+    updateStoreStatusUI(snapshot.exists() && snapshot.data().online === true);
   } catch (error) {
     console.error("Store status load failed:", error);
     updateStoreStatusUI(false);
@@ -1400,9 +1399,8 @@ function updateStoreStatusUI(online) {
 async function toggleStoreStatus() {
   try {
     requireOwner();
-    const snapshot = await getDocs(collection(db, "appSettings"));
-    const record = snapshot.docs.find(item => item.id === "storeStatus");
-    const next = !(record?.data()?.online === true);
+    const snapshot = await getDoc(doc(db, "appSettings", "storeStatus"));
+    const next = !(snapshot.exists() && snapshot.data().online === true);
     await setDoc(doc(db, "appSettings", "storeStatus"), {
       online: next, updatedAt: serverTimestamp(), updatedBy: currentUser.uid
     }, { merge: true });
