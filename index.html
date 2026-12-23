@@ -1,556 +1,164 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#075b2b">
-  <meta name="description" content="ABI Express Fresh Delivery - Freshness Anytime, Quality Every Time.">
-  <title>ABI Express Fresh Delivery</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#075b2b">
+<title>ABI Express Fresh Delivery</title>
+<link rel="stylesheet" href="app.css?v=1">
 </head>
-
 <body>
+<div id="splash"><img src="splash.jpg" alt="" onerror="this.hidden=true"></div>
 
-  <!-- APP HEADER -->
-  <header class="app-header">
-    <div class="header-top">
-      <button type="button" class="menu-button" id="menuButton" aria-label="Open menu">☰</button>
+<header class="top" id="homeTop">
+  <div class="brand">ABI <i>EXPRESS</i><small>FRESH DELIVERY</small></div>
+  <select id="appLanguage" aria-label="Language" onchange="window.setLanguage&&setLanguage(this.value)">
+    <option value="en">EN</option><option value="ml">മലയാളം</option><option value="ta">தமிழ்</option>
+  </select>
+  <button class="icon" onclick="abiOpenPage('ordersPage')" aria-label="Orders">🔔</button>
+  <button class="icon" onclick="abiOpenPage('cartPage')" aria-label="Cart">🛒<span id="cartCount">0</span></button>
+</header>
 
-      <div class="brand-area">
-        <div class="brand">ABI <span>EXPRESS</span></div>
-        <div class="brand-subtitle">FRESH DELIVERY</div>
-      </div>
-
-      <div class="header-actions">
-        <select id="appLanguage" class="header-language"
-          aria-label="Application language"
-          onchange="if(window.setLanguage) window.setLanguage(this.value)">
-          <option value="en">EN</option>
-          <option value="ml">മലയാളം</option>
-          <option value="ta">தமிழ்</option>
-        </select>
-
-        <button type="button" class="header-icon" id="notificationButton"
-          aria-label="Notifications">🔔</button>
-
-        <button type="button" class="header-icon"
-          onclick="abiOpenPage('searchPage')" aria-label="Shopping cart">🛒</button>
-      </div>
-    </div>
-
-    <button type="button" class="address-entry"
-      onclick="abiOpenPage('accountPage')">
-      <span>📍</span>
-      <span>
-        <strong>Add Home / Delivery Address</strong>
-        <small>Add your address when you are ready to order</small>
-      </span>
-      <span class="address-arrow">›</span>
-    </button>
-  </header>
-
-  <!-- MENU -->
-  <div id="menuPanel" class="menu-panel" hidden>
-    <button type="button" onclick="abiOpenPage('homePage')">🏠 Home</button>
-    <button type="button" onclick="abiOpenPage('categoriesPage')">📦 Categories</button>
-    <button type="button" onclick="abiOpenPage('searchPage')">🔍 Search Products</button>
-    <button type="button" onclick="abiOpenPage('ordersPage')">🧾 My Orders</button>
-    <button type="button" onclick="abiOpenPage('accountPage')">👤 My Account</button>
+<main>
+<section id="loginPage" class="page">
+  <img class="login-img" src="splash.jpg" alt="" onerror="this.hidden=true">
+  <h1>Login</h1>
+  <p class="muted">Enter your mobile number to get an OTP.</p>
+  <input id="phoneLogin" type="tel" maxlength="13" placeholder="10-digit mobile number">
+  <div id="recaptcha-container"></div>
+  <button id="sendOtp" class="wide">Send OTP</button>
+  <div id="otpSection" hidden>
+    <input id="otpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP">
+    <button id="verifyOtp" class="wide">Verify & Login</button>
   </div>
-
-  <main id="appMain">
-
-    <!-- HOME PAGE -->
-    <section id="homePage" class="page active">
-
-      <section class="home-banner">
-        <div class="banner-content">
-          <span class="banner-tag">ABI EXPRESS FRESH DELIVERY</span>
-          <h1>Freshness at Your Doorstep!</h1>
-          <p>Fresh groceries and daily essentials delivered to your home.</p>
-          <button type="button" onclick="abiOpenPage('categoriesPage')">
-            Shop Now <span>→</span>
-          </button>
-        </div>
-        <div class="banner-illustration" aria-hidden="true">🥬 🥕 🧺 🛵</div>
-      </section>
-
-      <section class="service-features">
-        <div class="feature-item">
-          <span>🥬</span>
-          <strong>Fresh Products</strong>
-        </div>
-        <div class="feature-item">
-          <span>🛵</span>
-          <strong>Fast Delivery</strong>
-        </div>
-        <div class="feature-item">
-          <span>🛡️</span>
-          <strong>Quality Assured</strong>
-        </div>
-        <div class="feature-item">
-          <span>🎧</span>
-          <strong>Customer Care</strong>
-        </div>
-      </section>
-
-      <div class="section-heading">
-        <div>
-          <span class="section-kicker">DEALS FOR YOU</span>
-          <h2>🎉 Special Offers</h2>
-        </div>
-        <button type="button" class="text-button"
-          onclick="abiOpenPage('searchPage')">View All →</button>
-      </div>
-
-      <section id="offers" class="offers-list">
-        <p class="muted">Loading offers...</p>
-      </section>
-
-      <div class="section-heading">
-        <div>
-          <span class="section-kicker">EXPLORE OUR STORE</span>
-          <h2>🛍️ Shop by Category</h2>
-        </div>
-        <button type="button" class="text-button"
-          onclick="abiOpenPage('categoriesPage')">View All →</button>
-      </div>
-
-      <section id="homeCategories" class="home-categories">
-        <p class="muted">Loading categories...</p>
-      </section>
-
-      <div class="section-heading">
-        <div>
-          <span class="section-kicker">HANDPICKED FOR YOU</span>
-          <h2>🌟 Popular Products</h2>
-        </div>
-        <button type="button" class="text-button"
-          onclick="abiOpenPage('searchPage')">View All →</button>
-      </div>
-
-      <section id="homeProducts" class="products-grid">
-        <p class="muted">Explore our fresh products.</p>
-      </section>
-
-      <section class="trust-strip">
-        <h2>💚 Your Neighbourhood Fresh Store</h2>
-        <p>Freshness Anytime, Quality Every Time.</p>
-      </section>
-
-    </section>
-
-    <!-- CATEGORIES PAGE -->
-    <section id="categoriesPage" class="page">
-
-      <div class="page-heading">
-        <span class="section-kicker">FIND WHAT YOU NEED</span>
-        <h1>Shop by Category</h1>
-        <p>Choose a category to explore its products.</p>
-      </div>
-
-      <div class="category-search">
-        <span>🔍</span>
-        <input id="categorySearch" type="search"
-          placeholder="Search categories...">
-      </div>
-
-      <section id="categories" class="categories-grid">
-        <p class="muted">Loading categories...</p>
-      </section>
-
-      <section id="categoryProductsSection" class="category-products-section" hidden>
-        <div class="section-heading">
-          <button type="button" class="back-button"
-            onclick="abiShowCategories()">← Categories</button>
-          <h2 id="selectedCategoryTitle">Products</h2>
-        </div>
-        <section id="categoryProducts" class="products-grid"></section>
-      </section>
-
-    </section>
-
-    <!-- SEARCH / SHOP PAGE -->
-    <section id="searchPage" class="page">
-
-      <div class="page-heading">
-        <span class="section-kicker">FIND YOUR FAVOURITES</span>
-        <h1>Search Products</h1>
-        <p>Search all products available in our store.</p>
-      </div>
-
-      <section class="search-panel">
-        <div class="search-row">
-          <input id="search" type="search"
-            placeholder="Search products...">
-
-          <select id="voiceLanguage" aria-label="Voice search language">
-            <option value="ml-IN">മലയാളം</option>
-            <option value="ta-IN">தமிழ்</option>
-            <option value="en-IN">English</option>
-          </select>
-
-          <button id="voiceSearch" type="button"
-            class="voice-button" aria-label="Voice search">🎤</button>
-        </div>
-
-        <button id="searchButton" type="button" class="primary-button search-button">
-          🔍 Search Products
-        </button>
-
-        <p id="voiceMessage" class="muted" aria-live="polite"></p>
-        <p id="searchMessage" class="muted" aria-live="polite"></p>
-      </section>
-
-      <div class="section-heading">
-        <h2>🥦 All Products</h2>
-      </div>
-
-      <section id="products" class="products-grid">
-        <p class="muted">Loading products...</p>
-      </section>
-
-      <section class="cart-panel">
-        <div class="section-heading">
-          <h2>🛒 My Shopping Cart</h2>
-        </div>
-
-        <div id="cart">
-          <p class="muted">Your cart is empty.</p>
-        </div>
-
-        <div class="cart-total-row">
-          <strong>Total Amount</strong>
-          <span id="cartTotal" class="cart-total">₹0.00</span>
-        </div>
-
-        <button type="button" class="primary-button checkout-button"
-          onclick="abiOpenPage('accountPage')">
-          Continue to Checkout →
-        </button>
-      </section>
-
-    </section>
-
-    <!-- MY ORDERS PAGE -->
-    <section id="ordersPage" class="page">
-
-      <div class="page-heading">
-        <span class="section-kicker">YOUR PURCHASES</span>
-        <h1>📦 My Orders</h1>
-        <p>Track your orders and delivery updates.</p>
-      </div>
-
-      <section class="orders-panel">
-        <div id="myOrders">
-          <p class="muted">Sign in to view your orders.</p>
-        </div>
-      </section>
-
-    </section>
-
-    <!-- ACCOUNT PAGE -->
-    <section id="accountPage" class="page">
-
-      <div class="page-heading">
-        <span class="section-kicker">YOUR ABI EXPRESS ACCOUNT</span>
-        <h1>👤 My Account</h1>
-        <p>Manage your profile, address and account settings.</p>
-      </div>
-
-      <!-- CUSTOMER PROFILE -->
-      <section class="account-panel">
-        <div class="profile-header">
-          <div class="profile-photo-area">
-            <div id="profilePhotoPreview" class="profile-photo">👤</div>
-            <label for="profilePhotoInput" class="photo-edit-button"
-              aria-label="Change profile photo">✏️</label>
-            <input id="profilePhotoInput" type="file"
-              accept="image/*" hidden>
-          </div>
-
-          <div>
-            <h2>Customer Profile</h2>
-            <p class="muted">Your personal account details.</p>
-          </div>
-        </div>
-
-        <label for="customerName">Customer Name</label>
-        <input id="customerName" type="text"
-          placeholder="Your full name" autocomplete="name">
-
-        <label for="phone">Phone Number</label>
-        <input id="phone" type="tel"
-          placeholder="Mobile number" autocomplete="tel">
-
-        <label for="address">Saved Delivery Address</label>
-        <textarea id="address" rows="3"
-          placeholder="Add your delivery address"></textarea>
-
-        <label for="pincode">PIN Code</label>
-        <input id="pincode" type="text"
-          inputmode="numeric" placeholder="PIN code">
-
-        <button type="button" id="saveProfileButton"
-          class="secondary-button">Save Profile Details</button>
-      </section>
-
-      <!-- LOGIN -->
-      <section class="account-panel">
-        <h2>🔐 Login / Account Access</h2>
-        <p class="muted">Login with your mobile number using a 6-digit OTP.</p>
-
-        <div class="phone-login">
-          <label for="phoneLogin">Mobile Number</label>
-          <input id="phoneLogin" type="tel" inputmode="tel"
-            autocomplete="tel" placeholder="Mobile number (10 digits)">
-
-          <div id="recaptcha-container"></div>
-
-          <button id="sendOtp" type="button" class="primary-button">
-            Send OTP
-          </button>
-
-          <div id="otpSection" hidden>
-            <label for="otpCode">Enter 6-digit OTP</label>
-            <input id="otpCode" type="text" inputmode="numeric"
-              autocomplete="one-time-code" maxlength="6"
-              placeholder="Enter 6-digit OTP">
-
-            <button id="verifyOtp" type="button" class="primary-button">
-              Verify OTP & Login
-            </button>
-          </div>
-
-          <p id="phoneAuthMsg" class="muted" aria-live="polite"></p>
-        </div>
-
-        <div class="auth-divider">OR USE EMAIL</div>
-
-        <label for="email">Email Address (Optional)</label>
-        <input id="email" type="email"
-          placeholder="Email address (optional)" autocomplete="email">
-
-        <label for="password">Password</label>
-        <input id="password" type="password"
-          placeholder="Password" autocomplete="current-password">
-
-        <div class="auth-buttons">
-          <button id="signup" type="button" class="secondary-button">Sign Up</button>
-          <button id="signin" type="button" class="secondary-button">Login</button>
-          <button id="signout" type="button" class="light-button">Sign Out</button>
-        </div>
-
-        <p id="authMsg" class="muted" aria-live="polite">Please sign in.</p>
-      </section>
-
-      <!-- CHECKOUT -->
-      <section class="account-panel checkout-panel">
-        <h2>🛍️ Delivery & Checkout</h2>
-        <p class="muted">
-          Confirm your delivery details before placing your order.
-          You can use your saved address or enter a different address.
-        </p>
-
-        <label for="checkoutAddressOption">Delivery Address</label>
-        <select id="checkoutAddressOption">
-          <option value="saved">Use Saved Address</option>
-          <option value="new">Add a Different Address</option>
-        </select>
-
-        <div id="newAddressSection" hidden>
-          <label for="newAddress">New Delivery Address</label>
-          <textarea id="newAddress" rows="3"
-            placeholder="Enter your different delivery address"></textarea>
-
-          <label for="newPincode">New PIN Code</label>
-          <input id="newPincode" type="text"
-            inputmode="numeric" placeholder="PIN code">
-        </div>
-
-        <label for="payment"><strong>Payment Method</strong></label>
-        <select id="payment">
-          <option value="COD">Cash on Delivery</option>
-          <option value="UPI">UPI</option>
-        </select>
-
-        <button id="placeOrder" type="button"
-          class="primary-button place-order-button">
-          Place My Order
-        </button>
-
-        <p id="orderMsg" class="muted" aria-live="polite"></p>
-      </section>
-
-      <!-- ACCOUNT SETTINGS -->
-      <section class="account-panel">
-        <h2>⚙️ Account Settings</h2>
-
-        <button type="button" class="settings-item"
-          onclick="abiOpenPage('ordersPage')">
-          <span>📦</span>
-          <span>My Orders</span>
-          <span class="settings-arrow">›</span>
-        </button>
-
-        <div class="settings-item">
-          <span>🌐</span>
-          <label for="appLanguageSettings">Language Settings</label>
-          <select id="appLanguageSettings"
-            onchange="document.getElementById('appLanguage').value=this.value; if(window.setLanguage) window.setLanguage(this.value)">
-            <option value="en">English</option>
-            <option value="ml">മലയാളം</option>
-            <option value="ta">தமிழ்</option>
-          </select>
-        </div>
-
-        <a class="settings-item" href="terms.html">
-          <span>📄</span><span>Terms & Conditions</span><span class="settings-arrow">›</span>
-        </a>
-
-        <a class="settings-item" href="privacy-policy.html">
-          <span>🔒</span><span>Privacy Policy</span><span class="settings-arrow">›</span>
-        </a>
-
-        <a class="settings-item" href="return-policy.html">
-          <span>↩️</span><span>Return & Refund Policy</span><span class="settings-arrow">›</span>
-        </a>
-
-        <a class="settings-item" href="mailto:abiexpressfreshdelivery@gmail.com">
-          <span>🎧</span><span>Help & Support</span><span class="settings-arrow">›</span>
-        </a>
-      </section>
-
-    </section>
-
-  </main>
-
-  <!-- FOOTER -->
-  <footer class="app-footer">
-    <div class="footer-brand">ABI EXPRESS</div>
-    <strong>FRESH DELIVERY</strong>
-    <p>Freshness Anytime, Quality Every Time</p>
-    <small>© ABI Express Fresh Delivery</small>
-  </footer>
-
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="bottom-nav" aria-label="Main navigation">
-
-    <button type="button" class="nav-item active"
-      data-page="homePage" onclick="abiOpenPage('homePage')">
-      <span>🏠</span>
-      <small>Home</small>
-    </button>
-
-    <button type="button" class="nav-item"
-      data-page="categoriesPage" onclick="abiOpenPage('categoriesPage')">
-      <span>📦</span>
-      <small>Categories</small>
-    </button>
-
-    <button type="button" class="nav-item"
-      data-page="searchPage" onclick="abiOpenPage('searchPage')">
-      <span>🔍</span>
-      <small>Search</small>
-    </button>
-
-    <button type="button" class="nav-item"
-      data-page="ordersPage" onclick="abiOpenPage('ordersPage')">
-      <span>🧾</span>
-      <small>My Orders</small>
-    </button>
-
-    <button type="button" class="nav-item"
-      data-page="accountPage" onclick="abiOpenPage('accountPage')">
-      <span>👤</span>
-      <small>Account</small>
-    </button>
-
-  </nav>
-
-  <script>
-    const ABI_PAGES = [
-      "homePage",
-      "categoriesPage",
-      "searchPage",
-      "ordersPage",
-      "accountPage"
-    ];
-
-    function abiOpenPage(pageId) {
-      if (!ABI_PAGES.includes(pageId)) return;
-
-      document.querySelectorAll(".page").forEach(page => {
-        page.classList.toggle("active", page.id === pageId);
-      });
-
-      document.querySelectorAll(".nav-item").forEach(button => {
-        button.classList.toggle(
-          "active",
-          button.dataset.page === pageId
-        );
-      });
-
-      const menu = document.getElementById("menuPanel");
-      if (menu) menu.hidden = true;
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
-
-      if (pageId === "categoriesPage") {
-        window.dispatchEvent(new CustomEvent("abi:open-categories"));
-      }
-
-      if (pageId === "searchPage") {
-        window.dispatchEvent(new CustomEvent("abi:open-search"));
-      }
-    }
-
-    function abiShowCategories() {
-      const categoryArea = document.getElementById("categories");
-      const productArea = document.getElementById("categoryProductsSection");
-
-      if (categoryArea) categoryArea.hidden = false;
-      if (productArea) productArea.hidden = true;
-    }
-
-    document.getElementById("menuButton")?.addEventListener("click", () => {
-      const menu = document.getElementById("menuPanel");
-      if (menu) menu.hidden = !menu.hidden;
-    });
-
-    document.addEventListener("click", event => {
-      const menu = document.getElementById("menuPanel");
-      const button = document.getElementById("menuButton");
-
-      if (
-        menu &&
-        !menu.hidden &&
-        !menu.contains(event.target) &&
-        !button?.contains(event.target)
-      ) {
-        menu.hidden = true;
-      }
-    });
-
-    document.getElementById("checkoutAddressOption")?.addEventListener("change", event => {
-      const section = document.getElementById("newAddressSection");
-      if (section) section.hidden = event.target.value !== "new";
-    });
-
-    (function restoreLanguage() {
-      const saved = localStorage.getItem("abiLanguage") || "en";
-      const language = ["en", "ml", "ta"].includes(saved) ? saved : "en";
-
-      const mainSelector = document.getElementById("appLanguage");
-      const settingsSelector = document.getElementById("appLanguageSettings");
-
-      if (mainSelector) mainSelector.value = language;
-      if (settingsSelector) settingsSelector.value = language;
-    })();
-  </script>
-
-  <script type="module" src="customer.js?v=11"></script>
-
+  <p id="phoneAuthMsg" class="muted"></p>
+  <details>
+    <summary>Login with email</summary>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button id="signin">Login</button> <button id="signup">Sign Up</button>
+    <p id="authMsg" class="muted"></p>
+  </details>
+</section>
+
+<section id="homePage" class="page">
+  <button class="row" onclick="abiOpenPage('checkoutPage')"><span>📍 <b>Add Home</b><br><small>Add your delivery address</small></span><span>›</span></button>
+  <button class="row fake" onclick="abiOpenPage('searchPage')">🔍 Search products...</button>
+  <img class="banner" src="banner.jpg" alt="" onerror="this.hidden=true" onclick="abiOpenPage('categoriesPage')">
+  <div class="head"><h2>Shop by Category</h2><button onclick="abiOpenPage('categoriesPage')">View All</button></div>
+  <div id="homeCategories"></div>
+  <div class="head"><h2>Best Offers For You</h2></div>
+  <div id="offers"></div>
+  <div class="head"><h2>Popular Products</h2><button onclick="abiOpenPage('searchPage')">View All</button></div>
+  <div id="homeProducts" class="products-grid"></div>
+</section>
+
+<section id="categoriesPage" class="page">
+  <div class="bar"><button onclick="history.back()">←</button><h1>Categories</h1></div>
+  <div id="categories"></div>
+</section>
+
+<section id="categoryPage" class="page">
+  <div class="bar"><button onclick="history.back()">←</button><h1 id="selectedCategoryTitle">Products</h1></div>
+  <div id="categoryProductsSection" hidden><div id="categoryProducts" class="products-grid"></div></div>
+</section>
+
+<section id="searchPage" class="page">
+  <div class="bar"><button onclick="history.back()">←</button><h1>Search</h1></div>
+  <input id="search" type="search" placeholder="Search products...">
+  <select id="voiceLanguage"><option value="ml-IN">മലയാളം</option><option value="ta-IN">தமிழ்</option><option value="en-IN">English</option></select>
+  <button id="searchButton">Search</button> <button id="voiceSearch">🎤</button>
+  <p id="voiceMessage" class="muted"></p>
+  <div id="products" class="products-grid"></div>
+</section>
+
+<section id="cartPage" class="page">
+  <div class="bar"><button onclick="history.back()">←</button><h1>My Cart</h1></div>
+  <div id="cart"></div>
+  <strong id="cartTotal" class="total"></strong>
+  <button class="wide" onclick="abiOpenPage('checkoutPage')">Continue to Checkout →</button>
+</section>
+
+<section id="checkoutPage" class="page">
+  <div class="bar"><button onclick="history.back()">←</button><h1>Address & Checkout</h1></div>
+  <input id="customerName" placeholder="Full name" autocomplete="name">
+  <input id="phone" type="tel" placeholder="Mobile number">
+  <textarea id="address" rows="3" placeholder="Delivery address"></textarea>
+  <input id="pincode" inputmode="numeric" maxlength="6" placeholder="PIN code">
+  <button id="saveProfileButton">Save Address</button>
+  <p id="profileMsg" class="muted"></p>
+  <select id="payment"><option value="COD">Cash on Delivery</option></select>
+  <button id="placeOrder" class="wide">Place My Order</button>
+  <p id="orderMsg" class="muted"></p>
+</section>
+
+<section id="ordersPage" class="page">
+  <div class="bar"><button onclick="history.back()">←</button><h1>My Orders</h1></div>
+  <div id="myOrders"></div>
+</section>
+
+<section id="accountPage" class="page">
+  <div class="bar"><button onclick="history.back()">←</button><h1>My Account</h1></div>
+  <label for="profilePhotoInput"><img id="profilePhotoPreview" alt="Photo ✏️"></label>
+  <input id="profilePhotoInput" type="file" accept="image/*" hidden>
+  <button class="row" onclick="abiOpenPage('checkoutPage')">📍 Profile & Address <span>›</span></button>
+  <button class="row" onclick="abiOpenPage('ordersPage')">📦 My Orders <span>›</span></button>
+  <a class="row" href="tel:+919578041592">📞 Customer Care</a>
+  <a class="row" href="https://wa.me/919578041592">💬 WhatsApp Support</a>
+  <a class="row" href="terms.html">📄 Terms & Conditions</a>
+  <a class="row" href="privacy-policy.html">🔒 Privacy Policy</a>
+  <a class="row" href="return-policy.html">↩️ Return & Refund Policy</a>
+  <button id="signout" class="wide">Sign Out</button>
+</section>
+</main>
+
+<button id="viewCart" hidden onclick="abiOpenPage('cartPage')">View Cart →</button>
+
+<nav class="nav">
+  <button data-page="homePage">🏠<small>Home</small></button>
+  <button data-page="categoriesPage">🔲<small>Categories</small></button>
+  <button data-page="searchPage">🔍<small>Search</small></button>
+  <button data-page="ordersPage">🛍️<small>Orders</small></button>
+  <button data-page="accountPage">👤<small>Account</small></button>
+</nav>
+
+<script>
+const $id = id => document.getElementById(id);
+function abiOpenPage(id){ location.hash = id; }
+function render(){
+  const id = location.hash.slice(1);
+  const page = $id(id)?.classList.contains("page") ? id : "homePage";
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === page));
+  document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+  if (page !== "categoryPage") $id("categoryProductsSection").hidden = true;
+  else $id("categoryProductsSection").hidden = false;
+  $id("homeTop").hidden = page !== "homePage";
+  document.body.classList.toggle("auth", page === "loginPage");
+  updateCartBar();
+  scrollTo(0, 0);
+}
+function updateCartBar(){
+  const n = Number($id("cartCount").textContent);
+  const onShop = ["homePage","categoryPage","searchPage"].some(p => $id(p).classList.contains("active"));
+  $id("viewCart").hidden = !(n && onShop);
+  $id("viewCart").textContent = n + " item(s) • View Cart →";
+}
+document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => abiOpenPage(b.dataset.page));
+new MutationObserver(updateCartBar).observe($id("cartCount"), {childList:true});
+new MutationObserver(() => { if (!$id("categoryProductsSection").hidden) abiOpenPage("categoryPage"); })
+  .observe($id("categoryProductsSection"), {attributes:true});
+addEventListener("hashchange", render);
+$id("appLanguage").value = localStorage.getItem("abiLanguage") || "en";
+render();
+setTimeout(() => $id("splash").hidden = true, 2500);
+</script>
+<script type="module" src="customer.js?v=12"></script>
+<script type="module">
+import { auth, onAuthStateChanged } from "./common.js";
+onAuthStateChanged(auth, user => {
+  if (!user) location.replace("#loginPage");
+  else if (location.hash === "#loginPage") location.replace("#homePage");
+});
+</script>
 </body>
 </html>
