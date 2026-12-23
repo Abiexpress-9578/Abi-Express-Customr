@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#075b2b">
 <title>ABI Express Fresh Delivery</title>
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="" onerror="this.hidden=true"></div>
@@ -50,7 +50,7 @@
 </section>
 
 <section id="homePage" class="page">
-  <button class="row" onclick="abiOpenPage('checkoutPage')"><span>📍 <b>Add Home</b><br><small>Add your delivery address</small></span><span>›</span></button>
+  <button id="homeAddressButton" class="row" onclick="abiOpenPage('checkoutPage')"><span>📍 <b id="homeAddressTitle">Add Home</b><br><small id="homeAddressText">Add your delivery address</small></span><span>›</span></button>
   <button class="row fake" onclick="abiOpenPage('searchPage')">🔍 Search products...</button>
   <img class="banner" src="banner.jpg" alt="" onerror="this.hidden=true" onclick="abiOpenPage('categoriesPage')">
   <div class="head"><h2>Shop by Category</h2><button onclick="abiOpenPage('categoriesPage')">View All</button></div>
@@ -160,7 +160,7 @@ $id("appLanguage").value = localStorage.getItem("abiLanguage") || "en";
 render();
 setTimeout(() => $id("splash").hidden = true, 2500);
 </script>
-<script type="module" src="customer.js?v=12"></script>
+<script type="module" src="customer.js?v=13"></script>
 <script type="module">
 import { auth, onAuthStateChanged } from "./common.js";
 onAuthStateChanged(auth, user => {
