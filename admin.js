@@ -398,27 +398,27 @@ async function loadProducts() {
 }
 
 function renderProducts() {
-  const container=$("adminProducts"); if(!container)return;
-  if(!cachedProducts.length){container.innerHTML="<p>ഇതുവരെ Products ചേർത്തിട്ടില്ല.</p>";return;}
+  const container=$("adminProducts");if(!container)return;
   const categories=cachedCategories.filter(c=>c.active!==false);
   const groups=categories.map(c=>({id:c.id,name:c.name,image:c.image||"",icon:c.icon||"📦",items:cachedProducts.filter(p=>p.categoryId===c.id||(!p.categoryId&&p.category===c.name))}));
   const other=cachedProducts.filter(p=>!groups.some(g=>g.items.some(x=>x.id===p.id)));
   if(other.length)groups.push({id:"other",name:"Other / പഴയ Products",icon:"📦",items:other});
-  container.innerHTML=groups.map((g,i)=>`<section class="admin-category-group">
+  if(!groups.length){container.innerHTML="<p>Categories ഒന്നും ചേർത്തിട്ടില്ല.</p>";return;}
+  container.innerHTML=groups.map(g=>`<section class="admin-category-group">
     <button type="button" class="admin-category-heading" data-cat-toggle="${escapeHTML(g.id)}">
       <span>${g.image?`<img src="${escapeHTML(g.image)}" alt="" class="admin-category-thumb">`:g.icon} ${escapeHTML(g.name)}</span>
       <span>${g.items.length} Products　⌄</span>
     </button>
     <div class="admin-category-products" data-cat-panel="${escapeHTML(g.id)}" hidden>
-      ${g.items.map(p=>`<article class="item-card admin-product-card">
+      ${g.items.length?g.items.map(p=>`<article class="item-card admin-product-card">
         ${p.image?`<img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" class="admin-product-thumb">`:""}
         <h3>${escapeHTML(p.name)}</h3><p>₹${Number(p.price||0).toFixed(2)} / ${escapeHTML(p.unit||"")}</p>
         <p>Admin Stock: ${escapeHTML(p.stock??0)} | <strong>${p.active===false?"Out of Stock":"In Stock"}</strong></p>
         <button data-edit-product="${escapeHTML(p.id)}">Edit</button>
         <button class="secondary" data-toggle-product="${escapeHTML(p.id)}">${p.active===false?"Set In Stock":"Set Out of Stock"}</button>
         <button class="danger" data-delete-product="${escapeHTML(p.id)}">Delete</button>
-      </article>`).join("")}
-    </div></section>`).join("")||"<p>ഇതുവരെ ചേർത്ത കാറ്റഗറികളിൽ Products ഇല്ല.</p>";
+      </article>`).join(""):"<p class='muted'>ഈ കാറ്റഗറിയിൽ ഇതുവരെ Products ചേർത്തിട്ടില്ല.</p>"}
+    </div></section>`).join("");
 }
 
 function updateCategoryOptions() {
