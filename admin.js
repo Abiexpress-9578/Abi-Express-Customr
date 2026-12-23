@@ -363,7 +363,15 @@ async function uploadProductPhoto(file, folder = "products") {
   return data.secure_url;
 }
 
-function setupImagePreview() {\n  $("categoryImageFile")?.addEventListener("change", (event) => {\n    const file = event.target.files?.[0];\n    const preview = $("categoryImagePreview");\n    if (!file || !preview) return;\n    if (!file.type.startsWith("image/")) { message("categoryMsg", "Image file മാത്രം തിരഞ്ഞെടുക്കുക.", true); return; }\n    const url = URL.createObjectURL(file);\n    preview.innerHTML = `<img src="${url}" alt="Category preview" style="width:110px;height:90px;object-fit:cover;border-radius:12px">`;\n  });
+function setupImagePreview() {
+  $("categoryImageFile")?.addEventListener("change", (event) => {
+    const file = event.target.files?.[0];
+    const preview = $("categoryImagePreview");
+    if (!file || !preview) return;
+    if (!file.type.startsWith("image/")) { message("categoryMsg", "Image file മാത്രം തിരഞ്ഞെടുക്കുക.", true); return; }
+    const url = URL.createObjectURL(file);
+    preview.innerHTML = `<img src="${url}" alt="Category preview" style="width:110px;height:90px;object-fit:cover;border-radius:12px">`;
+  });
   $("pImageFile")?.addEventListener("change", (event) => {
     const file = event.target.files?.[0];
     const preview = $("imagePreview");
@@ -429,7 +437,9 @@ async function saveProduct() {
     requireOwner();
 
     const name = $("pName")?.value.trim();
-    const categoryId = $("pCategory")?.value || "";\n    const selectedCategory = cachedCategories.find(c => c.id === categoryId);\n    const category = selectedCategory?.name || "";
+    const categoryId = $("pCategory")?.value || "";
+    const selectedCategory = cachedCategories.find(c => c.id === categoryId);
+    const category = selectedCategory?.name || "";
     const price = Number($("pPrice")?.value);
     const stock = Number($("pStock")?.value);
     const unit = $("pUnit")?.value.trim();
@@ -454,6 +464,7 @@ async function saveProduct() {
       message("productMsg", "Product Photo Upload ചെയ്യുന്നു...");
       image = await uploadProductPhoto(file);
     }
+    if (!image) throw new Error("ഓരോ Product-നും ഒരു Photo ചേർക്കണം.");
 
     const oldProduct = editingProductId
       ? cachedProducts.find((item) => item.id === editingProductId) || {}
@@ -468,6 +479,7 @@ async function saveProduct() {
     const product = {
       name,
       category,
+      categoryId,
       price,
       stock,
       unit,
