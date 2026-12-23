@@ -178,14 +178,10 @@
       <label for="pName">Product Name</label>
       <input id="pName" type="text" placeholder="Product name">
 
-      <label for="pCategory">Category</label>
-      <input
-        id="pCategory"
-        type="text"
-        list="categoryOptions"
-        placeholder="Select or enter category"
-      >
-      <datalist id="categoryOptions"></datalist>
+      <label for="pCategory">Choose Product Category</label>
+      <select id="pCategory">
+        <option value="">First create/select a category</option>
+      </select>
 
       <label for="pPrice">Price (₹)</label>
       <input id="pPrice" type="number" min="0" step="0.01">
@@ -232,6 +228,10 @@
 
       <label for="categoryIcon">Category Icon (Optional)</label>
       <input id="categoryIcon" type="text" placeholder="Example: 🥬">
+
+      <label for="categoryImageFile">Category Photo</label>
+      <input id="categoryImageFile" type="file" accept="image/*">
+      <div id="categoryImagePreview" class="muted">Category photo preview will appear here.</div>
 
       <button type="button" id="addCategory">
         Add Category
