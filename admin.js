@@ -20,6 +20,7 @@ const $ = (id) => document.getElementById(id);
 
 let currentUser = null;
 let editingProductId = null;
+let editingCategoryId = null;
 let recaptchaVerifier = null;
 let otpConfirmation = null;
 let cachedProducts = [];
@@ -585,6 +586,7 @@ function renderCategories() {
       ${c.image ? `<img src="${escapeHTML(c.image)}" alt="${escapeHTML(c.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:12px">` : ""}
       <strong>${escapeHTML(c.icon || "📦")} ${escapeHTML(c.name)}</strong>
       <p>${c.active === false ? "Inactive" : "Active"}</p>
+      <button data-edit-category="${escapeHTML(c.id)}">Edit</button>
       <button data-toggle-category="${escapeHTML(c.id)}">
         ${c.active === false ? "Activate" : "Deactivate"}
       </button>
@@ -602,31 +604,62 @@ async function addCategory() {
     const file = $("categoryImageFile")?.files?.[0];
     if (!name) throw new Error("Category Name നൽകുക.");
 
-    if (cachedCategories.some((c) => c.name?.toLowerCase() === name.toLowerCase())) {
+    if (cachedCategories.some((c) =>
+      c.id !== editingCategoryId && c.name?.toLowerCase() === name.toLowerCase()
+    )) {
       throw new Error("ഈ Category ഇതിനകം നിലവിലുണ്ട്.");
     }
 
-    let image = imageUrl;
+    const oldCategory = editingCategoryId
+      ? cachedCategories.find(c => c.id === editingCategoryId) || {}
+      : {};
+    let image = imageUrl || oldCategory.image || "";
     if (file) {
       message("categoryMsg", "Category Photo Upload ചെയ്യുന്നു...");
       image = await uploadProductPhoto(file, "categories");
     }
     if (!image) throw new Error("ഈ Category-യ്ക്ക് ഒരു Photo തിരഞ്ഞെടുക്കുക.");
 
-    await addDoc(collection(db, "categories"), {
-      name, icon, image, active: true, createdAt: serverTimestamp()
-    });
+    if (editingCategoryId) {
+      await updateDoc(doc(db, "categories", editingCategoryId), {
+        name, icon, image, updatedAt: serverTimestamp()
+      });
+      editingCategoryId = null;
+      $("addCategory").textContent = "Add Category";
+      message("categoryMsg", "Category Update ചെയ്തു.");
+    } else {
+      await addDoc(collection(db, "categories"), {
+        name, icon, image, active: true, createdAt: serverTimestamp()
+      });
+      message("categoryMsg", "Category ചിത്രത്തോടുകൂടി ചേർത്തു.");
+    }
 
     $("categoryName").value = "";
     $("categoryIcon").value = "";
     if ($("categoryImageUrl")) $("categoryImageUrl").value = "";
     if ($("categoryImageFile")) $("categoryImageFile").value = "";
     if ($("categoryImagePreview")) $("categoryImagePreview").innerHTML = "";
-    message("categoryMsg", "Category ചിത്രത്തോടുകൂടി ചേർത്തു.");
     await loadCategories();
+    await loadProducts();
   } catch (error) {
     message("categoryMsg", error.message, true);
   }
+}
+
+function editCategory(id) {
+  const category = cachedCategories.find(c => c.id === id);
+  if (!category) return;
+  editingCategoryId = id;
+  $("categoryName").value = category.name || "";
+  $("categoryIcon").value = category.icon || "";
+  if ($("categoryImageUrl")) $("categoryImageUrl").value = category.image || "";
+  if ($("categoryImagePreview")) {
+    $("categoryImagePreview").innerHTML = category.image
+      ? `<img src="${escapeHTML(category.image)}" alt="Category photo" style="width:110px;height:90px;object-fit:cover;border-radius:12px">`
+      : "Choose a category photo.";
+  }
+  $("addCategory").textContent = "Update Category";
+  $("categoryName").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 async function toggleCategory(id) {
@@ -1387,9 +1420,11 @@ function bindEvents() {
   });
 
   $("adminCategories")?.addEventListener("click", (event) => {
+    const edit = event.target.closest("[data-edit-category]");
     const toggle = event.target.closest("[data-toggle-category]");
     const remove = event.target.closest("[data-delete-category]");
 
+    if (edit) editCategory(edit.dataset.editCategory);
     if (toggle) toggleCategory(toggle.dataset.toggleCategory);
     if (remove) deleteCategory(remove.dataset.deleteCategory);
   });
