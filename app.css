@@ -177,3 +177,39 @@ input:focus,select:focus,textarea:focus{border-color:#4b9862;box-shadow:0 0 0 3p
  .service-strip b{font-size:9px}
  .service-strip small{font-size:8px}
 }
+
+
+/* Native-feeling customer app refinement */
+body{max-width:600px;font-family:Inter,Roboto,"Noto Sans Malayalam",Arial,sans-serif}
+h1{font-size:18px}h2{font-size:15px}
+.page{padding:12px}
+#categories,#homeCategories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.category-tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:9px 7px 10px;border:1px solid #e7eee8;border-radius:14px;background:#fff;color:#193a25;box-shadow:0 2px 8px #153a1b08;text-align:center}
+.category-tile:active{transform:scale(.97)}
+.category-visual{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1.25/1;overflow:hidden;border-radius:10px;background:#f1f7f1}
+.category-visual img{width:100%;height:100%;object-fit:cover}
+.category-emoji{font-size:34px;line-height:1}
+.category-label{font-size:12px;line-height:1.25;font-weight:750;overflow-wrap:anywhere}
+.category-tile.active{border:1.5px solid #08743a;background:#f2f8f2;color:#075b2b}
+#homeCategories .category-tile{padding:7px 6px}
+#homeCategories .category-visual{aspect-ratio:1.35/1}
+#categoryProductsSection{padding-top:10px}
+.loading-state,.empty-state{grid-column:1/-1;margin:0;padding:18px 12px;border-radius:12px;background:#fff;color:#738078;font-size:12px;text-align:center}
+.hero-banner{min-height:164px;margin:12px 0;border-radius:17px}
+.hero-copy h1{font-size:20px}
+.hero-copy p{font-size:11px}
+.head{margin:17px 1px 9px}
+.head h2{font-size:15px}
+.product{border-radius:13px;min-height:210px;padding:8px 8px 45px}
+.product-photo{height:112px}
+.product h3{font-size:12px;min-height:30px}
+.product p:nth-of-type(1){font-size:13px}
+.bar h1{font-size:17px}
+.nav small{font-size:10px}
+@media(max-width:390px){
+ #categories,#homeCategories{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .category-label{font-size:11px}
+ .category-visual{aspect-ratio:1.2/1}
+ .hero-banner{min-height:158px}
+ .hero-copy h1{font-size:18px}
+}
