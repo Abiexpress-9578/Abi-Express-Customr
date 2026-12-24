@@ -286,7 +286,11 @@ async function loadProducts() {
     if (!categoriesList.length) renderCategories();
   } catch (error) {
     console.error("Products:", error);
-    if ($("products")) $("products").textContent = "Products could not be loaded.";
+    const notice = "ഉൽപ്പന്നങ്ങൾ ഇപ്പോൾ ലഭ്യമാക്കാൻ കഴിയുന്നില്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.";
+    ["products", "homeProducts", "categoryProducts"].forEach(id => {
+      const area = $(id);
+      if (area) area.innerHTML = '<p class="empty-state">' + safe(notice) + '</p>';
+    });
   }
 }
 
@@ -1013,6 +1017,26 @@ async function ensureStoreIsOnline() {
   }
 }
 
+async function refreshStoreAvailability() {
+  const note = $("storeAvailabilityMessage");
+  if (!note) return;
+
+  try {
+    const snapshot = await getDoc(doc(db, "appSettings", "storeStatus"));
+    const online = snapshot.exists() && snapshot.data().online === true;
+    note.hidden = false;
+    note.className = online ? "store-online-note" : "store-offline-note";
+    note.textContent = online
+      ? "ABI Express ഇപ്പോൾ ഓൺലൈനിലാണ്. നിങ്ങൾക്ക് ഓർഡർ ചെയ്യാം."
+      : "Owner is offline. ഉൽപ്പന്നങ്ങൾ കാർട്ടിൽ ചേർക്കാം; ഇപ്പോൾ ഓർഡർ സ്ഥിരീകരിക്കാൻ കഴിയില്ല.";
+  } catch (error) {
+    console.error("Store availability:", error);
+    note.hidden = false;
+    note.className = "store-offline-note";
+    note.textContent = "സ്റ്റോർ ലഭ്യത പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. ഓർഡർ സ്ഥിരീകരിക്കുന്നതിന് മുമ്പ് വീണ്ടും ശ്രമിക്കുക.";
+  }
+}
+
 function getOptionalCustomerLocation() {
   return new Promise(resolve => {
     if (!navigator.geolocation) return resolve(null);
@@ -1237,5 +1261,8 @@ renderCart();
 loadProducts();
 loadCategories();
 loadOffers();
+refreshStoreAvailability();
+addEventListener("hashchange", refreshStoreAvailability);
+setInterval(refreshStoreAvailability, 60000);
 
 document.documentElement.lang = language();
