@@ -286,7 +286,7 @@ async function loadProducts() {
     if (!categoriesList.length) renderCategories();
   } catch (error) {
     console.error("Products:", error);
-    const notice = "ഉൽപ്പന്നങ്ങൾ ഇപ്പോൾ ലഭ്യമാക്കാൻ കഴിയുന്നില്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.";
+    const notice = "ഉൽപ്പന്നങ്ങൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + (error?.message || "ദയവായി വീണ്ടും ശ്രമിക്കുക.");
     ["products", "homeProducts", "categoryProducts"].forEach(id => {
       const area = $(id);
       if (area) area.innerHTML = '<p class="empty-state">' + safe(notice) + '</p>';
@@ -1263,6 +1263,23 @@ loadCategories();
 loadOffers();
 refreshStoreAvailability();
 addEventListener("hashchange", refreshStoreAvailability);
+
+// Keep the customer catalogue in sync when the owner adds or edits products.
+let catalogueRefreshBusy = false;
+async function refreshCustomerCatalogue() {
+  if (catalogueRefreshBusy || document.hidden) return;
+  catalogueRefreshBusy = true;
+  try {
+    await Promise.all([loadProducts(), loadCategories()]);
+  } finally {
+    catalogueRefreshBusy = false;
+  }
+}
+addEventListener("pageshow", refreshCustomerCatalogue);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshCustomerCatalogue();
+});
+setInterval(refreshCustomerCatalogue, 30000);
 setInterval(refreshStoreAvailability, 60000);
 
 document.documentElement.lang = language();
