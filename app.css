@@ -301,3 +301,12 @@ body{background:#f1f6f2}
 .nav button.active{background:#dcefe0;color:#145b32;box-shadow:inset 0 0 0 1px #c5e2cb}
 .nav button.active small{color:#145b32}
 @media(max-width:390px){.nav button small{font-size:10.5px}}
+
+
+/* Store availability notice in checkout */
+.store-online-note,.store-offline-note{
+  display:block;margin:10px 0;padding:12px 13px;border-radius:12px;
+  font-size:12px;line-height:1.5;font-weight:700;
+}
+.store-online-note{background:#e8f5eb;border:1px solid #b9ddc1;color:#145b32}
+.store-offline-note{background:#fff4e8;border:1px solid #f0d4b1;color:#875019}
