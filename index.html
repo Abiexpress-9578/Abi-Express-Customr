@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#075b2b">
 <title>ABI Express Fresh Delivery</title>
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="" onerror="this.hidden=true"></div>
@@ -174,7 +174,7 @@ $id("appLanguage").value = localStorage.getItem("abiLanguage") || "en";
 render();
 setTimeout(() => $id("splash").hidden = true, 2500);
 </script>
-<script type="module" src="customer.js?v=16"></script>
+<script type="module" src="customer.js?v=17"></script>
 <script type="module">
 import { auth, onAuthStateChanged } from "./common.js";
 onAuthStateChanged(auth, user => {
