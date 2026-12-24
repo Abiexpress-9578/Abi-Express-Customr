@@ -190,27 +190,29 @@ function openPage(pageId) {
 }
 
 function categoryMatches(product, category) {
-  if (category === "all") return true;
+  if (!category || category === "all") return true;
 
   const selected = getCustomerCategories().find(c => c.id === category);
-  const productValues = [
+  const rawValues = [
     product.category, product.categoryName, product.categoryMl,
     product.categoryTa, product.categoryEn, product.categoryId,
-    product.categoryRef
+    product.categoryRef, product.category?.name, product.category?.label,
+    product.category?.id
   ];
-  const productKeys = productValues.map(categoryKey).filter(Boolean);
+  const productKeys = rawValues.map(categoryKey).filter(Boolean);
 
-  if (!selected) {
-    const key = categoryKey(String(category).replace(/^(derived|fallback)-/, "").replace(/-/g, " "));
-    return productKeys.includes(key);
+  // Prefer the actual Firestore category document ID when available.
+  if (selected && product.categoryId && String(product.categoryId) === String(selected.id)) {
+    return true;
   }
 
-  const selectedKeys = [
-    selected.id, selected.name, selected.nameMl, selected.nameTa,
-    selected.nameEn, selected.categoryId
-  ].map(categoryKey).filter(Boolean);
+  const selectedKeys = selected
+    ? [selected.name, selected.nameMl, selected.nameTa, selected.nameEn,
+       selected.categoryId, selected.id]
+    : [String(category).replace(/^(derived|fallback)-/, "").replace(/-/g, " ")];
 
-  return productKeys.some(key => selectedKeys.includes(key));
+  const keys = selectedKeys.map(categoryKey).filter(Boolean);
+  return productKeys.some(key => keys.includes(key));
 }
 
 /* LANGUAGE */
@@ -279,7 +281,7 @@ async function loadProducts() {
 
     productsList = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(product => product.active !== false);
+      .filter(product => product.active !== false && product.isActive !== false);
 
     syncCartWithProducts();
     renderProducts();
