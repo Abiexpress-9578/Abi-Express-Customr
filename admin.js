@@ -398,27 +398,55 @@ async function loadProducts() {
 }
 
 function renderProducts() {
-  const container=$("adminProducts");if(!container)return;
-  const categories=cachedCategories.filter(c=>c.active!==false);
-  const groups=categories.map(c=>({id:c.id,name:c.name,image:c.image||"",icon:c.icon||"📦",items:cachedProducts.filter(p=>p.categoryId===c.id||(!p.categoryId&&p.category===c.name))}));
-  const other=cachedProducts.filter(p=>!groups.some(g=>g.items.some(x=>x.id===p.id)));
-  if(other.length)groups.push({id:"other",name:"Other / പഴയ Products",icon:"📦",items:other});
-  if(!groups.length){container.innerHTML="<p>Categories ഒന്നും ചേർത്തിട്ടില്ല.</p>";return;}
-  container.innerHTML=groups.map(g=>`<section class="admin-category-group">
-    <button type="button" class="admin-category-heading" data-cat-toggle="${escapeHTML(g.id)}">
-      <span>${g.image?`<img src="${escapeHTML(g.image)}" alt="" class="admin-category-thumb">`:g.icon} ${escapeHTML(g.name)}</span>
-      <span>${g.items.length} Products　⌄</span>
-    </button>
-    <div class="admin-category-products" data-cat-panel="${escapeHTML(g.id)}" hidden>
-      ${g.items.length?g.items.map(p=>`<article class="item-card admin-product-card">
-        ${p.image?`<img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" class="admin-product-thumb">`:""}
-        <h3>${escapeHTML(p.name)}</h3><p>₹${Number(p.price||0).toFixed(2)} / ${escapeHTML(p.unit||"")}</p>
-        <p>Admin Stock: ${escapeHTML(p.stock??0)} | <strong>${p.active===false?"Out of Stock":"In Stock"}</strong></p>
-        <button data-edit-product="${escapeHTML(p.id)}">Edit</button>
-        <button class="secondary" data-toggle-product="${escapeHTML(p.id)}">${p.active===false?"Set In Stock":"Set Out of Stock"}</button>
-        <button class="danger" data-delete-product="${escapeHTML(p.id)}">Delete</button>
-      </article>`).join(""):"<p class='muted'>ഈ കാറ്റഗറിയിൽ ഇതുവരെ Products ചേർത്തിട്ടില്ല.</p>"}
-    </div></section>`).join("");
+  const container = $("adminProducts");
+  if (!container) return;
+
+  const categories = cachedCategories.filter(category => category.active !== false);
+  const categoryGroups = categories.map(category => ({
+    id: category.id,
+    name: category.name,
+    image: category.image || "",
+    icon: category.icon || "📦",
+    items: cachedProducts.filter(product =>
+      product.categoryId === category.id ||
+      (!product.categoryId && product.category === category.name)
+    )
+  }));
+
+  const matchedIds = new Set(categoryGroups.flatMap(group => group.items.map(item => item.id)));
+  const other = cachedProducts.filter(product => !matchedIds.has(product.id));
+  const groups = [
+    { id: "all-products", name: "All Products", icon: "🛍️", items: cachedProducts },
+    ...categoryGroups
+  ];
+  if (other.length) groups.push({
+    id: "other-products", name: "Other / പഴയ Products", icon: "📦", items: other
+  });
+
+  if (!cachedProducts.length && !categories.length) {
+    container.innerHTML = "<p>ഇതുവരെ Products അല്ലെങ്കിൽ Categories ചേർത്തിട്ടില്ല.</p>";
+    return;
+  }
+
+  container.innerHTML = groups.map((group, index) => `
+    <section class="admin-category-group ${index === 0 ? "admin-all-products-group" : ""}">
+      <button type="button" class="admin-category-heading" data-cat-toggle="${escapeHTML(group.id)}" aria-expanded="false">
+        <span>${group.image ? `<img src="${escapeHTML(group.image)}" alt="" class="admin-category-thumb">` : group.icon} ${escapeHTML(group.name)}</span>
+        <span>${group.items.length} Products　⌄</span>
+      </button>
+      <div class="admin-category-products" data-cat-panel="${escapeHTML(group.id)}" hidden>
+        ${group.items.length ? group.items.map(product => `<article class="item-card admin-product-card">
+          ${product.image ? `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" class="admin-product-thumb">` : ""}
+          <h3>${escapeHTML(product.name)}</h3>
+          <p>₹${Number(product.price || 0).toFixed(2)} / ${escapeHTML(product.unit || "")}</p>
+          <p>Admin Stock: ${escapeHTML(product.stock ?? 0)} | <strong>${product.active === false ? "Out of Stock" : "In Stock"}</strong></p>
+          <button data-edit-product="${escapeHTML(product.id)}">Edit</button>
+          <button class="secondary" data-toggle-product="${escapeHTML(product.id)}">${product.active === false ? "Set In Stock" : "Set Out of Stock"}</button>
+          <button class="danger" data-delete-product="${escapeHTML(product.id)}">Delete</button>
+        </article>`).join("") : "<p class='muted'>ഈ കാറ്റഗറിയിൽ ഇതുവരെ Products ചേർത്തിട്ടില്ല.</p>"}
+      </div>
+    </section>
+  `).join("");
 }
 
 function updateCategoryOptions() {
@@ -880,6 +908,7 @@ function renderOrders() {
   ensureOrderTabs();
 
   const counts = {
+    live: cachedOrders.filter(o => orderCategory(o.status) === "live").length,
     pending: cachedOrders.filter(o => orderCategory(o.status) === "pending").length,
     completed: cachedOrders.filter(o => orderCategory(o.status) === "completed").length,
     cancelled: cachedOrders.filter(o => orderCategory(o.status) === "cancelled").length,
@@ -943,7 +972,7 @@ function renderOrders() {
         ` : ""}
 
         <p><strong>Address:</strong> ${escapeHTML(order.address || order.deliveryAddress || "-")}</p>
-        ${(() => {
+        ${orderCategory(status) === "pending" ? (() => {
           const lat = order.latitude ?? order.lat ?? order.location?.latitude ?? order.location?.lat ?? order.customerLocation?.latitude ?? order.customerLocation?.lat;
           const lng = order.longitude ?? order.lng ?? order.location?.longitude ?? order.location?.lng ?? order.customerLocation?.longitude ?? order.customerLocation?.lng;
           const target = lat != null && lng != null
@@ -952,7 +981,7 @@ function renderOrders() {
           return target.trim()
             ? '<div class="admin-order-map"><strong>📍 Customer Location</strong><iframe title="Customer delivery location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + encodeURIComponent(target) + '&output=embed"></iframe><a class="admin-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(target) + '">Open in Google Maps ↗</a></div>'
             : '<p class="muted">📍 Customer location ലഭ്യമല്ല.</p>';
-        })()}
+        })() : ""}
         <p><strong>PIN Code:</strong> ${escapeHTML(order.pincode || order.pinCode || "-")}</p>
         <p><strong>Payment:</strong> ${escapeHTML(order.paymentMethod || order.payment || "-")}</p>
         <p><strong>Total:</strong> ${money(order.total)}</p>
@@ -1636,7 +1665,12 @@ function bindEvents() {
     const toggle = event.target.closest("[data-toggle-product]");
     const remove = event.target.closest("[data-delete-product]");
 
-    if (edit) { document.querySelectorAll(".admin-page").forEach(p=>p.classList.toggle("active",p.id==="adminPage-products")); document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="products")); editProduct(edit.dataset.editProduct); }
+    if (edit) {
+      document.querySelectorAll(".admin-page").forEach(page => page.classList.toggle("active", page.id === "adminPage-addproduct"));
+      document.querySelectorAll(".admin-bottom [data-page]").forEach(button => button.classList.toggle("active", button.dataset.page === "addproduct"));
+      editProduct(edit.dataset.editProduct);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
     if (toggle) toggleProduct(toggle.dataset.toggleProduct);
     if (remove) deleteProduct(remove.dataset.deleteProduct);
   });
