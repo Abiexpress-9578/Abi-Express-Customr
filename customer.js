@@ -275,20 +275,29 @@ function attachAddButtons(area) {
 
 async function loadProducts() {
   if ($("products")) $("products").textContent = t("Loading products...");
+  const status = $("catalogStatus");
+  if (status) status.textContent = "Firebase-ൽ നിന്ന് ഉൽപ്പന്നങ്ങൾ പരിശോധിക്കുന്നു...";
 
   try {
     const snap = await getDocs(collection(db, "products"));
-
-    productsList = snap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
+    const allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    productsList = allProducts
       .filter(product => product.active !== false && product.isActive !== false);
+
+    if (status) {
+      status.textContent = allProducts.length
+        ? "കാറ്റലോഗ് ബന്ധം ശരിയാണ്: " + productsList.length + " സജീവ ഉൽപ്പന്നങ്ങൾ ലഭിച്ചു."
+        : "Firebase ബന്ധം ലഭിച്ചു; പക്ഷേ products ശേഖരത്തിൽ ഒരു രേഖയും ലഭിച്ചില്ല.";
+    }
 
     syncCartWithProducts();
     renderProducts();
     if (!categoriesList.length) renderCategories();
   } catch (error) {
     console.error("Products:", error);
-    const notice = "ഉൽപ്പന്നങ്ങൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + (error?.message || "ദയവായി വീണ്ടും ശ്രമിക്കുക.");
+    const detail = error?.code ? error.code + " — " : "";
+    const notice = "ഉൽപ്പന്നങ്ങൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + detail + (error?.message || "ദയവായി വീണ്ടും ശ്രമിക്കുക.");
+    if (status) status.textContent = notice;
     ["products", "homeProducts", "categoryProducts"].forEach(id => {
       const area = $(id);
       if (area) area.innerHTML = '<p class="empty-state">' + safe(notice) + '</p>';
