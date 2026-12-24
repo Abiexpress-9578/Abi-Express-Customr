@@ -52,6 +52,7 @@
 <section id="homePage" class="page">
   <button id="homeAddressButton" class="row" onclick="abiOpenPage('checkoutPage')"><span>📍 <b id="homeAddressTitle">Add Home</b><br><small id="homeAddressText">Add your delivery address</small></span><span>›</span></button>
   <button class="row fake" onclick="abiOpenPage('searchPage')">🔍 Search products...</button>
+  <p id="catalogStatus" class="muted" role="status" style="margin:8px 2px;font-size:12px">കാറ്റലോഗ് പരിശോധിക്കുന്നു...</p>
   <section class="hero-banner" aria-label="ABI Express fresh delivery">
     <div class="hero-copy">
       <span class="hero-kicker">ABI EXPRESS • FRESH DELIVERY</span>
@@ -175,7 +176,7 @@ $id("appLanguage").value = localStorage.getItem("abiLanguage") || "en";
 render();
 setTimeout(() => $id("splash").hidden = true, 2500);
 </script>
-<script type="module" src="customer.js?v=20"></script>
+<script type="module" src="customer.js?v=21"></script>
 <script type="module">
 import { auth, onAuthStateChanged } from "./common.js";
 onAuthStateChanged(auth, user => {
