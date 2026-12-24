@@ -1422,7 +1422,10 @@ function updateStoreStatusUI(online) {
     label.textContent = online ? "നിങ്ങളുടെ സ്റ്റോർ ഇപ്പോൾ ഓൺലൈനിലാണ്" : "നിങ്ങളുടെ സ്റ്റോർ ഇപ്പോൾ ഓഫ്‌ലൈനിലാണ്";
     label.className = online ? "online" : "offline";
   }
-  if (badge) badge.textContent = online ? "ONLINE" : "OFFLINE";
+  if (badge) {
+    badge.textContent = online ? "ONLINE" : "OFFLINE";
+    badge.className = online ? "online" : "offline";
+  }
 }
 
 async function toggleStoreStatus() {
