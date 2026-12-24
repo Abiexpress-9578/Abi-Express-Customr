@@ -499,9 +499,10 @@ function categoryName(category) {
 }
 
 function categoryKey(value) {
-  return normalizeSearch(typeof value === "object" && value
+  const raw = normalizeSearch(typeof value === "object" && value
     ? value.name || value.label || value.id || ""
-    : value).replace(/[^\\p{L}\\p{N}]+/gu, "");
+    : value);
+  return raw.replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 function getCustomerCategories() {
