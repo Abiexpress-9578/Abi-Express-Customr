@@ -53,10 +53,11 @@ service cloud.firestore {
         (partnerApproved() &&
          resource.data.partnerUid == request.auth.uid &&
          request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['status', 'updatedAt']) &&
+           .hasOnly(['status', 'updatedAt', 'partnerLatitude', 'partnerLongitude', 'partnerLocationUpdatedAt']) &&
          request.resource.data.status in [
            'confirmed',
            'preparing',
+           'picked_up',
            'out_for_delivery',
            'delivered'
          ]);
