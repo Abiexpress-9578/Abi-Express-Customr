@@ -176,7 +176,23 @@ $id("appLanguage").value = localStorage.getItem("abiLanguage") || "en";
 render();
 setTimeout(() => $id("splash").hidden = true, 2500);
 </script>
-<script type="module" src="customer.js?v=21"></script>
+<script>
+(function(){
+  const status = document.getElementById("catalogStatus");
+  if (status) status.textContent = "Customer App കോഡ് ആരംഭിക്കുന്നു...";
+  function showError(message){
+    const area = document.getElementById("catalogStatus");
+    if (area) area.textContent = "Customer App കോഡ് പിശക്: " + String(message || "അറിയാത്ത പിശക്");
+  }
+  window.addEventListener("error", function(event){
+    showError(event.message || event.filename || "JavaScript ലോഡ് ചെയ്യാനായില്ല");
+  }, true);
+  window.addEventListener("unhandledrejection", function(event){
+    showError(event.reason && (event.reason.message || event.reason) || "Module import പരാജയപ്പെട്ടു");
+  });
+})();
+</script>
+<script type="module" src="customer.js?v=22"></script>
 <script type="module">
 import { auth, onAuthStateChanged } from "./common.js";
 onAuthStateChanged(auth, user => {
