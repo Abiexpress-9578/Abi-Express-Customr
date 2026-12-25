@@ -73,6 +73,12 @@ service cloud.firestore {
       allow read, create, update, delete: if isOwner();
     }
 
+    match /customers/{customerUid} {
+      allow read, create, update: if signedIn() &&
+        request.auth.uid == customerUid;
+      allow delete: if false;
+    }
+
     match /partners/{email} {
       allow read: if isOwner() ||
         (signedIn() &&
