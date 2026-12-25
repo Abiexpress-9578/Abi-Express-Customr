@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#075b2b">
 <title>ABI Express Fresh Delivery</title>
-<link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="app.css?v=14">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="" onerror="this.hidden=true"></div>
@@ -100,15 +100,40 @@
 
 <section id="checkoutPage" class="page">
   <div class="bar"><button onclick="history.back()">←</button><h1>Address & Checkout</h1></div>
-  <input id="customerName" placeholder="Full name" autocomplete="name">
-  <input id="phone" type="tel" placeholder="Mobile number">
-  <textarea id="address" rows="3" placeholder="Delivery address"></textarea>
-  <input id="pincode" inputmode="numeric" maxlength="6" placeholder="PIN code">
-  <button id="saveProfileButton">Save Address</button>
-  <p id="profileMsg" class="muted"></p>
+
+  <section class="checkout-profile-card">
+    <h2>My Profile & Saved Home Address</h2>
+    <input id="customerName" placeholder="Your name" autocomplete="name">
+    <input id="phone" type="tel" placeholder="Mobile number" autocomplete="tel">
+    <textarea id="address" rows="2" placeholder="Your home delivery address"></textarea>
+    <input id="pincode" inputmode="numeric" maxlength="6" placeholder="PIN code">
+    <button id="saveProfileButton" class="wide">Save Profile & Home Address</button>
+    <p id="profileMsg" class="muted"></p>
+  </section>
+
+  <section class="checkout-address-card">
+    <h2>Delivery Address</h2>
+    <p class="muted">ഓർഡർ എത്തിക്കേണ്ട വിലാസം തിരഞ്ഞെടുക്കുക.</p>
+    <div id="savedAddressList" class="saved-address-list"></div>
+    <button id="addNewAddressButton" type="button" class="add-address-button">＋ Add New Address</button>
+    <div id="newAddressSection" class="new-address-form" hidden>
+      <h3>New Delivery Address</h3>
+      <input id="newRecipientName" placeholder="ഈ വിലാസത്തിലുള്ള വ്യക്തിയുടെ പേര്" autocomplete="name">
+      <input id="newPhone" type="tel" placeholder="ഫോൺ നമ്പർ" autocomplete="tel">
+      <textarea id="newAddress" rows="3" placeholder="പുതിയ ഡെലിവറി വിലാസം"></textarea>
+      <input id="newPincode" inputmode="numeric" maxlength="6" placeholder="PIN code">
+      <button id="getNewAddressLocation" type="button" class="location-button">📍 Add Location</button>
+      <p id="newAddressLocationMsg" class="muted"></p>
+      <button id="saveNewAddressButton" type="button" class="wide">Save This Address</button>
+    </div>
+  </section>
+
   <p id="storeAvailabilityMessage" class="store-offline-note" aria-live="polite">സ്റ്റോർ ലഭ്യത പരിശോധിക്കുന്നു...</p>
-  <select id="payment"><option value="COD">Cash on Delivery</option></select>
-  <button id="placeOrder" class="wide">Place My Order</button>
+  <section class="checkout-payment-card">
+    <h2>Payment Method</h2>
+    <select id="payment"><option value="COD">Cash on Delivery</option></select>
+  </section>
+  <button id="placeOrder" class="wide">Confirm Order</button>
   <p id="orderMsg" class="muted"></p>
 </section>
 
@@ -190,7 +215,7 @@ setTimeout(() => $id("splash").hidden = true, 2500);
   });
 })();
 </script>
-<script type="module" src="customer.js?v=25"></script>
+<script type="module" src="customer.js?v=26"></script>
 <script type="module">
 import { auth, onAuthStateChanged } from "./common.js";
 onAuthStateChanged(auth, user => {
