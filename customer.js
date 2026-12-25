@@ -1278,8 +1278,6 @@ $("placeOrder")?.addEventListener("click", async () => {
 
     const orderRef = await addDoc(collection(db, "orders"), order);
 
-    await persistCustomerProfile();
-
     cart = [];
     renderCart();
 
