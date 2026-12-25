@@ -240,28 +240,36 @@ window.setLanguage = setLanguage;
 function productCard(product) {
   const stock = Number(product.stock || 0);
   const image = product.image || product.imageUrl || "";
-
+  const inCart = cart.find(item => item.id === product.id);
+  const quantity = Number(inCart?.quantity || 0);
+  const control = quantity > 0
+    ? `<div class="quantity-control" aria-label="Quantity controls">
+         <button type="button" data-card-minus="${safe(product.id)}" aria-label="Decrease quantity">−</button>
+         <strong>${quantity}</strong>
+         <button type="button" data-card-plus="${safe(product.id)}" aria-label="Increase quantity" ${quantity >= stock ? "disabled" : ""}>+</button>
+       </div>`
+    : `<button type="button" class="add-button" data-add="${safe(product.id)}" ${stock <= 0 ? "disabled" : ""} aria-label="Add to cart">+</button>`;
   return `
     <article class="product">
       <div class="product-photo">
-        ${image
-          ? `<img src="${safe(image)}" alt="${safe(productName(product))}" loading="lazy">`
-          : "🛒"}
+        ${image ? `<img src="${safe(image)}" alt="${safe(productName(product))}" loading="lazy">` : "🛒"}
       </div>
       <h3>${safe(productName(product))}</h3>
       <p>${money(product.price)} / ${safe(product.unit || "item")}</p>
       <p>${safe(t(stock > 0 ? "In Stock" : "Out of Stock"))}</p>
-      <button type="button" data-add="${safe(product.id)}"
-        ${stock <= 0 ? "disabled" : ""}>
-        ${safe(t("Add to Cart"))}
-      </button>
+      ${control}
     </article>
   `;
 }
-
 function attachAddButtons(area) {
   area.querySelectorAll("[data-add]").forEach(button => {
     button.addEventListener("click", () => addToCart(button.dataset.add));
+  });
+  area.querySelectorAll("[data-card-minus]").forEach(button => {
+    button.addEventListener("click", () => changeQuantity(button.dataset.cardMinus, -1));
+  });
+  area.querySelectorAll("[data-card-plus]").forEach(button => {
+    button.addEventListener("click", () => addToCart(button.dataset.cardPlus));
   });
 }
 
@@ -587,19 +595,12 @@ function selectCategory(id) {
 
 function renderCategories() {
   const visibleCategories = getCustomerCategories();
-  const allTile = `
-    <button type="button" class="category-tile category-all ${selectedCategory === "all" ? "active" : ""}"
-      data-category="all">
-      <span class="category-visual"><span class="category-emoji">🛍️</span></span>
-      <span class="category-label">${safe(t("All"))}</span>
-    </button>
-  `;
   const cards = visibleCategories.map(categoryCard).join("");
 
   ["categories", "homeCategories"].forEach(id => {
     const area = $(id);
     if (!area) return;
-    area.innerHTML = id === "categories" ? allTile + cards : cards;
+    area.innerHTML = cards;
     area.querySelectorAll("[data-category]").forEach(button => {
       button.addEventListener("click", () => selectCategory(button.dataset.category));
     });
