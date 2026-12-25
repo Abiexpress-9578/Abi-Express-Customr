@@ -39,7 +39,7 @@ const ORDER_GROUPS = [
   {
     id: "pending",
     title: "📦 Pending Orders",
-    statuses: ["placed", "confirmed", "preparing", "out_for_delivery"],
+    statuses: ["placed", "confirmed", "preparing", "picked_up", "out_for_delivery"],
     color: "#e8f1ff",
     textColor: "#174b91"
   },
@@ -213,7 +213,11 @@ function createOrderCard(orderDoc, order) {
   }
 
   if (currentStatus === "preparing") {
-    addStatusButton(card, orderDoc.id, "preparing", "out_for_delivery", "Start Delivery");
+    addStatusButton(card, orderDoc.id, "preparing", "picked_up", "📦 Picked Up");
+  }
+
+  if (currentStatus === "picked_up") {
+    addStatusButton(card, orderDoc.id, "picked_up", "out_for_delivery", "🏍️ Start Route");
   }
 
   if (currentStatus === "out_for_delivery") {
