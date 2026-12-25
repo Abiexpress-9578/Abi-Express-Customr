@@ -408,6 +408,7 @@ function addToCart(id) {
   }
 
   renderCart();
+  renderProducts();
 }
 
 /* CART */
@@ -451,6 +452,7 @@ function renderCart() {
         button.addEventListener("click", () => {
           cart = cart.filter(item => item.id !== button.dataset.remove);
           renderCart();
+          renderProducts();
         });
       });
     }
@@ -480,6 +482,7 @@ function changeQuantity(id, amount) {
   }
 
   renderCart();
+  renderProducts();
 }
 
 /* CATEGORIES */
