@@ -568,3 +568,11 @@ body{background:#f1f6f2}
 .abi-support-phone small{display:inline-block;margin-left:5px;padding:4px 8px;border-radius:20px;background:#0b7138;color:#fff;font-size:9px}
 .abi-support-email{color:#53675a}
 @media(max-width:360px){.abi-customer-support{padding:12px;gap:10px}.abi-support-email{font-size:10px!important}}
+
+
+/* ABI Express compact offer banner photo: fixed card size with center crop */
+.offer-card.has-image{position:relative;display:flex;align-items:flex-end;min-height:116px;height:126px;padding:0;overflow:hidden;isolation:isolate;background:#164b2b;border:0}
+.offer-card-image{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+.offer-card-copy{width:100%;padding:28px 14px 12px;background:linear-gradient(180deg,transparent 0%,#001d0dcc 100%);color:#fff}
+.offer-card.has-image h3,.offer-card.has-image p{color:#fff;margin:0 0 4px;text-shadow:0 1px 3px #0008}
+.offer-card.has-image p{font-weight:850}
