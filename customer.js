@@ -640,15 +640,18 @@ function renderOffers() {
   if (!area) return;
 
   area.innerHTML = offersList.map(offer => `
-    <div class="offer-card">
-      <h3>${safe(offer.name || t("Special Offers"))}</h3>
-      <p>
-        ${offer.type === "percentage"
-          ? safe(offer.value) + "% OFF"
-          : offer.type === "free_delivery"
-            ? safe(t("Free Delivery"))
-            : money(offer.value) + " OFF"}
-      </p>
+    <div class="offer-card${offer.image ? " has-image" : ""}">
+      ${offer.image ? `<img class="offer-card-image" src="${safe(offer.image)}" alt="${safe(offer.name || "Offer")}" loading="lazy">` : ""}
+      <div class="offer-card-copy">
+        <h3>${safe(offer.name || t("Special Offers"))}</h3>
+        <p>
+          ${offer.type === "percentage"
+            ? safe(offer.value) + "% OFF"
+            : offer.type === "free_delivery"
+              ? safe(t("Free Delivery"))
+              : money(offer.value) + " OFF"}
+        </p>
+      </div>
     </div>
   `).join("");
 }
