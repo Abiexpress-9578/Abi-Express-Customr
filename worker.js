@@ -288,21 +288,14 @@ async function createDeliveryCode(request, env) {
     }, 403);
   }
 
-  if (field(order, "status") !== "out_for_delivery") {
+  if (!["confirmed", "preparing", "picked_up", "out_for_delivery"].includes(field(order, "status"))) {
     return json({
       success: false,
-      error: "Your delivery code will appear when the order is out for delivery."
+      error: "Your Order OTP appears after the store accepts the order."
     }, 409);
   }
 
-  const partnerUid = field(order, "partnerUid");
-
-  if (!partnerUid) {
-    return json({
-      success: false,
-      error: "No delivery partner is assigned to this order."
-    }, 409);
-  }
+  const partnerUid = field(order, "partnerUid") || null;
 
   await ensureTable(env);
 
@@ -326,7 +319,7 @@ async function createDeliveryCode(request, env) {
     }, 423);
   }
 
-  if (existing && existing.expires_at > now) {
+  if (existing) {
     const code = await decryptCode(
       env.OTP_HMAC_SECRET,
       existing.encrypted_code
@@ -335,7 +328,7 @@ async function createDeliveryCode(request, env) {
     return json({
       success: true,
       code,
-      expiresAt: existing.expires_at,
+      expiresAt: null,
       reused: true
     });
   }
@@ -365,9 +358,7 @@ async function createDeliveryCode(request, env) {
       code_hash = excluded.code_hash,
       encrypted_code = excluded.encrypted_code,
       created_at = excluded.created_at,
-      expires_at = excluded.expires_at,
-      attempts = 0,
-      used = 0
+      partner_uid = COALESCE(delivery_otps.partner_uid, excluded.partner_uid)
   `).bind(
     orderId,
     user.uid,
@@ -375,13 +366,13 @@ async function createDeliveryCode(request, env) {
     codeHash,
     encryptedCode,
     now,
-    now + 1800
+    4102444800
   ).run();
 
   return json({
     success: true,
     code,
-    expiresAt: now + 1800,
+    expiresAt: null,
     reused: false
   });
 }
@@ -441,11 +432,14 @@ async function verifyDeliveryCode(request, env) {
     }, 404);
   }
 
-  if (record.partner_uid !== user.uid) {
+  if (record.partner_uid && record.partner_uid !== user.uid) {
     return json({
       success: false,
       error: "This code belongs to a different delivery assignment."
     }, 403);
+  }
+  if (!record.partner_uid) {
+    await env.DB.prepare("UPDATE delivery_otps SET partner_uid = ? WHERE order_id = ? AND partner_uid IS NULL").bind(user.uid, orderId).run();
   }
 
   if (record.used === 1) {
@@ -453,13 +447,6 @@ async function verifyDeliveryCode(request, env) {
       success: false,
       error: "This code has already been used."
     }, 409);
-  }
-
-  if (record.expires_at <= now) {
-    return json({
-      success: false,
-      error: "Delivery code expired. Ask the customer to refresh My Orders."
-    }, 410);
   }
 
   if (record.attempts >= 5) {
@@ -507,12 +494,14 @@ async function verifyDeliveryCode(request, env) {
     await firestoreRequest(
       env,
       "orders/" + encodeURIComponent(orderId) +
-      "?updateMask.fieldPaths=status&updateMask.fieldPaths=updatedAt",
+      "?updateMask.fieldPaths=status&updateMask.fieldPaths=deliveredAt&updateMask.fieldPaths=completedAt&updateMask.fieldPaths=updatedAt",
       {
         method: "PATCH",
         body: JSON.stringify({
           fields: {
             status: { stringValue: "delivered" },
+            deliveredAt: { timestampValue: updateTime },
+            completedAt: { timestampValue: updateTime },
             updatedAt: { timestampValue: updateTime }
           }
         })
