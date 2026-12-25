@@ -428,6 +428,42 @@ function renderSelectedCategory() {
   });
 }
 
+let liveLocationWatch = null;
+let liveLocationOrder = null;
+let liveLocationLastWrite = 0;
+
+function syncLiveLocation() {
+  const active = cachedOrders.find(({order}) =>
+    order.partnerUid === currentPartner?.uid &&
+    ["picked_up","out_for_delivery"].includes(order.status)
+  );
+  if (!active) {
+    if (liveLocationWatch !== null && navigator.geolocation) navigator.geolocation.clearWatch(liveLocationWatch);
+    liveLocationWatch = null;
+    liveLocationOrder = null;
+    return;
+  }
+  if (!navigator.geolocation || liveLocationOrder === active.orderDoc.id) return;
+  if (liveLocationWatch !== null) navigator.geolocation.clearWatch(liveLocationWatch);
+  liveLocationOrder = active.orderDoc.id;
+  liveLocationWatch = navigator.geolocation.watchPosition(async position => {
+    if (Date.now() - liveLocationLastWrite < 12000) return;
+    liveLocationLastWrite = Date.now();
+    try {
+      await updateDoc(doc(db, "orders", active.orderDoc.id), {
+        partnerLatitude: position.coords.latitude,
+        partnerLongitude: position.coords.longitude,
+        partnerLocationUpdatedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    } catch (error) {
+      console.warn("Live location update failed:", error);
+    }
+  }, error => {
+    console.warn("Location permission or GPS error:", error.message);
+  }, {enableHighAccuracy:true, maximumAge:8000, timeout:15000});
+}
+
 async function loadAssignedOrders() {
   if (!currentPartner || !assignedOrders) return;
 
@@ -456,6 +492,7 @@ async function loadAssignedOrders() {
       return bTime - aTime;
     });
 
+    syncLiveLocation();
     if (selectedCategory) {
       renderSelectedCategory();
     } else {
