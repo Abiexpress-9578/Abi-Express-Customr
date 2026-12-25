@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#075b2b">
 <title>ABI Express Fresh Delivery</title>
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="app.css?v=12">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="" onerror="this.hidden=true"></div>
@@ -13,9 +13,6 @@
 <header class="top" id="homeTop">
   <button class="icon menu-toggle" type="button" aria-label="Open menu" onclick="document.getElementById('quickMenu').hidden=!document.getElementById('quickMenu').hidden">☰</button>
   <div class="brand">ABI <i>EXPRESS</i><small>FRESH DELIVERY</small><em>Freshness Anytime, Quality Every Time</em></div>
-  <select id="appLanguage" aria-label="Language" onchange="window.setLanguage&&setLanguage(this.value)">
-    <option value="en">EN</option><option value="ml">മലയാളം</option><option value="ta">தமிழ்</option>
-  </select>
   <button class="icon" onclick="abiOpenPage('ordersPage')" aria-label="Orders">🔔</button>
   <button class="icon" onclick="abiOpenPage('cartPage')" aria-label="Cart">🛒<span id="cartCount">0</span></button>
 </header>
@@ -51,7 +48,6 @@
 
 <section id="homePage" class="page">
   <button id="homeAddressButton" class="row" onclick="abiOpenPage('checkoutPage')"><span>📍 <b id="homeAddressTitle">Add Home</b><br><small id="homeAddressText">Add your delivery address</small></span><span>›</span></button>
-  <button class="row fake" onclick="abiOpenPage('searchPage')">🔍 Search products...</button>
   <p id="catalogStatus" class="muted" role="status" style="margin:8px 2px;font-size:12px">ABI CATALOG CHECK • BUILD 23 • പേജ് പുതുക്കുന്നു...</p>
   <section class="hero-banner" aria-label="ABI Express fresh delivery">
     <div class="hero-copy">
@@ -66,7 +62,7 @@
   <div id="homeCategories"></div>
   <div class="head"><h2>Best Offers For You</h2></div>
   <div id="offers"></div>
-  <div class="head"><h2>Popular Products</h2><button onclick="abiOpenPage('searchPage')">View All</button></div>
+  <div class="head"><h2>Best Selling</h2><button onclick="abiOpenPage('searchPage')">View All</button></div>
   <div id="homeProducts" class="products-grid"></div>
   <section class="service-strip" aria-label="Service highlights">
     <div><span>✓</span><b>Fresh Picks</b><small>Quality essentials</small></div>
@@ -77,6 +73,7 @@
 
 <section id="categoriesPage" class="page">
   <div class="bar"><button onclick="history.back()">←</button><h1>Categories</h1></div>
+  <button class="row category-search" onclick="abiOpenPage(\'searchPage\')">🔍 Search products • Type or use voice</button>
   <div id="categories"></div>
 </section>
 
@@ -86,9 +83,9 @@
 </section>
 
 <section id="searchPage" class="page">
-  <div class="bar"><button onclick="history.back()">←</button><h1>Search</h1></div>
+  <div class="bar"><button onclick="history.back()">←</button><h1>Search Products</h1></div>
   <input id="search" type="search" placeholder="Search products...">
-  <select id="voiceLanguage"><option value="ml-IN">മലയാളം</option><option value="ta-IN">தமிழ்</option><option value="en-IN">English</option></select>
+  <select id="voiceLanguage" aria-label="Voice search language"><option value="ml-IN">മലയാളം</option><option value="ta-IN">தமிழ்</option><option value="en-IN">English</option></select>
   <button id="searchButton">Search</button> <button id="voiceSearch">🎤</button>
   <p id="voiceMessage" class="muted"></p>
   <div id="products" class="products-grid"></div>
@@ -126,6 +123,7 @@
   <input id="profilePhotoInput" type="file" accept="image/*" hidden>
   <button class="row" onclick="abiOpenPage('checkoutPage')">📍 Profile & Address <span>›</span></button>
   <button class="row" onclick="abiOpenPage('ordersPage')">📦 My Orders <span>›</span></button>
+  <div class="account-setting"><strong>Language / ഭാഷ</strong><select id="appLanguage" aria-label="Language" onchange="window.setLanguage&&setLanguage(this.value)"><option value="en">English</option><option value="ml">മലയാളം</option><option value="ta">தமிழ்</option></select></div>
   <a class="row" href="tel:+919578041592">📞 Customer Care</a>
   <a class="row" href="https://wa.me/919578041592">💬 WhatsApp Support</a>
   <a class="row" href="terms.html">📄 Terms & Conditions</a>
@@ -138,11 +136,11 @@
 <button id="viewCart" hidden onclick="abiOpenPage('cartPage')">View Cart →</button>
 
 <nav class="nav">
-  <button data-page="homePage">🏠<small>Home</small></button>
-  <button data-page="categoriesPage">🔲<small>Categories</small></button>
-  <button data-page="searchPage">🔍<small>Search</small></button>
-  <button data-page="ordersPage">🛍️<small>Orders</small></button>
-  <button data-page="accountPage">👤<small>Account</small></button>
+  <button data-page="homePage">⌂<small>Home</small></button>
+  <button data-page="categoriesPage">▦<small>Categories</small></button>
+  <button data-page="cartPage">🛒<small>Cart</small></button>
+  <button data-page="ordersPage">▤<small>Orders</small></button>
+  <button data-page="accountPage">♙<small>Account</small></button>
 </nav>
 
 <script>
@@ -192,7 +190,7 @@ setTimeout(() => $id("splash").hidden = true, 2500);
   });
 })();
 </script>
-<script type="module" src="customer.js?v=24"></script>
+<script type="module" src="customer.js?v=25"></script>
 <script type="module">
 import { auth, onAuthStateChanged } from "./common.js";
 onAuthStateChanged(auth, user => {
