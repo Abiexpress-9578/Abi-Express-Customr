@@ -168,12 +168,6 @@ function productName(product) {
   return product.nameEn || product.name || product.nameMl || product.nameTa || "";
 }
 
-function categoryName(category) {
-  if (language() === "ml") return category.nameMl || category.name || "";
-  if (language() === "ta") return category.nameTa || category.name || "";
-  return category.nameEn || category.name || "";
-}
-
 function getTotal() {
   return cart.reduce((sum, item) =>
     sum + Number(item.price) * Number(item.quantity), 0);
