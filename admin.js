@@ -385,6 +385,22 @@ function setupImagePreview() {
     preview.innerHTML = `<img src="${url}" alt="Product preview"
       style="width:100%;max-height:190px;object-fit:contain">`;
   });
+  $("offerImageFile")?.addEventListener("change", (event) => {
+    const file = event.target.files?.[0];
+    const preview = $("offerImagePreview");
+    if (!preview) return;
+    if (!file) {
+      preview.textContent = "Offer photo preview";
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      message("offerMsg", "Image file മാത്രം തിരഞ്ഞെടുക്കുക.", true);
+      event.target.value = "";
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    preview.innerHTML = `<img src="${url}" alt="Offer preview">`;
+  });
 }
 
 /* PRODUCT MANAGEMENT */
@@ -743,6 +759,7 @@ function renderOffers() {
 
   container.innerHTML = cachedOffers.map((o) => `
     <div class="item-card">
+      ${o.image ? `<img src="${escapeHTML(o.image)}" alt="Offer photo" style="display:block;width:100%;max-width:320px;height:105px;object-fit:cover;border-radius:10px;margin-bottom:10px">` : ""}
       <h3>${escapeHTML(o.name)}</h3>
       <p>Type: ${escapeHTML(o.type || "-")}</p>
       <p>Value: ${escapeHTML(o.value ?? 0)}</p>
@@ -767,6 +784,7 @@ async function saveOffer() {
     const end = $("offerEnd")?.value || "";
     const maxQuantity = Number($("offerMaxQuantity")?.value || 0);
     const active = $("offerActive")?.checked === true;
+    const offerPhoto = $("offerImageFile")?.files?.[0];
 
     if (!name) throw new Error("Offer Name നൽകുക.");
     if (!Number.isFinite(value) || value < 0) {
@@ -779,8 +797,20 @@ async function saveOffer() {
       throw new Error("End Date, Start Date-ന് ശേഷമായിരിക്കണം.");
     }
 
+    let image = "";
+    if (offerPhoto) {
+      if (offerPhoto.size > 5 * 1024 * 1024) {
+        throw new Error("Offer Photo 5 MB-ൽ താഴെയായിരിക്കണം.");
+      }
+      message("offerMsg", "Offer Photo Upload ചെയ്യുന്നു...");
+      image = await uploadProductPhoto(offerPhoto, "offers");
+      // Cloudinary creates a compact, cropped banner image instead of serving
+      // the original full-size upload to every customer.
+      image = image.replace("/image/upload/", "/image/upload/c_fill,w_960,h_320,g_auto,q_auto,f_auto/");
+    }
+
     await addDoc(collection(db, "offers"), {
-      name, type, value, scope, target,
+      name, type, value, scope, target, image,
       startAt: start ? new Date(start) : null,
       endAt: end ? new Date(end) : null,
       maxQuantity: maxQuantity || null,
@@ -795,6 +825,8 @@ async function saveOffer() {
     });
 
     if ($("offerActive")) $("offerActive").checked = true;
+    if ($("offerImageFile")) $("offerImageFile").value = "";
+    if ($("offerImagePreview")) $("offerImagePreview").textContent = "Offer photo preview";
     message("offerMsg", "Offer Save ചെയ്തു.");
     await loadOffers();
 
