@@ -597,6 +597,9 @@ async function loadCategories() {
   cachedCategories = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
   renderCategories();
   updateCategoryOptions();
+  // Products may have loaded before categories during parallel dashboard loading.
+  // Re-render now so every product is grouped under its category.
+  renderProducts();
 }
 
 function renderCategories() {
