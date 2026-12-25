@@ -52,7 +52,7 @@
 <section id="homePage" class="page">
   <button id="homeAddressButton" class="row" onclick="abiOpenPage('checkoutPage')"><span>📍 <b id="homeAddressTitle">Add Home</b><br><small id="homeAddressText">Add your delivery address</small></span><span>›</span></button>
   <button class="row fake" onclick="abiOpenPage('searchPage')">🔍 Search products...</button>
-  <p id="catalogStatus" class="muted" role="status" style="margin:8px 2px;font-size:12px">കാറ്റലോഗ് പരിശോധിക്കുന്നു...</p>
+  <p id="catalogStatus" class="muted" role="status" style="margin:8px 2px;font-size:12px">ABI CATALOG CHECK • BUILD 23 • പേജ് പുതുക്കുന്നു...</p>
   <section class="hero-banner" aria-label="ABI Express fresh delivery">
     <div class="hero-copy">
       <span class="hero-kicker">ABI EXPRESS • FRESH DELIVERY</span>
@@ -179,10 +179,10 @@ setTimeout(() => $id("splash").hidden = true, 2500);
 <script>
 (function(){
   const status = document.getElementById("catalogStatus");
-  if (status) status.textContent = "Customer App കോഡ് ആരംഭിക്കുന്നു...";
+  if (status) status.textContent = "ABI BUILD 23: Customer App കോഡ് ആരംഭിക്കുന്നു...";
   function showError(message){
     const area = document.getElementById("catalogStatus");
-    if (area) area.textContent = "Customer App കോഡ് പിശക്: " + String(message || "അറിയാത്ത പിശക്");
+    if (area) area.textContent = "ABI BUILD 23 കോഡ് പിശക്: " + String(message || "അറിയാത്ത പിശക്");
   }
   window.addEventListener("error", function(event){
     showError(event.message || event.filename || "JavaScript ലോഡ് ചെയ്യാനായില്ല");
@@ -192,7 +192,7 @@ setTimeout(() => $id("splash").hidden = true, 2500);
   });
 })();
 </script>
-<script type="module" src="customer.js?v=22"></script>
+<script type="module" src="customer.js?v=23"></script>
 <script type="module">
 import { auth, onAuthStateChanged } from "./common.js";
 onAuthStateChanged(auth, user => {
