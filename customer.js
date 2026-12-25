@@ -1292,93 +1292,83 @@ $("placeOrder")?.addEventListener("click", async () => {
   }
 });
 
-/* MY ORDERS */
-
+/* MY ORDERS — approved Live Order and compact history */
+let activeOrderFilter = "pending";
+function orderDate(value) {
+  if (!value) return "—";
+  const date = value?.toDate ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString(language()==="ml"?"ml-IN":"en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function orderStage(status) {
+  const stages=[
+    {key:"confirmed",name:"Accepted",art:"🛍️"},
+    {key:"preparing",name:"Preparing",art:"👩‍🍳"},
+    {key:"picked_up",name:"Picked Up",art:"🛵"},
+    {key:"out_for_delivery",name:"On the Way",art:"🏍️"},
+    {key:"delivered",name:"Delivered",art:"🏡"}
+  ];
+  return {stages,index:status==="placed"?-1:stages.findIndex(x=>x.key===status)};
+}
+function renderLiveOrder(id,order,code) {
+  const {stages,index}=orderStage(order.status||"placed");
+  const hasGps=Number.isFinite(Number(order.partnerLatitude))&&Number.isFinite(Number(order.partnerLongitude));
+  const destination=Number.isFinite(Number(order.latitude))&&Number.isFinite(Number(order.longitude))
+    ? Number(order.latitude)+","+Number(order.longitude)
+    : [order.address||"",order.pincode||""].filter(Boolean).join(" ");
+  const route=hasGps&&destination
+    ?"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(order.partnerLatitude+","+order.partnerLongitude)+"&destination="+encodeURIComponent(destination)+"&travelmode=driving":"";
+  const timeline=stages.map((s,i)=>`<div class="abi-track-step ${i<=index?"done":""} ${i===index?"current":""}"><div class="abi-track-art">${s.art}</div><div class="abi-track-name">${s.name}</div><div class="abi-track-mark">${i<=index?"✓":"○"}</div></div>`).join("");
+  return `<section class="abi-live-order">
+    <div class="abi-live-head"><span class="abi-live-dot"></span><strong>LIVE ORDER</strong><small>In progress</small></div>
+    <div class="abi-order-otp"><span>ORDER OTP</span><strong>${code?safe(code):"••••"}</strong><small>Keep this code safe until delivery</small></div>
+    <div class="abi-live-order-id"><div><small>YOUR ORDER ID</small><strong>#${safe(id)}</strong></div><button type="button" data-view-order="${safe(id)}">View Order</button></div>
+    <div class="abi-track-line">${timeline}</div>
+    <p class="abi-live-message">${index>=0?stages[index].name:"Waiting for store acceptance"}</p>
+    ${route?'<a class="abi-track-driver" href="'+route+'" target="_blank" rel="noopener">📍 Track Driver Live</a>':(["picked_up","out_for_delivery"].includes(order.status)?'<p class="abi-map-note">ഡെലിവറി ബോയിയുടെ GPS ലൊക്കേഷൻ ലഭിക്കുന്നതുവരെ കാത്തിരിക്കുക.</p>':'<p class="abi-map-note">Pickup കഴിഞ്ഞാൽ മാത്രം Driver Tracking ലഭിക്കും.</p>')}
+  </section>`;
+}
+function renderOrderDetails(id,order) {
+  const items=(order.items||[]).map(item=>`<div class="abi-detail-item"><span>${safe(productName(item))} × ${Number(item.quantity||0)}</span><strong>${money(Number(item.price||0)*Number(item.quantity||0))}</strong></div>`).join("");
+  return `<div class="abi-order-details" data-order-details-panel="${safe(id)}"><div class="abi-detail-title"><strong>Full Order Details</strong><button type="button" data-close-order="${safe(id)}">✕</button></div>
+    <p><b>Order ID:</b> #${safe(id)}</p><p><b>Booked:</b> ${safe(orderDate(order.createdAt))}</p>
+    <div class="abi-detail-items">${items}</div><div class="abi-detail-total"><span>Total</span><strong>${money(order.total)}</strong></div>
+    <p><b>Payment:</b> ${safe(order.payment||"COD")}</p><p><b>Address:</b> ${safe(order.address||"—")}, ${safe(order.pincode||"")}</p>
+    ${order.deliveredAt||order.completedAt?'<p><b>Delivered:</b> '+safe(orderDate(order.deliveredAt||order.completedAt))+'</p>':""}</div>`;
+}
 async function loadMyOrders() {
-  const area = $("myOrders");
-
-  if (!area || !currentUser || ordersLoading) return;
-
-  ordersLoading = true;
-  area.textContent = t("Orders പരിശോധിക്കുന്നു...");
-
-  try {
-    const ordersQuery = query(
-      collection(db, "orders"),
-      where("customerUid", "==", currentUser.uid)
-    );
-
-    const snap = await getDocs(ordersQuery);
-
-    if (snap.empty) {
-      area.textContent = t("ഇതുവരെ Orders ഒന്നുമില്ല.");
-      return;
-    }
-
-    const orderCards = [];
-
-    for (const d of snap.docs) {
-      const order = d.data();
-      let deliveryCodeHtml = "";
-
-      if (order.status === "out_for_delivery") {
-        try {
-          const result = await createCustomerDeliveryCode(d.id);
-          const expiry = formatExpiry(result.expiresAt);
-
-          deliveryCodeHtml = `
-            <div class="delivery-code">
-              <strong>🔐 ${safe(t("Your Delivery Code"))}</strong>
-              <div class="delivery-code-number">${safe(result.code)}</div>
-              <p>ഈ 4 അക്ക Code Delivery Partner-നോട് പറയുക.</p>
-              <p>${safe(t("Expires:"))} ${safe(expiry)}</p>
-              <p>Code മറ്റാരുമായും പങ്കിടരുത്.</p>
-            </div>
-          `;
-        } catch (error) {
-          console.error("Delivery code:", error);
-          deliveryCodeHtml = `
-            <div class="order">
-              <strong>Delivery Code ഇപ്പോൾ ലഭ്യമല്ല.</strong>
-              <p>${safe(error.message)}</p>
-              <button type="button" data-refresh-orders>Refresh Orders</button>
-            </div>
-          `;
+  const area=$("myOrders");
+  if(!area||!currentUser||ordersLoading)return;
+  ordersLoading=true;
+  try{
+    const snap=await getDocs(query(collection(db,"orders"),where("customerUid","==",currentUser.uid)));
+    const docs=snap.docs.map(d=>({id:d.id,order:d.data()})).sort((a,b)=>(b.order.createdAt?.toMillis?.()||0)-(a.order.createdAt?.toMillis?.()||0));
+    const pending=docs.filter(x=>!["delivered","cancelled","returned"].includes(x.order.status||"placed"));
+    const completed=docs.filter(x=>x.order.status==="delivered");
+    const cancelled=docs.filter(x=>["cancelled","returned"].includes(x.order.status));
+    const list=activeOrderFilter==="completed"?completed:activeOrderFilter==="cancelled"?cancelled:pending;
+    let html=`<div class="abi-order-tabs"><button data-order-filter="pending" class="${activeOrderFilter==="pending"?"active":""}">Pending (${pending.length})</button><button data-order-filter="completed" class="${activeOrderFilter==="completed"?"active":""}">Completed (${completed.length})</button><button data-order-filter="cancelled" class="${activeOrderFilter==="cancelled"?"active":""}">Cancelled (${cancelled.length})</button></div>`;
+    if(!list.length)html+='<p class="abi-orders-empty">ഈ വിഭാഗത്തിൽ ഓർഡറുകളില്ല.</p>';
+    for(const {id,order} of list){
+      if(activeOrderFilter==="pending"){
+        let code="";
+        if(["confirmed","preparing","picked_up","out_for_delivery"].includes(order.status)){
+          try{const result=await createCustomerDeliveryCode(id);code=result.code||"";}catch(error){console.warn("Order OTP:",error.message);}
         }
+        html+=renderLiveOrder(id,order,code);
+      }else{
+        const done=order.deliveredAt||order.completedAt;
+        html+=`<article class="abi-compact-order"><div><strong>#${safe(id)}</strong><span class="abi-status-pill ${activeOrderFilter}">${activeOrderFilter==="completed"?"Completed":"Cancelled"}</span></div><p>Booked: ${safe(orderDate(order.createdAt))}</p><p>${activeOrderFilter==="completed"?"Delivered: "+safe(orderDate(done)):"Updated: "+safe(orderDate(order.cancelledAt||order.updatedAt))}</p><button type="button" data-view-order="${safe(id)}">View Order</button></article>`;
       }
-
-      const itemsHtml = (order.items || []).map(item =>
-        `${safe(productName(item))} × ${Number(item.quantity || 0)}`
-      ).join(", ");
-
-      orderCards.push(`
-        <article class="order">
-          <h3>Order: ${safe(d.id)}</h3>
-          <p>Status: <strong>${safe(order.status || "placed")}</strong></p>
-          <p>Payment: ${safe(order.payment || "COD")}</p>
-          <p>Total: ${money(order.total)}</p>
-          <p>Address: ${safe(order.address || "")}</p>
-          <p>Items: ${itemsHtml}</p>
-          ${deliveryCodeHtml}
-        </article>
-      `);
+      html+=renderOrderDetails(id,order);
     }
-
-    area.innerHTML = orderCards.join("") + `
-      <button type="button" data-refresh-orders>
-        ${safe(t("Refresh My Orders"))}
-      </button>
-    `;
-
-    area.querySelectorAll("[data-refresh-orders]").forEach(button => {
-      button.addEventListener("click", loadMyOrders);
-    });
-  } catch (error) {
-    console.error(error);
-    area.textContent = "Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: " + error.message;
-  } finally {
-    ordersLoading = false;
-  }
+    html+='<button type="button" class="abi-refresh-orders" data-refresh-orders>Refresh Orders</button>';
+    area.innerHTML=html;
+    area.querySelectorAll("[data-order-filter]").forEach(x=>x.addEventListener("click",()=>{activeOrderFilter=x.dataset.orderFilter;loadMyOrders();}));
+    area.querySelectorAll("[data-view-order]").forEach(x=>x.addEventListener("click",()=>{const p=area.querySelector('[data-order-details-panel="'+CSS.escape(x.dataset.viewOrder)+'"]');if(p)p.classList.toggle("open");}));
+    area.querySelectorAll("[data-close-order]").forEach(x=>x.addEventListener("click",()=>{const p=area.querySelector('[data-order-details-panel="'+CSS.escape(x.dataset.closeOrder)+'"]');if(p)p.classList.remove("open");}));
+    area.querySelectorAll("[data-refresh-orders]").forEach(x=>x.addEventListener("click",loadMyOrders));
+  }catch(error){console.error(error);area.textContent="Orders ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല: "+error.message;}
+  finally{ordersLoading=false;}
 }
 
 /* ORDER AUTO REFRESH */
