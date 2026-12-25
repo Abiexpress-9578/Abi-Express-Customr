@@ -401,29 +401,36 @@ function renderProducts() {
   const container = $("adminProducts");
   if (!container) return;
 
-  const categories = cachedCategories.filter(category => category.active !== false);
-  const categoryGroups = categories.map(category => ({
-    id: category.id,
-    name: category.name,
-    image: category.image || "",
-    icon: category.icon || "📦",
-    items: cachedProducts.filter(product =>
-      product.categoryId === category.id ||
-      (!product.categoryId && product.category === category.name)
-    )
-  }));
+  // Show All Products first, followed by every category created by the owner.
+  // Do not create an "Other Products" group; unmatched legacy products remain
+  // visible in All Products without being assigned to a false category.
+  const categoryGroups = cachedCategories.map(category => {
+    const categoryId = String(category.id || "");
+    const categoryName = String(category.name || "").trim().toLocaleLowerCase();
+    const items = cachedProducts.filter(product => {
+      const productCategoryId = String(product.categoryId || product.categoryRef || "");
+      const productCategoryName = String(
+        product.category || product.categoryName || product.categoryEn || ""
+      ).trim().toLocaleLowerCase();
+      return (categoryId && productCategoryId === categoryId) ||
+        (categoryName && productCategoryName === categoryName);
+    });
 
-  const matchedIds = new Set(categoryGroups.flatMap(group => group.items.map(item => item.id)));
-  const other = cachedProducts.filter(product => !matchedIds.has(product.id));
+    return {
+      id: category.id,
+      name: category.name || "Category",
+      image: category.image || "",
+      icon: category.icon || "📦",
+      items
+    };
+  });
+
   const groups = [
     { id: "all-products", name: "All Products", icon: "🛍️", items: cachedProducts },
     ...categoryGroups
   ];
-  if (other.length) groups.push({
-    id: "other-products", name: "Other / പഴയ Products", icon: "📦", items: other
-  });
 
-  if (!cachedProducts.length && !categories.length) {
+  if (!cachedProducts.length && !cachedCategories.length) {
     container.innerHTML = "<p>ഇതുവരെ Products അല്ലെങ്കിൽ Categories ചേർത്തിട്ടില്ല.</p>";
     return;
   }
