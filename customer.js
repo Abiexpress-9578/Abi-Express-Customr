@@ -14,7 +14,8 @@ import {
   doc,
   query,
   where,
-  serverTimestamp
+  serverTimestamp,
+  setDoc
 } from "./common.js";
 
 const $ = id => document.getElementById(id);
@@ -35,6 +36,9 @@ let recaptchaVerifier = null;
 let selectedCategory = "all";
 let activeSearchQuery = "";
 let ordersLoading = false;
+let savedAddresses = [];
+let selectedAddressId = "home";
+let newAddressCoordinates = null;
 
 const UPI_MERCHANT_VPA = "";
 const DELIVERY_WORKER_URL =
@@ -834,20 +838,22 @@ function formatExpiry(expiresAt) {
   });
 }
 
-/* ACCOUNT PROFILE */
+/* ACCOUNT PROFILE + CLOUD-SAVED DELIVERY ADDRESSES */
 
 function profileStorageKey() {
   return currentUser ? "abiCustomerProfile_" + currentUser.uid : "";
+}
+
+function addressKey(address) {
+  return String(address?.id || "");
 }
 
 function updateHomeAddress() {
   const title = $("homeAddressTitle");
   const detail = $("homeAddressText");
   if (!title || !detail) return;
-
   const address = $("address")?.value.trim() || "";
   const pincode = $("pincode")?.value.trim() || "";
-
   if (address) {
     title.textContent = "Delivery Address";
     detail.textContent = [address, pincode].filter(Boolean).join(" • ");
@@ -857,91 +863,244 @@ function updateHomeAddress() {
   }
 }
 
-function loadProfile() {
-  if (!currentUser) return;
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(profileStorageKey()) || "{}");
-
-    if ($("customerName") && saved.name) $("customerName").value = saved.name;
-    if ($("phone") && saved.phone) $("phone").value = saved.phone;
-    if ($("address") && saved.address) $("address").value = saved.address;
-    if ($("pincode") && saved.pincode) $("pincode").value = saved.pincode;
-
-    if ($("profilePhotoPreview") && saved.photo) {
-      $("profilePhotoPreview").src = saved.photo;
-    }
-  } catch (error) {
-    console.warn("Saved profile could not be read:", error);
-  }
-  updateHomeAddress();
-}
-
-function saveProfile() {
-  if (!currentUser) {
-    message("profileMsg", "ആദ്യം Login ചെയ്യുക.", true);
-    return;
-  }
-
-  const profile = {
+function profileDataFromFields() {
+  return {
     name: $("customerName")?.value.trim() || "",
-    phone: $("phone")?.value.trim() || currentUser.phoneNumber || "",
+    phone: $("phone")?.value.trim() || currentUser?.phoneNumber || "",
     address: $("address")?.value.trim() || "",
     pincode: $("pincode")?.value.trim() || "",
     photo: $("profilePhotoPreview")?.src || ""
   };
+}
+
+async function persistCustomerProfile(extra = {}) {
+  if (!currentUser) throw new Error("ആദ്യം Login ചെയ്യുക.");
+  const profile = profileDataFromFields();
+  const payload = {
+    ...profile,
+    addresses: savedAddresses,
+    selectedAddressId,
+    updatedAt: serverTimestamp(),
+    ...extra
+  };
+  await setDoc(doc(db, "customers", currentUser.uid), payload, { merge: true });
+  try { localStorage.setItem(profileStorageKey(), JSON.stringify(payload)); } catch (_) {}
+  updateHomeAddress();
+}
+
+function renderSavedAddresses() {
+  const list = $("savedAddressList");
+  if (!list) return;
+  list.replaceChildren();
+
+  if (!savedAddresses.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "ആദ്യം നിങ്ങളുടെ Profile & Home Address സേവ് ചെയ്യുക.";
+    list.appendChild(empty);
+    return;
+  }
+
+  savedAddresses.forEach(address => {
+    const label = document.createElement("label");
+    label.className = "saved-address-option";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "deliveryAddressChoice";
+    radio.value = addressKey(address);
+    radio.checked = addressKey(address) === selectedAddressId;
+    radio.addEventListener("change", () => {
+      selectedAddressId = addressKey(address);
+      const form = $("newAddressSection");
+      if (form) form.hidden = true;
+      renderSavedAddresses();
+      persistCustomerProfile().catch(error => console.error("Address selection save:", error));
+    });
+
+    const details = document.createElement("span");
+    details.className = "saved-address-details";
+    const heading = document.createElement("strong");
+    heading.textContent = (address.label || (addressKey(address) === "home" ? "Saved Address" : "Other Address")) +
+      (addressKey(address) === "home" ? " • Home" : "");
+    const recipient = document.createElement("span");
+    recipient.textContent = [address.recipientName || address.name, address.phone].filter(Boolean).join(" • ");
+    const addressText = document.createElement("span");
+    addressText.textContent = [address.address, address.pincode].filter(Boolean).join(", ");
+    details.append(heading, recipient, addressText);
+    label.append(radio, details);
+    list.appendChild(label);
+  });
+}
+
+async function loadProfile() {
+  if (!currentUser) return;
+  let saved = {};
+  try {
+    const snapshot = await getDoc(doc(db, "customers", currentUser.uid));
+    if (snapshot.exists()) {
+      saved = snapshot.data() || {};
+    } else {
+      saved = JSON.parse(localStorage.getItem(profileStorageKey()) || "{}");
+    }
+  } catch (error) {
+    console.warn("Cloud profile could not be read; using local copy:", error);
+    try { saved = JSON.parse(localStorage.getItem(profileStorageKey()) || "{}"); } catch (_) {}
+  }
+
+  if ($("customerName") && saved.name) $("customerName").value = saved.name;
+  if ($("phone")) $("phone").value = saved.phone || currentUser.phoneNumber || "";
+  if ($("address") && saved.address) $("address").value = saved.address;
+  if ($("pincode") && saved.pincode) $("pincode").value = saved.pincode;
+  if ($("profilePhotoPreview") && saved.photo) $("profilePhotoPreview").src = saved.photo;
+
+  savedAddresses = Array.isArray(saved.addresses) ? saved.addresses : [];
+  const hasHome = savedAddresses.some(item => item.id === "home");
+  if (!hasHome && saved.address) {
+    savedAddresses.unshift({
+      id: "home",
+      label: "Home",
+      recipientName: saved.name || "",
+      phone: saved.phone || currentUser.phoneNumber || "",
+      address: saved.address,
+      pincode: saved.pincode || "",
+      isDefault: true
+    });
+  }
+  selectedAddressId = saved.selectedAddressId || "home";
+  if (!savedAddresses.some(item => item.id === selectedAddressId)) {
+    selectedAddressId = savedAddresses[0]?.id || "home";
+  }
+  renderSavedAddresses();
+  updateHomeAddress();
+}
+
+async function saveProfile() {
+  if (!currentUser) {
+    message("profileMsg", "ആദ്യം Login ചെയ്യുക.", true);
+    return false;
+  }
+
+  const profile = profileDataFromFields();
+  if (!profile.name || !profile.phone || !profile.address || !profile.pincode) {
+    message("profileMsg", "പേര്, ഫോൺ നമ്പർ, വിലാസം, PIN Code എന്നിവ നൽകുക.", true);
+    return false;
+  }
+
+  const home = {
+    id: "home",
+    label: "Home",
+    recipientName: profile.name,
+    phone: profile.phone,
+    address: profile.address,
+    pincode: profile.pincode,
+    isDefault: true
+  };
+  savedAddresses = [home, ...savedAddresses.filter(item => item.id !== "home")];
+  selectedAddressId = selectedAddressId || "home";
 
   try {
-    localStorage.setItem(profileStorageKey(), JSON.stringify(profile));
-    updateHomeAddress();
-    message("profileMsg", "Profile saved.");
+    await persistCustomerProfile();
+    renderSavedAddresses();
+    message("profileMsg", "Profile & Home Address സേവ് ചെയ്തു.");
+    return true;
   } catch (error) {
     console.error(error);
-    message("profileMsg", "Profile save ചെയ്യാൻ കഴിഞ്ഞില്ല.", true);
+    message("profileMsg", "Profile സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല: " + error.message, true);
+    return false;
   }
 }
 
 $("saveProfileButton")?.addEventListener("click", saveProfile);
 
+$("addNewAddressButton")?.addEventListener("click", () => {
+  const section = $("newAddressSection");
+  if (section) section.hidden = !section.hidden;
+  if (section && !section.hidden) {
+    $("newRecipientName").value = $("customerName")?.value || "";
+    $("newPhone").value = $("phone")?.value || currentUser?.phoneNumber || "";
+    $("newAddress").value = "";
+    $("newPincode").value = "";
+    newAddressCoordinates = null;
+  }
+});
+
+$("getNewAddressLocation")?.addEventListener("click", async () => {
+  const note = $("newAddressLocationMsg");
+  if (!navigator.geolocation) {
+    if (note) note.textContent = "ഈ ഫോണിൽ Location ലഭ്യമല്ല.";
+    return;
+  }
+  if (note) note.textContent = "ലൊക്കേഷൻ കണ്ടെത്തുന്നു...";
+  navigator.geolocation.getCurrentPosition(position => {
+    newAddressCoordinates = {
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude
+    };
+    if (note) note.textContent = "ലൊക്കേഷൻ ചേർത്തു.";
+  }, error => {
+    console.warn("Address location:", error);
+    if (note) note.textContent = "ലൊക്കേഷൻ ലഭിച്ചില്ല. Location permission അനുവദിച്ച് വീണ്ടും ശ്രമിക്കുക.";
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+});
+
+$("saveNewAddressButton")?.addEventListener("click", async () => {
+  if (!currentUser) return message("orderMsg", "ആദ്യം Login ചെയ്യുക.", true);
+  const address = {
+    id: "address_" + Date.now(),
+    label: "Delivery Address",
+    recipientName: $("newRecipientName")?.value.trim() || "",
+    phone: $("newPhone")?.value.trim() || "",
+    address: $("newAddress")?.value.trim() || "",
+    pincode: $("newPincode")?.value.trim() || "",
+    ...(newAddressCoordinates || {})
+  };
+  if (!address.recipientName || !address.phone || !address.address || !address.pincode) {
+    message("orderMsg", "പേര്, ഫോൺ നമ്പർ, പുതിയ വിലാസം, PIN Code എന്നിവ നൽകുക.", true);
+    return;
+  }
+  savedAddresses = [...savedAddresses.filter(item => item.id !== address.id), address];
+  selectedAddressId = address.id;
+  try {
+    await persistCustomerProfile();
+    renderSavedAddresses();
+    $("newAddressSection").hidden = true;
+    message("orderMsg", "പുതിയ വിലാസം സേവ് ചെയ്തു. ഇനി ഈ വിലാസം തിരഞ്ഞെടുക്കാം.");
+  } catch (error) {
+    console.error(error);
+    message("orderMsg", "വിലാസം സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല: " + error.message, true);
+  }
+});
+
 $("profilePhotoInput")?.addEventListener("change", async event => {
   const file = event.target.files?.[0];
   if (!file) return;
-
   if (!file.type.startsWith("image/")) {
     message("profileMsg", "ഒരു Image തിരഞ്ഞെടുക്കുക.", true);
     return;
   }
-
   if (file.size > 5 * 1024 * 1024) {
     message("profileMsg", "Image 5 MB-ൽ താഴെയായിരിക്കണം.", true);
     return;
   }
-
   const preview = $("profilePhotoPreview");
   if (preview) preview.src = URL.createObjectURL(file);
-
   const button = $("saveProfileButton");
   if (button) button.disabled = true;
-
   try {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("upload_preset", CLOUDINARY_PRESET);
     formData.append("folder", "customer_profiles");
-
     const response = await fetch(
       `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`,
       { method: "POST", body: formData }
     );
-
     const result = await response.json();
-
     if (!response.ok || !result.secure_url) {
       throw new Error(result.error?.message || "Photo upload failed.");
     }
-
     if (preview) preview.src = result.secure_url;
-    saveProfile();
+    await persistCustomerProfile();
     message("profileMsg", "Profile photo updated.");
   } catch (error) {
     console.error(error);
@@ -950,26 +1109,6 @@ $("profilePhotoInput")?.addEventListener("change", async event => {
     if (button) button.disabled = false;
     event.target.value = "";
   }
-});
-
-/* CHECKOUT ADDRESS */
-
-function useSavedAddress() {
-  const address = $("address")?.value.trim() || "";
-  const pincode = $("pincode")?.value.trim() || "";
-
-  if ($("newAddress")) $("newAddress").value = address;
-  if ($("newPincode")) $("newPincode").value = pincode;
-}
-
-$("checkoutAddressOption")?.addEventListener("change", () => {
-  const useNew = $("checkoutAddressOption").value === "new";
-
-  if ($("newAddressSection")) {
-    $("newAddressSection").hidden = !useNew;
-  }
-
-  if (useNew) useSavedAddress();
 });
 
 /* AUTH STATE */
@@ -986,7 +1125,7 @@ onAuthStateChanged(auth, user => {
       $("phone").value = user.phoneNumber;
     }
 
-    loadProfile();
+    loadProfile().catch(error => console.error("Profile load failed:", error));
     loadMyOrders();
   } else {
     if ($("myOrders")) {
@@ -1073,23 +1212,19 @@ $("placeOrder")?.addEventListener("click", async () => {
     return;
   }
 
-  const customerName = $("customerName")?.value.trim() || "";
-  const phone = $("phone")?.value.trim() || currentUser.phoneNumber || "";
-
-  const useNewAddress = $("checkoutAddressOption")?.value === "new";
-
-  const address = useNewAddress
-    ? $("newAddress")?.value.trim() || ""
-    : $("address")?.value.trim() || "";
-
-  const pincode = useNewAddress
-    ? $("newPincode")?.value.trim() || ""
-    : $("pincode")?.value.trim() || "";
-
+  const chosenAddress = savedAddresses.find(item => item.id === selectedAddressId);
+  if (!chosenAddress) {
+    message("orderMsg", "ആദ്യം Profile & Home Address സേവ് ചെയ്യുക, അല്ലെങ്കിൽ Add New Address തിരഞ്ഞെടുക്കുക.", true);
+    return;
+  }
+  const customerName = chosenAddress.recipientName || chosenAddress.name || $("customerName")?.value.trim() || "";
+  const phone = chosenAddress.phone || $("phone")?.value.trim() || currentUser.phoneNumber || "";
+  const address = chosenAddress.address || "";
+  const pincode = chosenAddress.pincode || "";
   const payment = $("payment")?.value || "COD";
 
   if (!customerName || !phone || !address || !pincode) {
-    message("orderMsg", "പേര്, ഫോൺ, വിലാസം, PIN Code എന്നിവ നൽകുക.", true);
+    message("orderMsg", "തിരഞ്ഞെടുത്ത വിലാസത്തിൽ പേര്, ഫോൺ, വിലാസം, PIN Code എന്നിവ പൂർണ്ണമാക്കുക.", true);
     return;
   }
 
@@ -1098,7 +1233,6 @@ $("placeOrder")?.addEventListener("click", async () => {
 
   try {
     await ensureStoreIsOnline();
-    const customerLocation = await getOptionalCustomerLocation();
     const serviceable = await validateServicePin(pincode);
 
     if (!serviceable) {
@@ -1129,7 +1263,9 @@ $("placeOrder")?.addEventListener("click", async () => {
       phone,
       address,
       pincode,
-      ...(customerLocation || {}),
+      deliveryAddressId: chosenAddress.id,
+      deliveryRecipientName: customerName,
+      ...(Number.isFinite(Number(chosenAddress.latitude)) && Number.isFinite(Number(chosenAddress.longitude)) ? { latitude: chosenAddress.latitude, longitude: chosenAddress.longitude } : {}),
       payment,
       paymentStatus: payment === "COD" ? "pending_collection" : "pending",
       items: orderItems,
@@ -1142,7 +1278,7 @@ $("placeOrder")?.addEventListener("click", async () => {
 
     const orderRef = await addDoc(collection(db, "orders"), order);
 
-    saveProfile();
+    await persistCustomerProfile();
 
     cart = [];
     renderCart();
