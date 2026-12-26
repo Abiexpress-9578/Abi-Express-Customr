@@ -70,6 +70,13 @@ service cloud.firestore {
       allow create, update, delete: if isOwner();
     }
 
+    // Active delivery PIN codes are readable by customers during checkout.
+    // Only the owner can manage service-area records.
+    match /serviceAreas/{areaId} {
+      allow read: if true;
+      allow create, update, delete: if isOwner();
+    }
+
     match /appSettings/{settingId} {
       allow read, create, update, delete: if isOwner();
     }
