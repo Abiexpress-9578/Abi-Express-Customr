@@ -205,6 +205,9 @@
     #storeStatusToggle.is-online::before{background:#d33b3b;box-shadow:0 0 0 4px #d33b3b20}
     .admin-all-products-group>.admin-category-heading{background:#e3f2e6;color:#075b2b;font-weight:850}
     .admin-all-products-group>.admin-category-heading span:last-child{font-size:12px}
+  .offer-value-wrap{display:flex;align-items:center;gap:8px}
+  .offer-value-wrap input{flex:1;min-width:0}
+  .offer-value-suffix{font-weight:800;color:#087832;background:#e8f5e9;border:1px solid #b8dfc1;border-radius:9px;padding:10px 15px;margin:5px 0 10px}
   </style>
 </head>
 
@@ -361,7 +364,11 @@
       </select>
 
       <label for="offerValue">Offer Value</label>
-      <input id="offerValue" type="number" min="0" step="0.01">
+      <div class="offer-value-wrap">
+        <input id="offerValue" type="number" min="0" step="1">
+        <span id="offerValueSuffix" class="offer-value-suffix" hidden>%</span>
+      </div>
+      <p id="offerValueHint" class="muted">Offer Type അനുസരിച്ച് ഇവിടെ തുക നൽകുക.</p>
 
       <label for="offerScope">Offer Applies To</label>
       <select id="offerScope">
@@ -370,8 +377,11 @@
         <option value="product">Specific Product</option>
       </select>
 
-      <label for="offerTarget">Target Category / Product</label>
-      <input id="offerTarget" type="text">
+      <div id="offerTargetGroup" hidden>
+        <label for="offerTarget">Target Category / Product</label>
+        <select id="offerTarget"><option value="">തിരഞ്ഞെടുക്കുക</option></select>
+        <p class="muted">Category അല്ലെങ്കിൽ Product തിരഞ്ഞെടുക്കുക.</p>
+      </div>
 
       <label for="offerStart">Offer Start Date</label>
       <input id="offerStart" type="datetime-local">
@@ -530,7 +540,7 @@
 
 </main>
 
-<script type="module" src="admin.js?v=6"></script>
+<script type="module" src="admin.js?v=7"></script>
 
 </body>
 </html>
