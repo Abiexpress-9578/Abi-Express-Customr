@@ -389,8 +389,9 @@
       <label for="offerEnd">Offer End Date</label>
       <input id="offerEnd" type="datetime-local">
 
-      <label for="offerMaxQuantity">Maximum Quantity (Optional)</label>
-      <input id="offerMaxQuantity" type="number" min="0">
+      <label for="offerMinimumOrderValue">Minimum Order Value (₹)</label>
+      <input id="offerMinimumOrderValue" type="number" min="0" step="1" placeholder="ഉദാ: 500">
+      <p class="muted" style="font-size:12px">ഈ തുകയോ അതിലധികമോ കാർട്ട് വാങ്ങുമ്പോൾ മാത്രമേ ഓഫർ ലഭിക്കൂ. ഉദാ: ₹500.</p>
 
       <label for="offerImageFile">Offer Photo (Optional)</label>
       <input id="offerImageFile" type="file" accept="image/*">
@@ -540,7 +541,7 @@
 
 </main>
 
-<script type="module" src="admin.js?v=7"></script>
+<script type="module" src="admin.js?v=8"></script>
 
 </body>
 </html>
