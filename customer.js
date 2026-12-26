@@ -344,6 +344,7 @@ async function loadProducts() {
 
     syncCartWithProducts();
     renderProducts();
+    renderCart();
     if (!categoriesList.length) renderCategories();
   } catch (error) {
     console.error("Products:", error);
@@ -1404,7 +1405,9 @@ function renderOrderDetails(id,order) {
   const items=(order.items||[]).map(item=>`<div class="abi-detail-item"><span>${safe(productName(item))} × ${Number(item.quantity||0)}</span><strong>${money(Number(item.price||0)*Number(item.quantity||0))}</strong></div>`).join("");
   return `<div class="abi-order-details" data-order-details-panel="${safe(id)}"><div class="abi-detail-title"><strong>Full Order Details</strong><button type="button" data-close-order="${safe(id)}">✕</button></div>
     <p><b>Order ID:</b> #${safe(id)}</p><p><b>Booked:</b> ${safe(orderDate(order.createdAt))}</p>
-    <div class="abi-detail-items">${items}</div><div class="abi-detail-total"><span>Total</span><strong>${money(order.total)}</strong></div>
+    <div class="abi-detail-items">${items}</div>
+    ${Number(order.discount||0)>0?'<p><b>Subtotal:</b> '+money(order.subtotal??order.total)+'</p><p><b>Offer Discount:</b> −'+money(order.discount)+'</p>':''}
+    <div class="abi-detail-total"><span>Total</span><strong>${money(order.total)}</strong></div>
     <p><b>Payment:</b> ${safe(order.payment||"COD")}</p><p><b>Address:</b> ${safe(order.address||"—")}, ${safe(order.pincode||"")}</p>
     ${order.deliveredAt||order.completedAt?'<p><b>Delivered:</b> '+safe(orderDate(order.deliveredAt||order.completedAt))+'</p>':""}</div>`;
 }
