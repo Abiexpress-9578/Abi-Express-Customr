@@ -187,7 +187,8 @@ function getOfferCalculation() {
     const end = offer.endAt?.toDate ? offer.endAt.toDate() : offer.endAt ? new Date(offer.endAt) : null;
     if (start && !Number.isNaN(start.getTime()) && start > now) continue;
     if (end && !Number.isNaN(end.getTime()) && end < now) continue;
-    let remainingQuantity = Number(offer.maxQuantity || 0);
+    const minimumOrderValue = Math.max(0, Number(offer.minimumOrderValue || 0));
+    if (subtotal < minimumOrderValue) continue;
     let eligibleSubtotal = 0;
     for (const item of cart) {
       const product = productsList.find(p => p.id === item.id) || item;
@@ -203,11 +204,7 @@ function getOfferCalculation() {
         matches = productKeys.includes(targetKey) || (targetNameKey && productKeys.includes(targetNameKey));
       }
       if (!matches) continue;
-      const quantity = Number(item.quantity || 0);
-      const eligibleQuantity = remainingQuantity > 0 ? Math.min(quantity,remainingQuantity) : quantity;
-      if (eligibleQuantity <= 0) continue;
-      eligibleSubtotal += Number(item.price || 0) * eligibleQuantity;
-      if (remainingQuantity > 0) remainingQuantity -= eligibleQuantity;
+      eligibleSubtotal += Number(item.price || 0) * Number(item.quantity || 0);
     }
     if (eligibleSubtotal <= 0 || offer.type === "free_delivery") continue;
     const value = Math.max(0,Number(offer.value || 0));
@@ -216,11 +213,17 @@ function getOfferCalculation() {
   }
   candidates.sort((x,y) => y.discount - x.discount);
   const best = candidates[0] || null;
-  const freeDeliveryOffer = offersList.find(o => o.active === true && o.type === "free_delivery" && (o.scope === "all" || !o.scope)) || null;
+  const freeDeliveryOffer = offersList.find(o => {
+    if (o.active !== true || o.type !== "free_delivery" || (o.scope && o.scope !== "all")) return false;
+    const start = o.startAt?.toDate ? o.startAt.toDate() : o.startAt ? new Date(o.startAt) : null;
+    const end = o.endAt?.toDate ? o.endAt.toDate() : o.endAt ? new Date(o.endAt) : null;
+    return !(start && !Number.isNaN(start.getTime()) && start > now) &&
+      !(end && !Number.isNaN(end.getTime()) && end < now) &&
+      subtotal >= Math.max(0,Number(o.minimumOrderValue || 0));
+  }) || null;
   const discount = best ? Math.round(best.discount * 100) / 100 : 0;
   return { subtotal, discount, total:Math.max(0,Math.round((subtotal-discount)*100)/100), offer:best?.offer || null, freeDeliveryOffer };
 }
-
 function getTotal() { return getOfferCalculation().total;}
 
 function openPage(pageId) {
