@@ -114,7 +114,8 @@
     <h2>My Profile & Saved Home Address</h2>
     <input id="customerName" placeholder="Your name" autocomplete="name">
     <input id="phone" type="tel" placeholder="Mobile number" autocomplete="tel">
-    <textarea id="address" rows="2" placeholder="Your home delivery address"></textarea>
+    <textarea id="address" rows="2" placeholder="House name, Door Number, Street, Area, Landmark, full delivery address"></textarea>
+    <p class="muted" style="font-size:12px">വീട്ടുപേര് / Door Number / Street / സമീപത്തെ പ്രധാന സ്ഥലം എന്നിവ ഉൾപ്പെടുത്തി പൂർണ്ണ വിലാസം നൽകുക.</p>
     <input id="pincode" inputmode="numeric" maxlength="6" placeholder="PIN code">
     <button id="saveProfileButton" class="wide">Save Profile & Home Address</button>
     <p id="profileMsg" class="muted"></p>
@@ -128,13 +129,19 @@
     <div id="newAddressSection" class="new-address-form" hidden>
       <h3>New Delivery Address</h3>
       <input id="newRecipientName" placeholder="ഈ വിലാസത്തിലുള്ള വ്യക്തിയുടെ പേര്" autocomplete="name">
-      <input id="newPhone" type="tel" placeholder="ഫോൺ നമ്പർ" autocomplete="tel">
-      <textarea id="newAddress" rows="3" placeholder="പുതിയ ഡെലിവറി വിലാസം"></textarea>
+      <input id="newPhone" type="tel" placeholder="അധിക കോൺടാക്ട് നമ്പർ (Optional)">
+      <p class="muted" style="font-size:12px">പ്രൊഫൈലിലെ ഫോൺ നമ്പർ തന്നെ ഉപയോഗിക്കും. വേറെ നമ്പർ ഉണ്ടെങ്കിൽ മാത്രം നൽകുക; ഇല്ലെങ്കിൽ Skip ചെയ്യാം.</p>
+      <textarea id="newAddress" rows="3" placeholder="വീട്ടുപേര്, Door Number, Street, Area, Landmark എന്നിവയുൾപ്പെടെയുള്ള പൂർണ്ണ വിലാസം"></textarea>
       <input id="newPincode" inputmode="numeric" maxlength="6" placeholder="PIN code">
       <button id="getNewAddressLocation" type="button" class="location-button">📍 Add Location</button>
       <p id="newAddressLocationMsg" class="muted"></p>
       <button id="saveNewAddressButton" type="button" class="wide">Save This Address</button>
     </div>
+  </section>
+
+  <section class="checkout-address-card">
+    <h2>Delivery Instructions (Optional)</h2>
+    <textarea id="deliveryInstructions" rows="2" placeholder="ഉദാ: ഗേറ്റിൽ വിളിക്കുക, അടുത്തുള്ള ലാൻഡ്മാർക്ക്..."></textarea>
   </section>
 
   <p id="storeAvailabilityMessage" class="store-offline-note" aria-live="polite">സ്റ്റോർ ലഭ്യത പരിശോധിക്കുന്നു...</p>
