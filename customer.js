@@ -562,6 +562,7 @@ async function loadCategories() {
 
     renderCategories();
     renderProducts();
+    renderCart();
   } catch (error) {
     console.error("Categories:", error);
     // Keep category tiles derived from the product catalogue if category reads fail.
