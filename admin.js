@@ -411,6 +411,7 @@ async function loadProducts() {
   cachedProducts = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
   renderProducts();
   updateCategoryOptions();
+  updateOfferTargetOptions();
 }
 
 function renderProducts() {
@@ -620,6 +621,7 @@ async function loadCategories() {
   cachedCategories = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
   renderCategories();
   updateCategoryOptions();
+  updateOfferTargetOptions();
   // Products may have loaded before categories during parallel dashboard loading.
   // Re-render now so every product is grouped under its category.
   renderProducts();
@@ -742,6 +744,45 @@ async function deleteCategory(id) {
 
 /* OFFER MANAGEMENT */
 
+function updateOfferValueUI() {
+  const type = $("offerType")?.value || "percentage";
+  const suffix = $("offerValueSuffix");
+  const input = $("offerValue");
+  const hint = $("offerValueHint");
+  if (suffix) suffix.hidden = type !== "percentage";
+  if (input) {
+    input.max = type === "percentage" ? "100" : "";
+    input.step = type === "percentage" ? "1" : "0.01";
+    input.placeholder = type === "percentage" ? "ഉദാ: 20" : type === "fixed" ? "ഉദാ: 20" : "ആവശ്യമില്ല";
+    if (type === "free_delivery") input.value = "0";
+  }
+  if (hint) hint.textContent = type === "percentage"
+    ? "ഇവിടെ 20 എന്ന് നൽകിയാൽ 20% വിലക്കുറവാണ്."
+    : type === "fixed"
+      ? "ഇവിടെ 20 എന്ന് നൽകിയാൽ ₹20 കുറയും."
+      : "Free Delivery ഓഫറിന് Offer Value ആവശ്യമില്ല.";
+}
+
+function updateOfferTargetOptions() {
+  const scope = $("offerScope")?.value || "all";
+  const group = $("offerTargetGroup");
+  const select = $("offerTarget");
+  if (!group || !select) return;
+  group.hidden = scope === "all";
+  if (scope === "all") {
+    select.innerHTML = '<option value="">എല്ലാ ഉൽപ്പന്നങ്ങൾക്കും</option>';
+    return;
+  }
+  const previous = select.value;
+  const options = scope === "category"
+    ? cachedCategories.filter(item => item.active !== false).map(item => ({ id:item.id, name:item.name || item.nameEn || "Category" }))
+    : cachedProducts.filter(item => item.active !== false && item.isActive !== false).map(item => ({ id:item.id, name:item.name || item.nameEn || item.nameMl || "Product" }));
+  select.innerHTML = '<option value="">തിരഞ്ഞെടുക്കുക</option>' +
+    options.map(item => '<option value="' + escapeHTML(item.id) + '" data-name="' + escapeHTML(item.name) + '">' + escapeHTML(item.name) + '</option>').join("");
+  if (options.some(item => item.id === previous)) select.value = previous;
+  if (!options.length) select.innerHTML = '<option value="">ആദ്യം ' + (scope === "category" ? "Category" : "Product") + ' ചേർക്കുക.</option>';
+}
+
 async function loadOffers() {
   requireOwner();
   const snapshot = await getDocs(collection(db, "offers"));
@@ -762,9 +803,9 @@ function renderOffers() {
       ${o.image ? `<img src="${escapeHTML(o.image)}" alt="Offer photo" style="display:block;width:100%;max-width:320px;height:105px;object-fit:cover;border-radius:10px;margin-bottom:10px">` : ""}
       <h3>${escapeHTML(o.name)}</h3>
       <p>Type: ${escapeHTML(o.type || "-")}</p>
-      <p>Value: ${escapeHTML(o.value ?? 0)}</p>
+      <p>Value: ${escapeHTML(o.value ?? 0)}${o.type === "percentage" ? "%" : o.type === "fixed" ? " ₹" : ""}</p>
       <p>Applies to: ${escapeHTML(o.scope || "all")}</p>
-      <p>Target: ${escapeHTML(o.target || "-")}</p>
+      <p>Target: ${escapeHTML(o.targetName || o.target || "-")}</p>
       <p>Status: ${o.active ? "Active" : "Inactive"}</p>
       <button data-toggle-offer="${escapeHTML(o.id)}">${o.active ? "Deactivate" : "Activate"}</button>
       <button class="danger" data-delete-offer="${escapeHTML(o.id)}">Delete</button>
@@ -779,7 +820,8 @@ async function saveOffer() {
     const type = $("offerType")?.value;
     const value = Number($("offerValue")?.value || 0);
     const scope = $("offerScope")?.value || "all";
-    const target = $("offerTarget")?.value.trim() || "";
+    const target = scope === "all" ? "" : ($("offerTarget")?.value || "");
+    const targetName = scope === "all" ? "" : ($("offerTarget")?.selectedOptions?.[0]?.dataset?.name || "");
     const start = $("offerStart")?.value || "";
     const end = $("offerEnd")?.value || "";
     const maxQuantity = Number($("offerMaxQuantity")?.value || 0);
@@ -787,12 +829,10 @@ async function saveOffer() {
     const offerPhoto = $("offerImageFile")?.files?.[0];
 
     if (!name) throw new Error("Offer Name നൽകുക.");
-    if (!Number.isFinite(value) || value < 0) {
-      throw new Error("ശരിയായ Offer Value നൽകുക.");
-    }
-    if (scope !== "all" && !target) {
-      throw new Error("Target Category / Product നൽകുക.");
-    }
+    if (!Number.isFinite(value) || value < 0) throw new Error("ശരിയായ Offer Value നൽകുക.");
+    if (type === "percentage" && (value <= 0 || value > 100)) throw new Error("Percentage Discount 1 മുതൽ 100 വരെ നൽകുക.");
+    if (type === "fixed" && value <= 0) throw new Error("Fixed Discount തുക നൽകുക.");
+    if (scope !== "all" && !target) throw new Error("Target Category / Product തിരഞ്ഞെടുക്കുക.");
     if (start && end && new Date(end) <= new Date(start)) {
       throw new Error("End Date, Start Date-ന് ശേഷമായിരിക്കണം.");
     }
@@ -810,7 +850,7 @@ async function saveOffer() {
     }
 
     await addDoc(collection(db, "offers"), {
-      name, type, value, scope, target, image,
+      name, type, value, scope, target, targetName, image,
       startAt: start ? new Date(start) : null,
       endAt: end ? new Date(end) : null,
       maxQuantity: maxQuantity || null,
@@ -1692,6 +1732,10 @@ function bindEvents() {
   $("saveProduct")?.addEventListener("click", saveProduct);
   $("addCategory")?.addEventListener("click", addCategory);
   $("saveOffer")?.addEventListener("click", saveOffer);
+  $("offerType")?.addEventListener("change", updateOfferValueUI);
+  $("offerScope")?.addEventListener("change", updateOfferTargetOptions);
+  updateOfferValueUI();
+  updateOfferTargetOptions();
   $("approvePartner")?.addEventListener("click", approvePartner);
   $("saveDeliveryStaff")?.addEventListener("click", saveDeliveryStaff);
 
