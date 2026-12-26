@@ -172,10 +172,56 @@ function productName(product) {
   return product.nameEn || product.name || product.nameMl || product.nameTa || "";
 }
 
-function getTotal() {
-  return cart.reduce((sum, item) =>
-    sum + Number(item.price) * Number(item.quantity), 0);
+function getSubtotal() {
+  return cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
 }
+
+function getOfferCalculation() {
+  const subtotal = getSubtotal();
+  if (!cart.length || !offersList.length) return { subtotal, discount:0, total:subtotal, offer:null, freeDeliveryOffer:null };
+  const now = new Date();
+  const candidates = [];
+  for (const offer of offersList) {
+    if (offer.active !== true) continue;
+    const start = offer.startAt?.toDate ? offer.startAt.toDate() : offer.startAt ? new Date(offer.startAt) : null;
+    const end = offer.endAt?.toDate ? offer.endAt.toDate() : offer.endAt ? new Date(offer.endAt) : null;
+    if (start && !Number.isNaN(start.getTime()) && start > now) continue;
+    if (end && !Number.isNaN(end.getTime()) && end < now) continue;
+    let remainingQuantity = Number(offer.maxQuantity || 0);
+    let eligibleSubtotal = 0;
+    for (const item of cart) {
+      const product = productsList.find(p => p.id === item.id) || item;
+      let matches = offer.scope === "all" || !offer.scope;
+      if (offer.scope === "category") {
+        const targetKey = categoryKey(offer.targetName || offer.target);
+        matches = categoryMatches(product, offer.target) ||
+          [product.category,product.categoryName,product.categoryEn,product.categoryMl,product.categoryTa].some(v => categoryKey(v) === targetKey);
+      } else if (offer.scope === "product") {
+        const targetKey = categoryKey(offer.target);
+        const targetNameKey = categoryKey(offer.targetName || "");
+        const productKeys = [product.id,product.name,product.nameEn,product.nameMl,product.nameTa].map(categoryKey);
+        matches = productKeys.includes(targetKey) || (targetNameKey && productKeys.includes(targetNameKey));
+      }
+      if (!matches) continue;
+      const quantity = Number(item.quantity || 0);
+      const eligibleQuantity = remainingQuantity > 0 ? Math.min(quantity,remainingQuantity) : quantity;
+      if (eligibleQuantity <= 0) continue;
+      eligibleSubtotal += Number(item.price || 0) * eligibleQuantity;
+      if (remainingQuantity > 0) remainingQuantity -= eligibleQuantity;
+    }
+    if (eligibleSubtotal <= 0 || offer.type === "free_delivery") continue;
+    const value = Math.max(0,Number(offer.value || 0));
+    const discount = offer.type === "percentage" ? eligibleSubtotal * Math.min(value,100) / 100 : Math.min(value,eligibleSubtotal);
+    if (discount > 0) candidates.push({offer,discount});
+  }
+  candidates.sort((x,y) => y.discount - x.discount);
+  const best = candidates[0] || null;
+  const freeDeliveryOffer = offersList.find(o => o.active === true && o.type === "free_delivery" && (o.scope === "all" || !o.scope)) || null;
+  const discount = best ? Math.round(best.discount * 100) / 100 : 0;
+  return { subtotal, discount, total:Math.max(0,Math.round((subtotal-discount)*100)/100), offer:best?.offer || null, freeDeliveryOffer };
+}
+
+function getTotal() { return getOfferCalculation().total;}
 
 function openPage(pageId) {
   if (typeof window.abiOpenPage === "function") {
@@ -422,6 +468,7 @@ function renderCart() {
 
   const area = $("cart");
   const total = $("cartTotal");
+  const offerCalculation = getOfferCalculation();
 
   if (area) {
     if (!cart.length) {
@@ -462,7 +509,16 @@ function renderCart() {
     }
   }
 
-  if (total) total.textContent = t("Total:") + " " + money(getTotal());
+  if (total) {
+    if (offerCalculation.discount > 0 && offerCalculation.offer) {
+      total.innerHTML = '<span class="cart-total-subline">Subtotal: ' + money(offerCalculation.subtotal) + '</span>' +
+        '<span class="cart-total-discount">' + safe(offerCalculation.offer.name || "Offer") + ' (' +
+        (offerCalculation.offer.type === "percentage" ? safe(offerCalculation.offer.value) + "%" : money(offerCalculation.offer.value)) +
+        ' OFF): −' + money(offerCalculation.discount) + '</span>' +
+        '<span class="cart-total-payable">Total to Pay: ' + money(offerCalculation.total) + '</span>';
+    } else total.textContent = t("Total:") + " " + money(offerCalculation.total);
+    if (offerCalculation.freeDeliveryOffer) total.innerHTML += '<span class="cart-total-discount">🎉 Free Delivery Offer Available</span>';
+  }
 
   const cartCount = $("cartCount");
   if (cartCount) {
@@ -630,6 +686,7 @@ async function loadOffers() {
       });
 
     renderOffers();
+    renderCart();
   } catch (error) {
     console.error("Offers:", error);
   }
@@ -1248,6 +1305,8 @@ $("placeOrder")?.addEventListener("click", async () => {
       );
     }
 
+    await loadOffers();
+    const offerCalculation = getOfferCalculation();
     const orderItems = cart.map(item => ({
       productId: item.id,
       name: item.name || item.nameEn || item.nameMl || item.nameTa || "Product",
@@ -1272,7 +1331,18 @@ $("placeOrder")?.addEventListener("click", async () => {
       payment,
       paymentStatus: payment === "COD" ? "pending_collection" : "pending",
       items: orderItems,
-      total: getTotal(),
+      subtotal: offerCalculation.subtotal,
+      discount: offerCalculation.discount,
+      appliedOffer: offerCalculation.offer ? {
+        id: offerCalculation.offer.id || "",
+        name: offerCalculation.offer.name || "",
+        type: offerCalculation.offer.type || "",
+        value: Number(offerCalculation.offer.value || 0),
+        scope: offerCalculation.offer.scope || "all",
+        target: offerCalculation.offer.target || ""
+      } : null,
+      freeDeliveryOffer: offerCalculation.freeDeliveryOffer?.name || "",
+      total: offerCalculation.total,
       status: "placed",
       partnerUid: null,
       createdAt: serverTimestamp(),
