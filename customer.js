@@ -1195,8 +1195,8 @@ $("saveNewAddressButton")?.addEventListener("click", async () => {
     pincode: $("newPincode")?.value.trim() || "",
     ...(newAddressCoordinates || {})
   };
-  if (!address.recipientName || !address.phone || !address.address || !address.pincode) {
-    message("orderMsg", "പേര്, ഫോൺ നമ്പർ, പുതിയ വിലാസം, PIN Code എന്നിവ നൽകുക.", true);
+  if (!address.recipientName || !address.address || !address.pincode) {
+    message("orderMsg", "പേര്, പൂർണ്ണ വിലാസം, PIN Code എന്നിവ നൽകുക. അധിക ഫോൺ നമ്പർ ആവശ്യമില്ലെങ്കിൽ ഒഴിവാക്കാം.", true);
     return;
   }
   savedAddresses = [...savedAddresses.filter(item => item.id !== address.id), address];
@@ -1406,6 +1406,7 @@ $("placeOrder")?.addEventListener("click", async () => {
       phone,
       address,
       pincode,
+      deliveryInstructions: $("deliveryInstructions")?.value.trim() || "",
       deliveryAddressId: chosenAddress.id,
       deliveryRecipientName: customerName,
       ...(Number.isFinite(Number(chosenAddress.latitude)) && Number.isFinite(Number(chosenAddress.longitude)) ? { latitude: chosenAddress.latitude, longitude: chosenAddress.longitude } : {}),
