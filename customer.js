@@ -697,25 +697,101 @@ async function loadOffers() {
   }
 }
 
+function offerDateTime(value) {
+  if (!value) return "നിശ്ചയിച്ചിട്ടില്ല";
+  const date = value?.toDate ? value.toDate() : new Date(value);
+  if (Number.isNaN(date.getTime())) return "നിശ്ചയിച്ചിട്ടില്ല";
+  return date.toLocaleString("en-IN", {
+    day:"2-digit", month:"short", year:"numeric",
+    hour:"2-digit", minute:"2-digit", hour12:true
+  });
+}
+
+function openOfferDetails(offerId) {
+  const offer = offersList.find(item => item.id === offerId);
+  if (!offer) return;
+  const old = $("abiOfferDetails");
+  if (old) old.remove();
+
+  const typeText = offer.type === "percentage"
+    ? `${safe(offer.value)}% Discount`
+    : offer.type === "free_delivery" ? "Free Delivery" : `${money(offer.value)} Discount`;
+  const scopeText = offer.scope === "category" ? "Category Offer"
+    : offer.scope === "product" ? "Product Offer" : "All Products Offer";
+  const minValue = Number(offer.minimumOrderValue || 0);
+  const detail = document.createElement("div");
+  detail.id = "abiOfferDetails";
+  detail.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px";
+  detail.innerHTML = `
+    <section style="background:#fff;color:#183b24;width:100%;max-width:430px;max-height:88vh;overflow:auto;border-radius:18px;padding:16px;box-shadow:0 12px 40px #0004">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <h2 style="margin:0;font-size:20px">${safe(offer.name || "Offer Details")}</h2>
+        <button type="button" data-offer-close style="border:0;border-radius:50%;width:36px;height:36px;font-size:22px;background:#edf5ee">×</button>
+      </div>
+      ${offer.image ? `<img src="${safe(offer.image)}" alt="" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-top:12px">` : ""}
+      <h2 style="color:#087832;margin:14px 0 6px">${typeText}</h2>
+      <p><b>Offer applies to:</b> ${scopeText}</p>
+      ${offer.targetName ? `<p><b>Category / Product:</b> ${safe(offer.targetName)}</p>` : ""}
+      <p><b>Minimum Order Value:</b> ₹${safe(minValue)}</p>
+      <p><b>Offer starts:</b> ${safe(offerDateTime(offer.startAt))}</p>
+      <p><b>Offer ends:</b> ${safe(offerDateTime(offer.endAt))}</p>
+      <p style="font-size:12px;color:#607267">ഓഫർ നിബന്ധനകൾ ബാധകം.</p>
+      <button type="button" data-offer-go style="width:100%;padding:13px;border:0;border-radius:12px;background:#087832;color:white;font-weight:800;font-size:15px">Shop This Offer</button>
+    </section>`;
+  document.body.appendChild(detail);
+  detail.addEventListener("click", event => {
+    if (event.target === detail || event.target.closest("[data-offer-close]")) {
+      detail.remove();
+    } else if (event.target.closest("[data-offer-go]")) {
+      detail.remove();
+      let categoryId = "";
+      if (offer.scope === "category") {
+        const target = String(offer.target || "");
+        const targetName = categoryKey(offer.targetName || target);
+        const category = getCustomerCategories().find(item =>
+          String(item.id) === target || [item.name,item.nameMl,item.nameTa,item.nameEn].some(v => categoryKey(v) === targetName)
+        );
+        categoryId = category?.id || "";
+      } else if (offer.scope === "product") {
+        const target = String(offer.target || "");
+        const targetName = categoryKey(offer.targetName || target);
+        const product = productsList.find(item =>
+          String(item.id) === target || [item.name,item.nameEn,item.nameMl,item.nameTa].some(v => categoryKey(v) === targetName)
+        );
+        categoryId = product?.categoryId || product?.category || "";
+        const matchingCategory = getCustomerCategories().find(item =>
+          String(item.id) === String(categoryId) ||
+          [item.name,item.nameMl,item.nameTa,item.nameEn].some(v => categoryKey(v) === categoryKey(categoryId))
+        );
+        categoryId = matchingCategory?.id || "";
+      }
+      if (categoryId) selectCategory(categoryId);
+      else openPage("categoriesPage");
+    }
+  });
+}
+
 function renderOffers() {
   const area = $("offers");
   if (!area) return;
 
   area.innerHTML = offersList.map(offer => `
-    <div class="offer-card${offer.image ? " has-image" : ""}">
+    <button type="button" class="offer-card${offer.image ? " has-image" : ""}" data-offer-id="${safe(offer.id)}" aria-label="View offer details">
       ${offer.image ? `<img class="offer-card-image" src="${safe(offer.image)}" alt="${safe(offer.name || "Offer")}" loading="lazy">` : ""}
-      <div class="offer-card-copy">
+      <span class="offer-card-copy">
         <h3>${safe(offer.name || t("Special Offers"))}</h3>
-        <p>
-          ${offer.type === "percentage"
+        <p>${offer.type === "percentage"
             ? safe(offer.value) + "% OFF"
             : offer.type === "free_delivery"
               ? safe(t("Free Delivery"))
-              : money(offer.value) + " OFF"}
-        </p>
-      </div>
-    </div>
+              : money(offer.value) + " OFF"}</p>
+        <small>View Offer Details ›</small>
+      </span>
+    </button>
   `).join("");
+  area.querySelectorAll("[data-offer-id]").forEach(button => {
+    button.addEventListener("click", () => openOfferDetails(button.dataset.offerId));
+  });
 }
 
 /* SEARCH */
