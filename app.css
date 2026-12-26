@@ -576,3 +576,10 @@ body{background:#f1f6f2}
 .offer-card-copy{width:100%;padding:28px 14px 12px;background:linear-gradient(180deg,transparent 0%,#001d0dcc 100%);color:#fff}
 .offer-card.has-image h3,.offer-card.has-image p{color:#fff;margin:0 0 4px;text-shadow:0 1px 3px #0008}
 .offer-card.has-image p{font-weight:850}
+
+
+/* ABI Express cart offer breakdown */
+#cartTotal .cart-total-subline,#cartTotal .cart-total-discount,#cartTotal .cart-total-payable{display:block;margin:5px 0}
+#cartTotal .cart-total-subline{font-size:14px;font-weight:500;color:#53675a}
+#cartTotal .cart-total-discount{font-size:14px;font-weight:700;color:#087832}
+#cartTotal .cart-total-payable{font-size:20px;font-weight:850;color:#075b2b}
