@@ -806,6 +806,7 @@ function renderOffers() {
       <p>Value: ${escapeHTML(o.value ?? 0)}${o.type === "percentage" ? "%" : o.type === "fixed" ? " ₹" : ""}</p>
       <p>Applies to: ${escapeHTML(o.scope || "all")}</p>
       <p>Target: ${escapeHTML(o.targetName || o.target || "-")}</p>
+      <p>Minimum Order Value: ₹${escapeHTML(o.minimumOrderValue ?? 0)}</p>
       <p>Status: ${o.active ? "Active" : "Inactive"}</p>
       <button data-toggle-offer="${escapeHTML(o.id)}">${o.active ? "Deactivate" : "Activate"}</button>
       <button class="danger" data-delete-offer="${escapeHTML(o.id)}">Delete</button>
@@ -824,7 +825,7 @@ async function saveOffer() {
     const targetName = scope === "all" ? "" : ($("offerTarget")?.selectedOptions?.[0]?.dataset?.name || "");
     const start = $("offerStart")?.value || "";
     const end = $("offerEnd")?.value || "";
-    const maxQuantity = Number($("offerMaxQuantity")?.value || 0);
+    const minimumOrderValue = Number($("offerMinimumOrderValue")?.value || 0);
     const active = $("offerActive")?.checked === true;
     const offerPhoto = $("offerImageFile")?.files?.[0];
 
@@ -832,6 +833,7 @@ async function saveOffer() {
     if (!Number.isFinite(value) || value < 0) throw new Error("ശരിയായ Offer Value നൽകുക.");
     if (type === "percentage" && (value <= 0 || value > 100)) throw new Error("Percentage Discount 1 മുതൽ 100 വരെ നൽകുക.");
     if (type === "fixed" && value <= 0) throw new Error("Fixed Discount തുക നൽകുക.");
+    if (!Number.isFinite(minimumOrderValue) || minimumOrderValue < 0) throw new Error("ശരിയായ Minimum Order Value നൽകുക.");
     if (scope !== "all" && !target) throw new Error("Target Category / Product തിരഞ്ഞെടുക്കുക.");
     if (start && end && new Date(end) <= new Date(start)) {
       throw new Error("End Date, Start Date-ന് ശേഷമായിരിക്കണം.");
@@ -853,13 +855,13 @@ async function saveOffer() {
       name, type, value, scope, target, targetName, image,
       startAt: start ? new Date(start) : null,
       endAt: end ? new Date(end) : null,
-      maxQuantity: maxQuantity || null,
+      minimumOrderValue: minimumOrderValue || 0,
       active, createdAt: serverTimestamp()
     });
 
     [
       "offerName", "offerValue", "offerTarget",
-      "offerStart", "offerEnd", "offerMaxQuantity"
+      "offerStart", "offerEnd", "offerMinimumOrderValue"
     ].forEach((id) => {
       if ($(id)) $(id).value = "";
     });
