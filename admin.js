@@ -32,6 +32,7 @@ let activeOrderFilter = "pending";
 let stopOrdersListener = null;
 let orderAlertTimer = null;
 let orderAlertAudio = null;
+let orderAlertActive = false;
 let knownOrderIds = new Set();
 
 const escapeHTML = (value) =>
@@ -1172,12 +1173,13 @@ function playOrderAlertTone() {
 
 function syncOrderAlertSound() {
   const hasPending = cachedOrders.some(order => (order.status || "placed") === "placed");
-  if (hasPending && !orderAlertTimer) {
+  if (orderAlertActive && hasPending && !orderAlertTimer) {
     playOrderAlertTone();
     orderAlertTimer = setInterval(playOrderAlertTone, 1800);
-  } else if (!hasPending && orderAlertTimer) {
+  } else if ((!hasPending || !orderAlertActive) && orderAlertTimer) {
     clearInterval(orderAlertTimer);
     orderAlertTimer = null;
+    if (!hasPending) orderAlertActive = false;
   }
 }
 
@@ -1199,6 +1201,7 @@ function startOrdersRealtimeListener() {
       (change.doc.data().status || "placed") === "placed"
     );
     if (newPendingOrder) {
+      orderAlertActive = true;
       playOrderAlertTone();
       if (Notification.permission === "granted") {
         try {
