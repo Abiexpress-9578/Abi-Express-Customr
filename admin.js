@@ -1964,6 +1964,10 @@ onAuthStateChanged(auth, async (user) => {
   try {
     setupAdminPages();
     await loadDashboard();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./firebase-messaging-sw.js", { scope: "./" })
+        .catch(error => console.warn("Admin service worker registration failed:", error));
+    }
     startOrdersRealtimeListener();
     setLoginMessage("Welcome, ABI Express Owner.");
   } catch (error) {
