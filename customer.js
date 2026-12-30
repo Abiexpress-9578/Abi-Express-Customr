@@ -41,6 +41,7 @@ let selectedAddressId = "home";
 let newAddressCoordinates = null;
 
 const UPI_MERCHANT_VPA = "";
+const ADMIN_ORDER_PUSH_WORKER_URL = "";
 const DELIVERY_WORKER_URL =
   "https://yellow-hat-1f0d.abiexpressfreshdelivery.workers.dev";
 
@@ -1432,6 +1433,18 @@ $("placeOrder")?.addEventListener("click", async () => {
     };
 
     const orderRef = await addDoc(collection(db, "orders"), order);
+
+    if (ADMIN_ORDER_PUSH_WORKER_URL && currentUser) {
+      currentUser.getIdToken().then(idToken =>
+        fetch(ADMIN_ORDER_PUSH_WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: orderRef.id, idToken })
+        })
+      ).then(response => {
+        if (!response.ok) console.warn("Admin push notification request failed:", response.status);
+      }).catch(error => console.warn("Admin push notification request failed:", error));
+    }
 
     cart = [];
     renderCart();
