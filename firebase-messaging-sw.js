@@ -20,6 +20,7 @@ messaging.onBackgroundMessage((payload) => {
     badge: "./admin-icon.svg",
     tag: payload.data?.orderId || "abi-express-new-order",
     renotify: true,
+    vibrate: [],
     data: { url: "/Abi-Express-Customr/admin.html#ordersPage" }
   };
   self.registration.showNotification(title, options);
