@@ -13,9 +13,9 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "ABI Express — പുതിയ ഓർഡർ";
+  const title = payload.notification?.title || payload.data?.title || "ABI Express — പുതിയ ഓർഡർ";
   const options = {
-    body: payload.notification?.body || "പുതിയ ഓർഡർ ലഭിച്ചു. തുറന്ന് പരിശോധിക്കുക.",
+    body: payload.notification?.body || payload.data?.body || "പുതിയ ഓർഡർ ലഭിച്ചു. തുറന്ന് പരിശോധിക്കുക.",
     icon: "./admin-icon.svg",
     badge: "./admin-icon.svg",
     tag: payload.data?.orderId || "abi-express-new-order",
