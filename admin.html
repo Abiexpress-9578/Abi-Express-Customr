@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#087832">
   <title>ABI EXPRESS FRESH DELIVERY - Admin</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="admin-manifest.json">
+  <link rel="icon" href="admin-icon.svg" type="image/svg+xml">
 
   <style>
     body {
@@ -260,6 +262,8 @@
     <section class="section-card">
       <h2>🏠 Admin Dashboard</h2>
       <p>Welcome to ABI Express Owner Dashboard.</p>
+      <button type="button" id="enableAdminNotifications">🔔 Enable Order Notifications</button>
+      <p id="adminNotificationMsg" class="message" aria-live="polite">Order notification setup pending.</p>
 
       <button type="button" id="signout">
         Logout
@@ -541,7 +545,7 @@
 
 </main>
 
-<script type="module" src="admin.js?v=8"></script>
+<script type="module" src="admin.js?v=9"></script>
 
 </body>
 </html>
