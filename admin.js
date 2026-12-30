@@ -7,7 +7,7 @@ import {
   linkWithPhoneNumber,
   signOut,
   collection, addDoc, getDocs, getDoc, doc, updateDoc,
-  deleteDoc, setDoc, serverTimestamp
+  deleteDoc, setDoc, serverTimestamp, onSnapshot
 } from "./common.js";
 
 const CLOUDINARY_CLOUD = "fpceyhyj";
@@ -29,6 +29,10 @@ let cachedOffers = [];
 let cachedOrders = [];
 let cachedDeliveryStaff = [];
 let activeOrderFilter = "pending";
+let stopOrdersListener = null;
+let orderAlertTimer = null;
+let orderAlertAudio = null;
+let knownOrderIds = new Set();
 
 const escapeHTML = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -1144,17 +1148,92 @@ function renderOrders() {
   }).join("");
 }
 
+function playOrderAlertTone() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!orderAlertAudio) orderAlertAudio = new AudioContextClass();
+    if (orderAlertAudio.state === "suspended") orderAlertAudio.resume();
+    const oscillator = orderAlertAudio.createOscillator();
+    const gain = orderAlertAudio.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, orderAlertAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.16, orderAlertAudio.currentTime + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, orderAlertAudio.currentTime + 0.48);
+    oscillator.connect(gain);
+    gain.connect(orderAlertAudio.destination);
+    oscillator.start();
+    oscillator.stop(orderAlertAudio.currentTime + 0.5);
+  } catch (error) {
+    console.warn("Order alert sound unavailable:", error);
+  }
+}
+
+function syncOrderAlertSound() {
+  const hasPending = cachedOrders.some(order => (order.status || "placed") === "placed");
+  if (hasPending && !orderAlertTimer) {
+    playOrderAlertTone();
+    orderAlertTimer = setInterval(playOrderAlertTone, 1800);
+  } else if (!hasPending && orderAlertTimer) {
+    clearInterval(orderAlertTimer);
+    orderAlertTimer = null;
+  }
+}
+
+function startOrdersRealtimeListener() {
+  requireOwner();
+  if (stopOrdersListener) stopOrdersListener();
+  stopOrdersListener = onSnapshot(collection(db, "orders"), snapshot => {
+    const previousIds = knownOrderIds;
+    cachedOrders = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    cachedOrders.sort((a, b) => {
+      const dateA = timestampDate(a.createdAt)?.getTime() || 0;
+      const dateB = timestampDate(b.createdAt)?.getTime() || 0;
+      return dateB - dateA;
+    });
+    knownOrderIds = new Set(cachedOrders.map(order => order.id));
+    const newPendingOrder = snapshot.docChanges().some(change =>
+      change.type === "added" &&
+      !previousIds.has(change.doc.id) &&
+      (change.doc.data().status || "placed") === "placed"
+    );
+    if (newPendingOrder) {
+      playOrderAlertTone();
+      if (Notification.permission === "granted") {
+        try {
+          new Notification("ABI Express — പുതിയ ഓർഡർ", {
+            body: "പുതിയ customer order ലഭിച്ചു. Admin തുറന്ന് പരിശോധിക്കുക.",
+            tag: "abi-order-" + Date.now(),
+            renotify: true
+          });
+        } catch (_) {}
+      }
+    }
+    renderOrders();
+    renderDeliveryStaff();
+    syncOrderAlertSound();
+  }, error => {
+    console.error("Realtime order listener failed:", error);
+    setLoginMessage("Live Order update ലഭ്യമല്ല: " + error.message, true);
+  });
+}
+
 async function loadOrders() {
   requireOwner();
+  if (stopOrdersListener) {
+    renderOrders();
+    renderDeliveryStaff();
+    return;
+  }
   const snapshot = await getDocs(collection(db, "orders"));
   cachedOrders = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-
   cachedOrders.sort((a, b) => {
     const dateA = timestampDate(a.createdAt)?.getTime() || 0;
     const dateB = timestampDate(b.createdAt)?.getTime() || 0;
     return dateB - dateA;
   });
-
+  knownOrderIds = new Set(cachedOrders.map(order => order.id));
   renderOrders();
   renderDeliveryStaff();
 }
@@ -1810,6 +1889,8 @@ onAuthStateChanged(auth, async (user) => {
   const area = $("adminArea");
 
   if (!user) {
+    if (stopOrdersListener) { stopOrdersListener(); stopOrdersListener = null; }
+    if (orderAlertTimer) { clearInterval(orderAlertTimer); orderAlertTimer = null; }
     if (login) login.hidden = false;
     if (area) area.hidden = true;
     setLoginMessage("Please sign in.");
@@ -1817,6 +1898,8 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   if (user.uid !== OWNER_UID) {
+    if (stopOrdersListener) { stopOrdersListener(); stopOrdersListener = null; }
+    if (orderAlertTimer) { clearInterval(orderAlertTimer); orderAlertTimer = null; }
     await signOut(auth);
     if (login) login.hidden = false;
     if (area) area.hidden = true;
@@ -1830,6 +1913,10 @@ onAuthStateChanged(auth, async (user) => {
   try {
     setupAdminPages();
     await loadDashboard();
+    if ("Notification" in window && Notification.permission === "default") {
+      try { await Notification.requestPermission(); } catch (_) {}
+    }
+    startOrdersRealtimeListener();
     setLoginMessage("Welcome, ABI Express Owner.");
   } catch (error) {
     setLoginMessage(
