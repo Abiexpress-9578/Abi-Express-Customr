@@ -1,4 +1,5 @@
 
+import { app } from "./firebase.js";
 import {
   auth, db, OWNER_UID,
   onAuthStateChanged,
@@ -12,6 +13,8 @@ import {
 
 const CLOUDINARY_CLOUD = "fpceyhyj";
 const CLOUDINARY_PRESET = "abi_express_products";
+
+const ADMIN_FCM_VAPID_KEY = "";
 
 const TRANSLATION_WORKER_URL =
   "https://abi-express-translation.abiexpressfreshdelivery.workers.dev";
@@ -58,6 +61,50 @@ function requireOwner() {
 
 function setLoginMessage(text, error = false) {
   message("authMsg", text, error);
+}
+
+async function enableAdminPushNotifications() {
+  const status = $("adminNotificationMsg");
+  const button = $("enableAdminNotifications");
+  try {
+    requireOwner();
+    if (!("serviceWorker" in navigator) || !("Notification" in window)) {
+      throw new Error("ഈ ബ്രൗസറിൽ Push Notification പിന്തുണ ലഭ്യമല്ല.");
+    }
+    if (!ADMIN_FCM_VAPID_KEY) {
+      throw new Error("Firebase Web Push VAPID Key ചേർത്തിട്ടില്ല. Firebase Cloud Messaging ക്രമീകരണം പൂർത്തിയാക്കണം.");
+    }
+    if (status) status.textContent = "Notification permission പരിശോധിക്കുന്നു...";
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      throw new Error("Notification permission അനുവദിച്ചിട്ടില്ല.");
+    }
+    const [{ getMessaging, getToken, isSupported }, registration] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging.js"),
+      navigator.serviceWorker.register("./firebase-messaging-sw.js", { scope: "./" })
+    ]);
+    if (!(await isSupported())) throw new Error("ഈ device-ൽ Firebase Push പിന്തുണ ലഭ്യമല്ല.");
+    const messaging = getMessaging(app);
+    const token = await getToken(messaging, {
+      vapidKey: ADMIN_FCM_VAPID_KEY,
+      serviceWorkerRegistration: registration
+    });
+    if (!token) throw new Error("FCM registration token ലഭിച്ചില്ല.");
+    await setDoc(doc(db, "adminPushTokens", currentUser.uid), {
+      token,
+      ownerUid: currentUser.uid,
+      platform: "web",
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    if (status) status.textContent = "ഈ ഫോണിൽ Admin Push Notification പ്രവർത്തനക്ഷമമാക്കി.";
+    if (button) button.textContent = "✓ Notifications Enabled";
+  } catch (error) {
+    console.error("Admin push setup:", error);
+    if (status) {
+      status.textContent = error.message || "Notification setup പരാജയപ്പെട്ടു.";
+      status.style.color = "#c62828";
+    }
+  }
 }
 
 /* AUTOMATIC MULTILINGUAL TRANSLATION */
@@ -1879,6 +1926,7 @@ function bindEvents() {
   });
 
   $("signoutBottom")?.addEventListener("click", () => signOut(auth));
+  $("enableAdminNotifications")?.addEventListener("click", enableAdminPushNotifications);
 
   setupImagePreview();
 }
@@ -1916,9 +1964,6 @@ onAuthStateChanged(auth, async (user) => {
   try {
     setupAdminPages();
     await loadDashboard();
-    if ("Notification" in window && Notification.permission === "default") {
-      try { await Notification.requestPermission(); } catch (_) {}
-    }
     startOrdersRealtimeListener();
     setLoginMessage("Welcome, ABI Express Owner.");
   } catch (error) {
