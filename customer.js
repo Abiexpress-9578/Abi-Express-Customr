@@ -41,7 +41,7 @@ let selectedAddressId = "home";
 let newAddressCoordinates = null;
 
 const UPI_MERCHANT_VPA = "";
-const ADMIN_ORDER_PUSH_WORKER_URL = "";
+const ADMIN_ORDER_PUSH_WORKER_URL = "https://abi-order-push.abishekthomas1995.workers.dev";
 const DELIVERY_WORKER_URL =
   "https://yellow-hat-1f0d.abiexpressfreshdelivery.workers.dev";
 
