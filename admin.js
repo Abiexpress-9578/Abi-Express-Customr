@@ -14,7 +14,7 @@ import {
 const CLOUDINARY_CLOUD = "fpceyhyj";
 const CLOUDINARY_PRESET = "abi_express_products";
 
-const ADMIN_FCM_VAPID_KEY = "";
+const ADMIN_FCM_VAPID_KEY = "BIiQg0uWjn-BMi87t_Zq7WnYqDWcOKY480eV-nNRhXzswz3oguk0PS33VyLvTwGPtgKFhkUFA_fDoyYBtoHSdn0";
 
 const TRANSLATION_WORKER_URL =
   "https://abi-express-translation.abiexpressfreshdelivery.workers.dev";
