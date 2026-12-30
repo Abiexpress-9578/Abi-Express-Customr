@@ -59,6 +59,7 @@ export {
   deleteDoc,
   serverTimestamp,
   setDoc,
+  onSnapshot,
   ref,
   uploadBytes,
   getDownloadURL,
